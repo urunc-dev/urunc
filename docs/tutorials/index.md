@@ -17,6 +17,11 @@ In this section we include some end-to-end guides on deploying
 - [urunc with Agent Sandbox](agent-sandbox.md): use `urunc` as the runtime of
   the sandboxes that Agent Sandbox manages.
 
+## Environments
+
+- [urunc on WSL2](Running-urunc-on-wsl2.md): set up `urunc` inside a WSL2
+  instance on a Windows host and run a unikernel.
+
 ## Workloads
 
 - [Running existing containers over Linux](existing-container-linux.md): boot
