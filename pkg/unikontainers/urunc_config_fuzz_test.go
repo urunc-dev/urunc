@@ -131,7 +131,7 @@ func wantFromMap(annotations map[string]string) (wantMons map[string]types.Monit
 // sits in state.json next to these keys, so a skipped one could be set by the annotation instead.
 func checkMapKeys(t *testing.T, cfg *UruncConfig, out map[string]string) {
 	t.Helper()
-	keys := []string{libcontainerKey, vaccelKey}
+	keys := []string{libcontainerKey, vaccelKey, dnsResolverIPKey}
 	for name := range cfg.Monitors {
 		for _, field := range []string{"default_memory_mb", "default_vcpus", "binary_path", "vhost", "socket_path"} {
 			keys = append(keys, "urunc_config.monitors."+name+"."+field)

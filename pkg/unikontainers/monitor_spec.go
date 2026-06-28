@@ -19,10 +19,12 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 
 	securejoin "github.com/cyphar/filepath-securejoin"
 	"github.com/opencontainers/runtime-spec/specs-go"
 
+	"github.com/urunc-dev/urunc/pkg/network/localdns"
 	"github.com/urunc-dev/urunc/pkg/unikontainers/types"
 )
 
@@ -42,6 +44,7 @@ type monitorSpec struct {
 	GuestParams   types.UnikernelParams `json:"guestParams"`
 	NetworkType   string                `json:"networkType"`
 	DNSServer     string                `json:"dnsServer,omitempty"`
+	LocalDNS      *localdns.Config      `json:"localDNS,omitempty"`
 	User          specs.User            `json:"user"`
 	PreStartCmd   []string              `json:"preStartCmd,omitempty"`
 }
@@ -95,4 +98,38 @@ func LoadMonitorSpec(dir string) (monitorSpec, error) {
 	}
 
 	return ms, nil
+}
+
+// ResolveMonitorDNS resolves the guest's DNS at start for the libcontainer
+// monitor, which can not read the container's resolv.conf after its pivot. It
+// rewrites the monitor spec with the result and, if the DNS is forwarded, sets
+// the kernel flags of the forwarding in the network namespace of initPid, as
+// /proc/sys is read-only for the monitor.
+func (u *Unikontainer) ResolveMonitorDNS(initPid int) error {
+	monRes, err := loadMonitorResources(u.BaseDir)
+	if err != nil {
+		return fmt.Errorf("failed to load monitor resources: %w", err)
+	}
+	if !monRes.TUNTAP {
+		return nil
+	}
+	err = u.resolveDNS(&monRes)
+	if err != nil {
+		return err
+	}
+	err = u.writeMonitorSpec(monRes.Rootfs, monRes)
+	if err != nil {
+		return err
+	}
+	if monRes.LocalDNS == nil {
+		return nil
+	}
+
+	runtime.LockOSThread()
+	err = inNetNs(fmt.Sprintf("/proc/%d/ns/net", initPid), localdns.SetSysctls)
+	if err == nil {
+		// Only a thread back in its own namespace may serve other goroutines.
+		runtime.UnlockOSThread()
+	}
+	return err
 }

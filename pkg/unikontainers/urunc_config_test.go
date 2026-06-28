@@ -23,6 +23,7 @@ import (
 	"github.com/sirupsen/logrus/hooks/test"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"github.com/urunc-dev/urunc/internal/constants"
 	"github.com/urunc-dev/urunc/pkg/unikontainers/types"
 )
 
@@ -37,6 +38,7 @@ const (
 	testHvtMemoryKey     = "urunc_config.monitors.hvt.default_memory_mb"
 	testVirtiofsdPathKey = "urunc_config.extra_binaries.virtiofsd.path"
 	testVirtiofsdOptsKey = "urunc_config.extra_binaries.virtiofsd.options"
+	testDNSResolverIPKey = "urunc_config.network.dns_resolver_ip"
 	testVirtiofsdDefOpts = "--cache always --sandbox none"
 	testBinOpts          = "opt1 opt2"
 	testQemuBinaryPath   = "/usr/bin/qemu"
@@ -53,6 +55,19 @@ func TestUruncConfigFromMap(t *testing.T) {
 		assert.NotNil(t, config)
 		assert.Equal(t, defaultMonitorsConfig(), config.Monitors)
 		assert.Equal(t, defaultExtraBinConfig(), config.ExtraBins)
+		assert.Equal(t, defaultNetworkConfig(), config.Network)
+	})
+
+	t.Run("network dns resolver ip is picked up", func(t *testing.T) {
+		t.Parallel()
+		cfgMap := map[string]string{
+			testDNSResolverIPKey: "192.168.150.150",
+		}
+
+		config := UruncConfigFromMap(cfgMap)
+
+		assert.NotNil(t, config)
+		assert.Equal(t, "192.168.150.150", config.Network.DNSResolverIP)
 	})
 
 	t.Run("single monitor with all fields", func(t *testing.T) {
@@ -382,6 +397,7 @@ func TestUruncConfigMap(t *testing.T) {
 			"urunc_config.monitors.firecracker.binary_path",
 			testVirtiofsdPathKey,
 			testVirtiofsdOptsKey,
+			testDNSResolverIPKey,
 		}
 
 		for _, key := range expectedKeys {
@@ -394,6 +410,7 @@ func TestUruncConfigMap(t *testing.T) {
 		assert.Equal(t, "", cfgMap[testQemuBinaryKey])
 		assert.Equal(t, "/usr/libexec/virtiofsd", cfgMap[testVirtiofsdPathKey])
 		assert.Equal(t, testVirtiofsdDefOpts, cfgMap[testVirtiofsdOptsKey])
+		assert.Equal(t, constants.LocalhostDNSResolverIP, cfgMap[testDNSResolverIPKey])
 	})
 
 	t.Run("custom config produces expected map", func(t *testing.T) {
@@ -804,6 +821,29 @@ data_files = ["/usr/share/qemu/bios-256k.bin", "/usr/share/qemu/kvmvapic.bin"]
 		monJSON, err := json.Marshal(config.Monitors["qemu"])
 		require.NoError(t, err)
 		assert.NotContains(t, string(monJSON), "DataFiles")
+	})
+
+	t.Run("network dns_resolver_ip", func(t *testing.T) {
+		t.Parallel()
+		config, err := LoadUruncConfig(writeTestConfig(t, `
+[runtime]
+libcontainer = true
+`))
+		require.NoError(t, err)
+		assert.Equal(t, constants.LocalhostDNSResolverIP, config.Network.DNSResolverIP)
+
+		config, err = LoadUruncConfig(writeTestConfig(t, `
+[network]
+dns_resolver_ip = "10.255.255.53"
+`))
+		require.NoError(t, err)
+		assert.Equal(t, "10.255.255.53", config.Network.DNSResolverIP)
+
+		_, err = LoadUruncConfig(writeTestConfig(t, `
+[network]
+dns_resolver_ip = "127.0.0.11"
+`))
+		assert.ErrorContains(t, err, "dns_resolver_ip")
 	})
 }
 

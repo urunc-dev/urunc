@@ -112,6 +112,17 @@ func startMonitorInit(unikontainer *unikontainers.Unikontainer) error {
 		return fmt.Errorf("failed to load the monitor's container: %w", err)
 	}
 
+	// The engine sets up the container's network between create and start,
+	// so the guest's DNS is resolved now, before the monitor is released.
+	state, err := container.State()
+	if err != nil {
+		return fmt.Errorf("failed to get the state of the monitor's container: %w", err)
+	}
+	err = unikontainer.ResolveMonitorDNS(state.InitProcessPid)
+	if err != nil {
+		return err
+	}
+
 	err = container.Exec()
 	if err != nil {
 		return fmt.Errorf("failed to release the monitor process: %w", err)

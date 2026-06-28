@@ -29,6 +29,8 @@ import (
 	"github.com/stretchr/testify/require"
 	"github.com/urunc-dev/urunc/pkg/unikontainers/internal/confinedfd"
 	"golang.org/x/sys/unix"
+
+	"github.com/urunc-dev/urunc/pkg/network/localdns"
 )
 
 // Only ENOENT gets the hint, which keeps the error for errors.Is.
@@ -367,7 +369,7 @@ func TestLoadSpec(t *testing.T) {
 	})
 }
 
-func TestGetDNSServer(t *testing.T) {
+func TestGuestDNS(t *testing.T) {
 	tests := []struct {
 		name     string
 		content  string
@@ -421,7 +423,9 @@ func TestGetDNSServer(t *testing.T) {
 				{Destination: "/etc/resolv.conf", Source: resolvConf},
 			}
 
-			assert.Equal(t, tc.expected, getDNSServer(mounts))
+			server, fwd := guestDNS(mounts, testGuestDNSIP, false)
+			assert.Equal(t, tc.expected, server)
+			assert.Nil(t, fwd)
 		})
 	}
 
@@ -431,7 +435,9 @@ func TestGetDNSServer(t *testing.T) {
 			{Destination: "/etc/hostname", Source: "/dummy/hostname"},
 		}
 
-		assert.Equal(t, "", getDNSServer(mounts))
+		server, fwd := guestDNS(mounts, testGuestDNSIP, true)
+		assert.Equal(t, "", server)
+		assert.Nil(t, fwd)
 	})
 
 	t.Run("missing resolv.conf file", func(t *testing.T) {
@@ -440,7 +446,21 @@ func TestGetDNSServer(t *testing.T) {
 			{Destination: "/etc/resolv.conf", Source: filepath.Join(t.TempDir(), "resolv.conf")},
 		}
 
-		assert.Equal(t, "", getDNSServer(mounts))
+		server, fwd := guestDNS(mounts, testGuestDNSIP, true)
+		assert.Equal(t, "", server)
+		assert.Nil(t, fwd)
+	})
+
+	t.Run("loopback nameserver is forwarded", func(t *testing.T) {
+		t.Parallel()
+		resolvConf := filepath.Join(t.TempDir(), "resolv.conf")
+		err := os.WriteFile(resolvConf, []byte("nameserver 127.0.0.11\noptions ndots:0\n"), 0600)
+		assert.NoError(t, err)
+		mounts := []specs.Mount{{Destination: "/etc/resolv.conf", Source: resolvConf}}
+
+		server, fwd := guestDNS(mounts, testGuestDNSIP, true)
+		assert.Equal(t, testGuestDNSIP, server)
+		assert.Equal(t, &localdns.Config{GuestIP: testGuestDNSIP, Upstream: "127.0.0.11"}, fwd)
 	})
 
 	// The spec picks the source of the mount. A FIFO there must not block
@@ -451,7 +471,9 @@ func TestGetDNSServer(t *testing.T) {
 		require.NoError(t, unix.Mkfifo(fifo, 0o600))
 		mounts := []specs.Mount{{Destination: "/etc/resolv.conf", Source: fifo}}
 
-		assert.Equal(t, "", getDNSServer(mounts))
+		server, fwd := guestDNS(mounts, testGuestDNSIP, true)
+		assert.Equal(t, "", server)
+		assert.Nil(t, fwd)
 	})
 
 	t.Run("nameserver past the size limit", func(t *testing.T) {
@@ -461,7 +483,9 @@ func TestGetDNSServer(t *testing.T) {
 		require.NoError(t, os.WriteFile(resolvConf, []byte(content), 0o600))
 		mounts := []specs.Mount{{Destination: "/etc/resolv.conf", Source: resolvConf}}
 
-		assert.Equal(t, "", getDNSServer(mounts))
+		server, fwd := guestDNS(mounts, testGuestDNSIP, true)
+		assert.Equal(t, "", server)
+		assert.Nil(t, fwd)
 	})
 }
 
@@ -500,6 +524,8 @@ func TestReadHostFileRefusesNonRegularFile(t *testing.T) {
 		assert.ErrorIs(t, err, confinedfd.ErrNotRegular, path)
 	}
 }
+
+const testGuestDNSIP = "192.168.100.100"
 
 // OCI mounts apply in order, so the last /etc/resolv.conf mount is the file
 // the container sees.
