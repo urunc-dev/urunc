@@ -31,6 +31,7 @@ import (
 
 	"github.com/urunc-dev/urunc/internal/constants"
 	"github.com/urunc-dev/urunc/pkg/network"
+	"github.com/urunc-dev/urunc/pkg/network/localdns"
 	"github.com/urunc-dev/urunc/pkg/unikontainers/hypervisors"
 	"github.com/urunc-dev/urunc/pkg/unikontainers/types"
 	"github.com/urunc-dev/urunc/pkg/unikontainers/unikernels"
@@ -213,6 +214,15 @@ func (u *Unikontainer) InitialSetup() error {
 		return err
 	}
 
+	// A guest that reads resolv.conf from its rootfs gets urunc's copy, which
+	// resolveDNS rewrites at start if the guest's DNS is forwarded.
+	if vmm.UsesTUNTAP() && u.canForwardDNS() {
+		err = u.useGuestResolvConf()
+		if err != nil {
+			return err
+		}
+	}
+
 	memory := monitorMemoryBytes(monCfg.DefaultMemoryMB, u.Spec.Linux.Resources)
 	rfsBuilder, err := u.newRootfsBuilder(rootfsDir, rootfsParams, unikernel, unikernelPath, initrdPath, memory)
 	if err != nil {
@@ -368,8 +378,115 @@ func SetupNet(tuntap bool, networkType string, uid, gid uint32) (types.NetDevPar
 		netArgs.MAC = networkInfo.EthDevice.MAC
 		netArgs.MTU = networkInfo.EthDevice.MTU
 	}
-
 	return netArgs, nil
+}
+
+// setupGuestNet gives the guest its network with SetupNet, and its DNS server
+// as resolved during InitialSetup (see guestDNS).
+func setupGuestNet(vmm types.VMM, networkType string, user specs.User, dnsServer string, fwd *localdns.Config) (types.NetDevParams, error) {
+	netArgs, err := SetupNet(vmm.UsesTUNTAP(), networkType, user.UID, user.GID)
+	if err != nil {
+		return netArgs, err
+	}
+
+	netArgs.DNSServer = dnsServer
+	if fwd == nil {
+		return netArgs, nil
+	}
+	// No tap means the container has no network to forward through.
+	if netArgs.TapDev == "" {
+		netArgs.DNSServer = fwd.Fallback
+		return netArgs, nil
+	}
+
+	err = localdns.Apply(*fwd, localdns.Guest{
+		Tap:  netArgs.TapDev,
+		MAC:  netArgs.MAC,
+		IP:   netArgs.IP,
+		Mask: netArgs.Mask,
+	})
+	if err != nil {
+		uniklog.WithError(err).Warnf("failed to forward the guest's DNS to %s, the guest uses %q instead", fwd.Upstream, fwd.Fallback)
+		netArgs.DNSServer = fwd.Fallback
+	}
+	return netArgs, nil
+}
+
+// useGuestResolvConf points the container's resolv.conf mount, which the
+// rootfs setup passes to the guest, at a copy of it, for writeGuestResolvConf
+// to rewrite at start.
+func (u *Unikontainer) useGuestResolvConf() error {
+	i := resolvConfMountIndex(u.Spec.Mounts)
+	if i < 0 {
+		return nil
+	}
+	err := os.MkdirAll(u.BaseDir, 0o755)
+	if err != nil {
+		return err
+	}
+	path := u.guestResolvConfPath()
+	err = copyFile(u.Spec.Mounts[i].Source, path)
+	if err != nil {
+		return fmt.Errorf("failed to copy the container's resolv.conf: %w", err)
+	}
+	u.Spec.Mounts[i].Source = path
+	return nil
+}
+
+// resolveDNS picks the DNS server of a guest on a tap and saves it in
+// monitor.json. It runs at start, because the engine sets up the container's
+// network, and names its resolver in resolv.conf, between create and start.
+func (u *Unikontainer) resolveDNS(monRes *monitorResources) error {
+	if !monRes.TUNTAP {
+		return nil
+	}
+	monRes.DNSServer, monRes.LocalDNS = guestDNS(u.Spec.Mounts, u.UruncCfg.Network.DNSResolverIP, u.canForwardDNS())
+	err := u.writeGuestResolvConf(monRes.LocalDNS)
+	if err != nil {
+		return err
+	}
+	return saveMonitorResources(u.BaseDir, *monRes)
+}
+
+// writeGuestResolvConf rewrites the guest's copy of resolv.conf, if it has one
+func (u *Unikontainer) writeGuestResolvConf(fwd *localdns.Config) error {
+	path := u.guestResolvConfPath()
+	m, ok := resolvConfMount(u.Spec.Mounts)
+	if !ok || !fileExists(path) {
+		return nil
+	}
+	data, err := os.ReadFile(m.Source)
+	if err != nil {
+		return fmt.Errorf("failed to read the container's resolv.conf: %w", err)
+	}
+	if fwd != nil {
+		data = localdns.GuestResolvConf(data, *fwd)
+	}
+	err = os.WriteFile(path, data, 0o644) //nolint:gosec // the guest's resolv.conf is world-readable
+	if err != nil {
+		return fmt.Errorf("failed to write the guest's resolv.conf: %w", err)
+	}
+	return nil
+}
+
+func (u *Unikontainer) guestResolvConfPath() string {
+	return filepath.Join(u.BaseDir, "resolv.conf")
+}
+
+// canForwardDNS checks if guest can forwards queries as:
+// 1- urunc dynamic network
+// 2- It has a isolated namespace (e.g not docker run --network host)
+// https://github.com/opencontainers/runtime-spec/blob/main/config-linux.md#namespaces
+func (u *Unikontainer) canForwardDNS() bool {
+	if u.getNetworkType() != "dynamic" {
+		return false
+	}
+	for _, ns := range u.Spec.Linux.Namespaces {
+		if ns.Type == specs.NetworkNamespace {
+			return true
+		}
+	}
+	return false
 }
 
 // chooseRootfs determines the best rootfs configuration based on available options
@@ -690,9 +807,8 @@ func (u *Unikontainer) buildMonitorSpec(rootfsParams types.RootfsParams, monRes 
 	// resolved once here in the builder shared by both the libcontainer and
 	// non-libcontainer paths, where the container mount sources are available.
 	_, mSpec.ExecArgs.ResolvConf = resolvConfMount(monRes.Mounts)
-	if !mSpec.ExecArgs.ResolvConf {
-		mSpec.DNSServer = getDNSServer(u.Spec.Mounts)
-	}
+	mSpec.DNSServer = monRes.DNSServer
+	mSpec.LocalDNS = monRes.LocalDNS
 
 	return mSpec
 }
@@ -756,6 +872,10 @@ func (u *Unikontainer) Exec(metrics m.Writer) error {
 		"mon_rootfs":  rootfsParams.MonRootfs,
 	}).Debug("guest rootfs params")
 
+	err = u.resolveDNS(&monRes)
+	if err != nil {
+		return err
+	}
 	ms := u.buildMonitorSpec(rootfsParams, monRes)
 	vmmArgs := ms.ExecArgs
 	unikernelParams := ms.GuestParams
@@ -772,15 +892,13 @@ func (u *Unikontainer) Exec(metrics m.Writer) error {
 	}
 
 	// handle network
-	netArgs, err := SetupNet(vmm.UsesTUNTAP(), u.getNetworkType(), u.Spec.Process.User.UID, u.Spec.Process.User.GID)
+	netArgs, err := setupGuestNet(vmm, u.getNetworkType(), u.Spec.Process.User, ms.DNSServer, ms.LocalDNS)
 	if err != nil {
 		uniklog.Errorf("failed to setup network: %v", err)
 		return err
 	}
 	metrics.Capture(m.TS16)
 	withTUNTAP := netArgs.TapDev != ""
-	// SetupNet does not resolve DNS; carry the server resolved at spec build.
-	netArgs.DNSServer = ms.DNSServer
 	unikernelParams.Net = netArgs
 	vmmArgs.Net = netArgs
 
@@ -1129,10 +1247,15 @@ func (u *Unikontainer) Delete(force bool) error {
 		}
 	}
 
+	monRes, err := loadMonitorResources(u.BaseDir)
+	if err != nil {
+		uniklog.Errorf("failed to load monitor resources: %v", err)
+	}
+
 	// In Kubernetes the pod's network namespace outlives the container, and
 	// so does the tap device of the monitor. Remove it, so a container
 	// restarted in the same pod can set up its network.
-	err := u.cleanupNetwork()
+	err = u.cleanupNetwork(monRes.LocalDNS != nil)
 	if err != nil {
 		if !force {
 			return fmt.Errorf("failed to cleanup network: %w", err)
@@ -1144,11 +1267,6 @@ func (u *Unikontainer) Delete(force bool) error {
 	// so their sources become discoverable by future containers. Do it in
 	// a best-effort way, since a failure to restore a mount should not
 	// prevent the deletion of the container.
-	monRes, err := loadMonitorResources(u.BaseDir)
-	if err != nil {
-		uniklog.Errorf("failed to load monitor resources: %v", err)
-	}
-
 	err = restoreBlockVolumes(monRes.BlockArgs)
 	if err != nil {
 		uniklog.Errorf("failed to restore block volume mounts: %v", err)
@@ -1166,14 +1284,14 @@ func (u *Unikontainer) Delete(force bool) error {
 }
 
 // cleanupNetwork removes the urunc tap devices, along with their tc rules,
-// from the sandbox's network namespace. Only a namespace that the container
-// joins by path can outlive the monitor and that is why we join the network
-// namespace only if a path was specified. If we had to create the network
-// namespace, then it will get removed when the monitor process exits (along
-// with the tap devices).
+// from the sandbox's network namespace, and the forwarding of the guest's DNS
+// if localDNS is set. Only a namespace that the container joins by path can
+// outlive the monitor and that is why we join the network namespace only if a
+// path was specified. If we had to create the network namespace, then it will
+// get removed when the monitor process exits (along with the tap devices).
 // This function should be called only from a locked thread
 // (i.e. runtime. LockOSThread())
-func (u *Unikontainer) cleanupNetwork() error {
+func (u *Unikontainer) cleanupNetwork(localDNS bool) error {
 	netNsPath := ""
 	for _, ns := range u.Spec.Linux.Namespaces {
 		if ns.Type == specs.NetworkNamespace {
@@ -1195,14 +1313,24 @@ func (u *Unikontainer) cleanupNetwork() error {
 		return err
 	}
 
-	return removeTapsInNetNs(netNsPath)
+	return inNetNs(netNsPath, func() error {
+		err := network.CleanupAllUruncTaps()
+		// Unlike a tap, leftover forwarding breaks nothing as the next Apply
+		// replaces it. So it does not fail the delete.
+		if localDNS {
+			dnsErr := localdns.Cleanup()
+			if dnsErr != nil {
+				uniklog.WithError(dnsErr).Warn("failed to remove the forwarding of the guest's DNS")
+			}
+		}
+		return err
+	})
 }
 
-// removeTapsInNetNs cleans up the tap devices in the network namespace
-// defined by the path of the respective argument.
+// inNetNs runs fn in the network namespace at netNsPath.
 // This function should be called only from a locked thread
 // (i.e. runtime. LockOSThread())
-func removeTapsInNetNs(netNsPath string) error {
+func inNetNs(netNsPath string, fn func() error) error {
 	origFd, err := unix.Open("/proc/thread-self/ns/net", unix.O_RDONLY|unix.O_CLOEXEC, 0)
 	if err != nil {
 		return fmt.Errorf("error opening current network namespace: %w", err)
@@ -1224,7 +1352,7 @@ func removeTapsInNetNs(netNsPath string) error {
 		return fmt.Errorf("error joining namespace: %w", err)
 	}
 
-	retErr := network.CleanupAllUruncTaps()
+	retErr := fn()
 	err = unix.Setns(origFd, unix.CLONE_NEWNET)
 	if err != nil {
 		retErr = errors.Join(retErr, fmt.Errorf("error returning to the original network namespace: %w", err))

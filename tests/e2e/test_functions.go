@@ -30,6 +30,8 @@ import (
 	"github.com/asaskevich/govalidator"
 	"github.com/opencontainers/runtime-spec/specs-go"
 	"github.com/vishvananda/netns"
+
+	"github.com/urunc-dev/urunc/internal/constants"
 )
 
 var matchTest testMethod
@@ -335,6 +337,31 @@ func pingTest(tool testTool) error {
 	err = pingUnikernel(extractedIPAddr)
 	if err != nil {
 		return fmt.Errorf("ping failed: %v", err)
+	}
+
+	return nil
+}
+
+// localDNSTest checks a guest on a user-defined Docker network, whose
+// container resolves names through Docker's embedded resolver at
+// 127.0.0.11.
+func localDNSTest(tool testTool) error {
+	err := pingTest(tool)
+	if err != nil {
+		return err
+	}
+
+	pid, err := tool.inspectCAndGet("Pid")
+	if err != nil {
+		return fmt.Errorf("failed to extract unikernel PID: %v", err)
+	}
+	cmdline, err := os.ReadFile(filepath.Join("/proc", pid, "cmdline"))
+	if err != nil {
+		return fmt.Errorf("failed to read the monitor's command line: %v", err)
+	}
+	args := strings.ReplaceAll(string(cmdline), "\x00", " ")
+	if strings.Contains(args, "netdev.ip=") && !strings.Contains(args, ":"+constants.LocalhostDNSResolverIP) {
+		return fmt.Errorf("the guest did not get the DNS server %s: %s", constants.LocalhostDNSResolverIP, args)
 	}
 
 	return nil

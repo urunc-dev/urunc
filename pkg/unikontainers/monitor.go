@@ -83,13 +83,11 @@ func runMonitor(metrics m.Writer, ms monitorSpec) error {
 		return err
 	}
 
-	netArgs, err := SetupNet(vmm.UsesTUNTAP(), ms.NetworkType, ms.User.UID, ms.User.GID)
+	netArgs, err := setupGuestNet(vmm, ms.NetworkType, ms.User, ms.DNSServer, ms.LocalDNS)
 	if err != nil {
 		return fmt.Errorf("failed to setup network: %w", err)
 	}
 	metrics.Capture(m.TS16)
-	// SetupNet does not resolve DNS; carry the server resolved at spec build.
-	netArgs.DNSServer = ms.DNSServer
 	ms.ExecArgs.Net = netArgs
 	ms.GuestParams.Net = netArgs
 

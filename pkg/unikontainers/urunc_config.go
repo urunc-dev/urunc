@@ -24,6 +24,8 @@ import (
 	"strings"
 
 	"github.com/BurntSushi/toml"
+	"github.com/urunc-dev/urunc/internal/constants"
+	"github.com/urunc-dev/urunc/pkg/network/localdns"
 	"github.com/urunc-dev/urunc/pkg/unikontainers/types"
 )
 
@@ -62,18 +64,38 @@ type UruncRuntime struct {
 	VAccel bool `toml:"vAccel"`
 }
 
-// state.json annotation keys with the runtime settings.
+// UruncNetwork holds the network options of the guests.
+type UruncNetwork struct {
+	// DNSResolverIP is the virtual DNS server where the guest forward DNS queries on the tap
+	// with it when the container resolve names through a loopback resolver
+	// such as Docker Docker's embedded one, so urunc can send it back to the real DNS server.
+	DNSResolverIP string `toml:"dns_resolver_ip"`
+}
+
+// state.json annotation keys with the runtime and network settings.
 const (
-	libcontainerKey = "urunc_config.runtime.libcontainer"
-	vaccelKey       = "urunc_config.runtime.vAccel"
+	libcontainerKey  = "urunc_config.runtime.libcontainer"
+	vaccelKey        = "urunc_config.runtime.vAccel"
+	dnsResolverIPKey = "urunc_config.network.dns_resolver_ip"
 )
 
 type UruncConfig struct {
 	Log        UruncLog                        `toml:"log"`
 	Timestamps UruncTimestamps                 `toml:"timestamps"`
 	Runtime    UruncRuntime                    `toml:"runtime"`
+	Network    UruncNetwork                    `toml:"network"`
 	Monitors   map[string]types.MonitorConfig  `toml:"monitors"`
 	ExtraBins  map[string]types.ExtraBinConfig `toml:"extra_binaries"`
+}
+
+// networkFromMap rebuilds the network options from the state.json annotations.
+// A missing value falls back to the default.
+func networkFromMap(cfgMap map[string]string) UruncNetwork {
+	network := defaultNetworkConfig()
+	if val := cfgMap[dnsResolverIPKey]; val != "" {
+		network.DNSResolverIP = val
+	}
+	return network
 }
 
 // runtimeFromMap rebuilds the runtime options from the state.json annotations.
@@ -150,6 +172,12 @@ const (
 	defaultMonitorVCPUs    uint = 1
 )
 
+func defaultNetworkConfig() UruncNetwork {
+	return UruncNetwork{
+		DNSResolverIP: constants.LocalhostDNSResolverIP,
+	}
+}
+
 func defaultMonitorsConfig() map[string]types.MonitorConfig {
 	return map[string]types.MonitorConfig{
 		"qemu":                {DefaultMemoryMB: defaultMonitorMemoryMB, DefaultVCPUs: defaultMonitorVCPUs},
@@ -172,6 +200,7 @@ func defaultUruncConfig() *UruncConfig {
 		Log:        defaultLogConfig(),
 		Timestamps: defaultTimestampsConfig(),
 		Runtime:    defaultRuntimeConfig(),
+		Network:    defaultNetworkConfig(),
 		Monitors:   defaultMonitorsConfig(),
 		ExtraBins:  defaultExtraBinConfig(),
 	}
@@ -230,6 +259,13 @@ func LoadUruncConfig(path string) (*UruncConfig, error) {
 			bin.Options = def.Options
 		}
 		cfg.ExtraBins["virtiofsd"] = bin
+	}
+	if cfg.Network.DNSResolverIP == "" {
+		cfg.Network.DNSResolverIP = defaultNetworkConfig().DNSResolverIP
+	}
+	err = localdns.ValidateGuestIP(cfg.Network.DNSResolverIP)
+	if err != nil {
+		errs = append(errs, fmt.Errorf("invalid network dns_resolver_ip: %w", err))
 	}
 	err = errors.Join(errs...)
 	if err != nil {
@@ -294,6 +330,9 @@ func (p *UruncConfig) Map() map[string]string {
 
 	cfgMap[libcontainerKey] = strconv.FormatBool(p.Runtime.Libcontainer)
 	cfgMap[vaccelKey] = strconv.FormatBool(p.Runtime.VAccel)
+	if p.Network.DNSResolverIP != "" {
+		cfgMap[dnsResolverIPKey] = p.Network.DNSResolverIP
+	}
 	for hv, hvCfg := range p.Monitors {
 		prefix := "urunc_config.monitors." + hv + "."
 		cfgMap[prefix+"default_memory_mb"] = strconv.FormatUint(uint64(hvCfg.DefaultMemoryMB), 10)
@@ -316,6 +355,7 @@ func UruncConfigFromMap(cfgMap map[string]string) *UruncConfig {
 	// them from this map. this map will be used to parse the rest of the urunc config from state.json
 	cfg := &UruncConfig{
 		Runtime:   runtimeFromMap(cfgMap),
+		Network:   networkFromMap(cfgMap),
 		Monitors:  defaultMonitorsConfig(),
 		ExtraBins: defaultExtraBinConfig(),
 	}

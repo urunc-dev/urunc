@@ -77,6 +77,7 @@ URUNC_SRC      += $(wildcard $(CURDIR)/pkg/unikontainers/unikernels/*.go)
 URUNC_SRC      += $(wildcard $(CURDIR)/pkg/unikontainers/types/*.go)
 URUNC_SRC      += $(wildcard $(CURDIR)/pkg/unikontainers/initrd/*.go)
 URUNC_SRC      += $(wildcard $(CURDIR)/pkg/network/*.go)
+URUNC_SRC      += $(wildcard $(CURDIR)/pkg/network/localdns/*.go)
 SHIM_SRC       := $(wildcard $(CURDIR)/cmd/containerd-shim-urunc-v2/*.go)
 SHIM_SRC       += $(wildcard $(CURDIR)/pkg/containerd-shim/*.go)
 SHIM_SRC       += $(wildcard $(CURDIR)/pkg/containerd-shim/containerd/*.go)
@@ -257,7 +258,7 @@ test: unittest e2etest
 
 ## unittest Run all unit tests
 .PHONY: unittest
-unittest: test_unikontainers test_initrd test_metrics test_network test_hypervisors test_unikernels test_shim
+unittest: test_unikontainers test_initrd test_metrics test_network test_localdns test_hypervisors test_unikernels test_shim
 
 ## e2etest Run all end-to-end tests
 .PHONY: e2etest
@@ -286,6 +287,12 @@ test_metrics:
 test_network:
 	@echo "Unit testing in pkg/network"
 	@GOFLAGS=$(TEST_FLAGS) $(GO) test $(TEST_OPTS) ./pkg/network -v
+	@echo " "
+
+## test_localdns Run unit tests for network/localdns package
+test_localdns:
+	@echo "Unit testing in pkg/network/localdns"
+	@GOFLAGS=$(TEST_FLAGS) $(GO) test $(TEST_OPTS) ./pkg/network/localdns -v
 	@echo " "
 
 ## test_hypervisors Run unit tests for hypervisors package

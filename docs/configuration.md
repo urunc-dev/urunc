@@ -22,6 +22,9 @@ The configuration file uses the [TOML](https://toml.io/) format and is organized
 libcontainer = false
 vAccel = false
 
+[network]
+dns_resolver_ip = "192.168.100.100"
+
 [log]
 level = "info"
 syslog = false
@@ -94,6 +97,50 @@ The value is resolved when the container is created and recorded in the
 container's `state.json`, so `start`, `kill` and `delete` keep using the mode
 the container was created with even if the configuration file changes in
 between.
+
+### Network Configuration
+
+The `[network]` section controls the network of the guests.
+
+| Field | Type | Default | Description |
+|--------|------|---------|-------------|
+| `dns_resolver_ip` | string | `"192.168.100.100"` | DNS server given to a guest whose container resolves names through a loopback nameserver |
+
+A guest on a tap device gets a single DNS server: the first IPv4 `nameserver`
+of the container's `resolv.conf`. That one can be on loopback, such as
+`127.0.0.11`, Docker's embedded resolver on user-defined networks. The guest
+can not reach it, since inside the guest a loopback address is the guest's
+own. So the guest gets `dns_resolver_ip` as its DNS server instead, and
+`urunc` forwards the guest's queries for it, on TCP and UDP port 53, to the
+loopback nameserver in the container's network namespace. The forwarding
+uses tc and an nftables table named `urunc_dns` in that namespace, which
+`urunc delete` removes when the namespace outlives the container.
+
+Unikraft guests get the DNS server on their command line. Guests that read
+`/etc/resolv.conf` from their rootfs, such as Linux ones, get a copy of the
+container's `resolv.conf` in which `dns_resolver_ip` replaces the loopback
+nameserver. `urunc` picks the DNS server when the container starts, since the
+engine sets up the container's network, and its `resolv.conf`, after create.
+
+**Notes**:
+- `dns_resolver_ip` has to be an IPv4 unicast address that the guest reaches
+  through its gateway: not a loopback, link-local or multicast address, and
+  outside the subnet of the container. The guest can not reach any real
+  host at this address.
+- The forwarding needs the dynamic network, a network namespace of the
+  container's own (not the host's) and the nftables NAT support of the
+  kernel. If it can not be set up, the guest gets the next non-loopback IPv4
+  `nameserver` of `resolv.conf`, or its default DNS server if there is none.
+- Monitors that do not use a tap device are not affected: they hand the whole
+  `resolv.conf` to the guest and share the network namespace, so its loopback
+  nameservers work as they are.
+
+**Example:**
+
+```toml
+[network]
+dns_resolver_ip = "10.255.255.53"
+```
 
 ### Log Configuration
 
@@ -368,6 +415,7 @@ To create a configuration file, you can:
 - **Does not exist**: `urunc` uses default values and logs a warning
 - **Can not be read or decoded** (e.g. no read permission, a syntax error, a table defined twice or a field of the wrong type): every `urunc create` fails with the error, also for the containers that `urunc` hands to `runc`, since the default values would silently replace every field of the file
 - **Contains an invalid path**: a `path`, `socket_path` or `host_libs` field of a monitor, or a `path` or `host_libs` field of an extra binary, that is not absolute and clean makes every `urunc create` fail in the same way
+- **Contains an invalid `dns_resolver_ip`**: an address that can not be the DNS server of a guest (see [Network Configuration](#network-configuration)) makes every `urunc create` fail in the same way
 - **Contains other invalid values**: `urunc` will either use default values for invalid fields, e.g. for a zero `default_vcpus` or an unknown log `level`, or fail to start if critical errors are found
 
 ## Default Values
@@ -375,6 +423,9 @@ To create a configuration file, you can:
 If no configuration file is provided, `urunc` uses these default values:
 
 ```toml
+[network]
+dns_resolver_ip = "192.168.100.100"
+
 [log]
 level = "info"
 syslog = false
