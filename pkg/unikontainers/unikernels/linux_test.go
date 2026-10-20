@@ -15,6 +15,7 @@
 package unikernels
 
 import (
+	"strconv"
 	"strings"
 	"testing"
 
@@ -62,4 +63,62 @@ func TestLinuxCommandStringHostname(t *testing.T) {
 			assert.Contains(t, cmd, " ip=10.0.0.2::10.0.0.1:255.255.255.0:"+tc.expected+":eth0:off")
 		})
 	}
+}
+
+// TestLinuxUrunitArgs covers the arguments that the kernel command line
+// mangles: an empty argument and a literal "--".
+func TestLinuxUrunitArgs(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name     string
+		cmdLine  []string
+		expected string
+	}{
+		{
+			name:     "empty argument",
+			cmdLine:  []string{"/urunit", "/app", "a", "", "b"},
+			expected: "ARC:4\nARV:/app\nARV:a\nARV:\nARV:b\nUCE\n",
+		},
+		{
+			name:     "literal --",
+			cmdLine:  []string{"/urunit", "/app", "a", "--", "b", "c"},
+			expected: "ARC:5\nARV:/app\nARV:a\nARV:--\nARV:b\nARV:c\nUCE\n",
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			l := &Linux{InitrdConf: true, RootFsType: "virtiofs"}
+			require.NoError(t, l.parseCmdLine(tc.cmdLine))
+			assert.Contains(t, l.buildUrunitConfig(), tc.expected)
+
+			cmd, err := l.CommandString()
+			require.NoError(t, err)
+			assert.True(t, strings.HasSuffix(cmd, " init=/urunit"), "unexpected command line: %s", cmd)
+		})
+	}
+}
+
+// TestLinuxUrunitLongArgs covers an argument list longer than the kernel
+// command line (2048 bytes) with more than 32 arguments.
+func TestLinuxUrunitLongArgs(t *testing.T) {
+	t.Parallel()
+
+	cmdLine := []string{"/urunit", "/app"}
+	for i := range 40 {
+		cmdLine = append(cmdLine, strconv.Itoa(i)+strings.Repeat("x", 100))
+	}
+	l := &Linux{InitrdConf: true, RootFsType: "virtiofs"}
+	require.NoError(t, l.parseCmdLine(cmdLine))
+	conf := l.buildUrunitConfig()
+
+	assert.Contains(t, conf, "\nARC:41\n")
+	assert.Equal(t, 41, strings.Count(conf, "\nARV:"))
+	assert.Contains(t, conf, "\nARV:"+cmdLine[41]+"\nUCE\n")
+
+	cmd, err := l.CommandString()
+	require.NoError(t, err)
+	assert.True(t, strings.HasSuffix(cmd, " init=/urunit"), "unexpected command line: %s", cmd)
 }
