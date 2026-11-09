@@ -179,11 +179,11 @@ func defaultUruncConfig() *UruncConfig {
 
 // LoadUruncConfig loads the urunc configuration from the specified path.
 // If the file does not exist, it returns the default configuration. If the
-// file can not be read or decoded, or holds an invalid path, it returns an
-// error.
+// file can not be read or decoded, or holds data_path or an invalid path, it
+// returns an error.
 func LoadUruncConfig(path string) (*UruncConfig, error) {
 	cfg := defaultUruncConfig()
-	_, err := toml.DecodeFile(path, cfg)
+	md, err := toml.DecodeFile(path, cfg)
 	if errors.Is(err, fs.ErrNotExist) {
 		uniklog.Warnf("urunc config %s does not exist. Using default configuration.", path)
 		return cfg, nil
@@ -204,6 +204,13 @@ func LoadUruncConfig(path string) (*UruncConfig, error) {
 		}
 		if mon.DefaultVCPUs == 0 {
 			mon.DefaultVCPUs = defaultMonitorVCPUs
+		}
+		// The decoder skips the data_path of an older urunc, which would
+		// silently leave the monitor without data files.
+		// TODO: Remove the check, its test and its docs once the
+		// configurations with data_path are gone.
+		if md.IsDefined("monitors", name, "data_path") {
+			errs = append(errs, fmt.Errorf("invalid monitor %s: data_path is replaced by data_files", name))
 		}
 		// Every monitor is checked, even one that no container uses.
 		err = checkMonitorPaths(mon)
@@ -254,7 +261,17 @@ func checkMonitorPaths(mon types.MonitorConfig) error {
 			return err
 		}
 	}
-	return checkHostLibs(mon.HostLibs)
+	err := checkHostLibs(mon.HostLibs)
+	if err != nil {
+		return err
+	}
+	for _, file := range mon.DataFiles {
+		err = checkConfigPath("data_files", file)
+		if err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // checkHostLibs checks the host_libs field of a monitor or an extra binary.
@@ -288,8 +305,8 @@ func checkConfigPath(field, path string) error {
 func (p *UruncConfig) Map() map[string]string {
 	// since log and timestamps are loaded at the start of urunc, we will not be adding
 	// them to this map. this map will be used to save the rest of the urunc config to state.json
-	// The host libraries are not added either, since only create uses them,
-	// with the configuration from the file.
+	// The host libraries and data files are not added either, since only
+	// create uses them, with the configuration from the file.
 	cfgMap := make(map[string]string)
 
 	cfgMap[libcontainerKey] = strconv.FormatBool(p.Runtime.Libcontainer)
@@ -299,7 +316,6 @@ func (p *UruncConfig) Map() map[string]string {
 		cfgMap[prefix+"default_memory_mb"] = strconv.FormatUint(uint64(hvCfg.DefaultMemoryMB), 10)
 		cfgMap[prefix+"default_vcpus"] = strconv.FormatUint(uint64(hvCfg.DefaultVCPUs), 10)
 		cfgMap[prefix+"binary_path"] = hvCfg.BinaryPath
-		cfgMap[prefix+"data_path"] = hvCfg.DataPath
 		cfgMap[prefix+"vhost"] = strconv.FormatBool(hvCfg.Vhost)
 		cfgMap[prefix+"socket_path"] = hvCfg.SocketPath
 	}
@@ -347,8 +363,6 @@ func UruncConfigFromMap(cfgMap map[string]string) *UruncConfig {
 			}
 		case "binary_path":
 			hvCfg.BinaryPath = val
-		case "data_path":
-			hvCfg.DataPath = val
 		case "socket_path":
 			hvCfg.SocketPath = val
 		case "vhost":
