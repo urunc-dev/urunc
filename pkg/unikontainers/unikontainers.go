@@ -661,10 +661,11 @@ func (u *Unikontainer) buildMonitorSpec(rootfsParams types.RootfsParams, monRes 
 	}
 
 	guest := types.UnikernelParams{
-		CmdLine: u.Spec.Process.Args,
-		EnvVars: u.Spec.Process.Env,
-		Monitor: vmmType,
-		Version: unikernelVersion,
+		CmdLine:  u.Spec.Process.Args,
+		EnvVars:  u.Spec.Process.Env,
+		Monitor:  vmmType,
+		Version:  unikernelVersion,
+		Hostname: guestHostname(u.Spec),
 		ProcConf: types.ProcessConfig{
 			UID:     u.Spec.Process.User.UID,
 			GID:     u.Spec.Process.User.GID,
@@ -1662,4 +1663,49 @@ func (u Unikontainer) getNetworkType() string {
 		return "static"
 	}
 	return "dynamic"
+}
+
+// hostnameFileMax bounds how much of the file mounted at /etc/hostname is read.
+const hostnameFileMax = 256
+
+// guestHostname returns the host name for the guest's kernel: the spec's
+// hostname, or else the first line of the file mounted at /etc/hostname.
+// containerd sets the spec's hostname for a Kubernetes pause container only,
+// so an application container carries its pod's name in that file. A name
+// the kernel's ip= cannot carry is logged and dropped, and the guest keeps
+// urunc's default.
+func guestHostname(spec *specs.Spec) string {
+	name := spec.Hostname
+	if name == "" {
+		name = hostnameFromMount(spec.Mounts)
+	}
+	if name != "" && !unikernels.ValidHostname(name) {
+		uniklog.WithField("hostname", name).Warn("the guest keeps the default host name: ip= takes only letters, digits and '-', up to 64 bytes")
+		return ""
+	}
+	return name
+}
+
+// hostnameFromMount returns the first line of the file mounted at
+// /etc/hostname, or "" when there is no such mount or it cannot be read.
+func hostnameFromMount(mounts []specs.Mount) string {
+	for _, m := range mounts {
+		if m.Destination != "/etc/hostname" {
+			continue
+		}
+		f, err := os.Open(m.Source)
+		if err != nil {
+			uniklog.WithError(err).Debug("cannot read the host name file")
+			return ""
+		}
+		defer f.Close()
+		buf, err := io.ReadAll(io.LimitReader(f, hostnameFileMax))
+		if err != nil {
+			uniklog.WithError(err).Debug("cannot read the host name file")
+			return ""
+		}
+		line, _, _ := strings.Cut(string(buf), "\n")
+		return strings.TrimSpace(line)
+	}
+	return ""
 }
