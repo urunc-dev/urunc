@@ -770,10 +770,11 @@ func (u *Unikontainer) buildMonitorSpec(rootfsParams types.RootfsParams, monRes 
 	}
 
 	guest := types.UnikernelParams{
-		CmdLine: u.Spec.Process.Args,
-		EnvVars: u.Spec.Process.Env,
-		Monitor: vmmType,
-		Version: unikernelVersion,
+		CmdLine:  u.Spec.Process.Args,
+		EnvVars:  u.Spec.Process.Env,
+		Monitor:  vmmType,
+		Version:  unikernelVersion,
+		Hostname: u.Spec.Hostname,
 		ProcConf: types.ProcessConfig{
 			UID:     u.Spec.Process.User.UID,
 			GID:     u.Spec.Process.User.GID,

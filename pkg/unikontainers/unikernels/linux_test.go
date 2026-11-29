@@ -15,6 +15,7 @@
 package unikernels
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -126,5 +127,21 @@ func TestInitrdFileNameOK(t *testing.T) {
 	for _, name := range []string{"/init", "/urunit", "/urunit.conf", "/urunc-", "urunc-mounts",
 		"/urunc-x/../init", "/run/urunc-x", "/urunc-a\x00b"} {
 		assert.False(t, initrdFileNameOK(name), "%q", name)
+	}
+}
+
+func TestLinuxIPParamHostname(t *testing.T) {
+	net := LinuxNet{Address: "10.0.0.2", Gateway: "10.0.0.1", Mask: "255.255.255.0"}
+	for _, tc := range []struct{ hostname, want string }{
+		{"claude-code-tassos-1a2b3c4d", "claude-code-tassos-1a2b3c4d"},
+		{"", "urunc"},
+		{"a:b", "urunc"},
+		{"a b", "urunc"},
+		{strings.Repeat("h", 65), "urunc"},
+	} {
+		want := "ip=10.0.0.2::10.0.0.1:255.255.255.0:" + tc.want + ":eth0:off"
+		if got := net.ipParam(tc.hostname); got != want {
+			t.Errorf("ipParam(%q) = %q, want %q", tc.hostname, got, want)
+		}
 	}
 }

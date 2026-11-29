@@ -36,6 +36,8 @@ const (
 	// shared container rootfs, switches to it and becomes the supervisor of
 	// the container's command. The exec agent runs inside that supervisor.
 	containerBootInit string = "/init"
+	defaultHostname   string = "urunc"
+	maxHostnameLen    int    = 64
 	envStartMarker    string = "UES"
 	envEndMarker      string = "UEE"
 	lpcStartMarker    string = "UCS" // Linux process config start marker
@@ -49,6 +51,7 @@ type Linux struct {
 	App        string
 	Command    string
 	Monitor    string
+	Hostname   string
 	Env        []string
 	Net        LinuxNet
 	Blk        []types.BlockDevParams
@@ -127,14 +130,24 @@ func (l *Linux) panicParam() string {
 	return "panic=-1"
 }
 
+// kernelHostname returns the host name for the kernel's ip= argument: the
+// container's, or urunc when it is unset or cannot be passed there. ':' and
+// blanks would split the argument, and the kernel holds at most 64 bytes.
+func kernelHostname(name string) string {
+	if name == "" || len(name) > maxHostnameLen || strings.ContainsAny(name, ": \t\n") {
+		return defaultHostname
+	}
+	return name
+}
+
 // ipParam is the kernel's ip= for eth0: DHCP, a static address with the
-// nameserver when one is named, or nothing.
-func (n LinuxNet) ipParam() string {
+// host name and the nameserver when one is named, or nothing.
+func (n LinuxNet) ipParam(hostname string) string {
 	switch {
 	case n.DHCP:
 		return "ip=dhcp"
 	case n.Address != "":
-		ip := fmt.Sprintf("ip=%s::%s:%s:urunc:eth0:off", n.Address, n.Gateway, n.Mask)
+		ip := fmt.Sprintf("ip=%s::%s:%s:%s:eth0:off", n.Address, n.Gateway, n.Mask, kernelHostname(hostname))
 		if n.DNS != "" {
 			ip += ":" + n.DNS
 		}
@@ -222,7 +235,7 @@ func (l *Linux) CommandString() (string, error) {
 		// The initrd's /urunc-rootfs-lower and /urunc-rootfs-upper name the
 		// root, and /init refuses a root= next to them.
 	}
-	if ip := l.Net.ipParam(); ip != "" {
+	if ip := l.Net.ipParam(l.Hostname); ip != "" {
 		bootParams += " " + ip
 	}
 	switch {
@@ -412,6 +425,7 @@ func (l *Linux) Init(data types.UnikernelParams) error {
 	l.Verbose = data.Verbose
 	l.Env = data.EnvVars
 	l.Monitor = data.Monitor
+	l.Hostname = data.Hostname
 	l.ProcConfig = data.ProcConf
 
 	// if the application contains urunit, then we assume

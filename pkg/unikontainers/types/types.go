@@ -135,6 +135,7 @@ type UnikernelParams struct {
 	EnvVars    []string // The environment variables provided by the image
 	Monitor    string   // The monitor where guest will execute
 	Version    string   // The version of the unikernel
+	Hostname   string   // The container's host name from the OCI spec
 	InitrdPath string   // The path to the initrd of the unikernel
 	NetDevName string   // The name of the guest network device declared at build time
 	BlkDevName string   // The name of the guest block device declared at build time
