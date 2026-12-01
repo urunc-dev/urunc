@@ -36,3 +36,12 @@ updates:
       docs:
         patterns:
           - "*"
+
+  - package-ecosystem: "npm"
+    directory: "/.github/linters"
+    schedule:
+      interval: "monthly"
+    groups:
+      linters:
+        patterns:
+          - "*"
