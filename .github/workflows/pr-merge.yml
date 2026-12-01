@@ -60,10 +60,22 @@ jobs:
           PR_BRANCH: ${{ github.event.pull_request.base.ref }}
         run: |
           # Create the pull request
+          # Merge exactly the commit we pushed. A push that lands after it
+          # makes the merge fail.
+          sha=$(git rev-parse HEAD)
           PR_URL=$(gh pr create \
             --head "$PR_BRANCH" \
             --base main \
             --title "Merge External PR: Merge $PR_BRANCH into main" \
             --body "This PR was automatically created by GitHub Actions to merge changes from $PR_BRANCH into main.")
 
-          gh pr merge "$PR_URL" --rebase --admin --delete-branch
+          for _ in $(seq 30); do
+            head=$(gh pr view "$PR_URL" --json headRefOid --jq .headRefOid || true)
+            [[ "${head}" == "${sha}" ]] && break
+            sleep 2
+          done
+          if [[ "${head}" != "${sha}" ]]; then
+            echo "::error::The head of ${PR_URL} is ${head}, expected ${sha}; not merging."
+            exit 1
+          fi
+          gh pr merge "$PR_URL" --rebase --admin --delete-branch --match-head-commit "${sha}"
