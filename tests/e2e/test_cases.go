@@ -275,7 +275,7 @@ func nerdctlTestCases() []containerTestArgs {
 			TestFunc:       seccompTest,
 		},
 		{
-			Image:          "harbor.nbfc.io/nubificus/urunc/nginx-firecracker-unikraft-initrd:latest",
+			Image:          "ghcr.io/urunc-dev/guest-images/nginx-unikraft-firecracker-initrd:latest",
 			Name:           "Firecracker-unikraft-ping-nginx",
 			Devmapper:      false,
 			Seccomp:        true,
@@ -307,7 +307,7 @@ func nerdctlTestCases() []containerTestArgs {
 			TestFunc:       pingTest,
 		},
 		{
-			Image:          "harbor.nbfc.io/nubificus/urunc/nginx-firecracker-unikraft-initrd:latest",
+			Image:          "ghcr.io/urunc-dev/guest-images/nginx-unikraft-firecracker-initrd:latest",
 			Name:           "Firecracker-unikraft-with-seccomp",
 			Devmapper:      false,
 			Seccomp:        true,
@@ -323,7 +323,7 @@ func nerdctlTestCases() []containerTestArgs {
 			TestFunc:       seccompTest,
 		},
 		{
-			Image:          "harbor.nbfc.io/nubificus/urunc/nginx-firecracker-unikraft-initrd:latest",
+			Image:          "ghcr.io/urunc-dev/guest-images/nginx-unikraft-firecracker-initrd:latest",
 			Name:           "Firecracker-unikraft-without-seccomp",
 			Devmapper:      false,
 			Seccomp:        false,
@@ -339,7 +339,7 @@ func nerdctlTestCases() []containerTestArgs {
 			TestFunc:       seccompTest,
 		},
 		{
-			Image:          "harbor.nbfc.io/nubificus/urunc/nginx-firecracker-unikraft-initrd:latest",
+			Image:          "ghcr.io/urunc-dev/guest-images/nginx-unikraft-firecracker-initrd:latest",
 			Name:           "Firecracker-unikraft-namespaces",
 			Devmapper:      false,
 			Seccomp:        true,
@@ -646,7 +646,7 @@ func ctrTestCases() []containerTestArgs {
 			TestFunc:       matchTest,
 		},
 		{
-			Image:          "harbor.nbfc.io/nubificus/urunc/hello-firecracker-unikraft:latest",
+			Image:          "ghcr.io/urunc-dev/guest-images/hello-world-unikraft-firecracker-initrd:latest",
 			Name:           "Firecracker-unikraft-hello",
 			Devmapper:      false,
 			Seccomp:        true,
@@ -654,12 +654,12 @@ func ctrTestCases() []containerTestArgs {
 			GID:            0,
 			Groups:         []int64{},
 			Memory:         "",
-			Cli:            "hello Unikraft FC urunc",
+			Cli:            "/clis Unikraft FC urunc",
 			Volumes:        []containerVolume{},
 			StaticNet:      false,
 			SideContainers: []string{},
 			Skippable:      false,
-			ExpectOut:      "\"Unikraft\" \"FC\" \"urunc\"",
+			ExpectOut:      "Unikraft FC urunc",
 			TestFunc:       matchTest,
 		},
 		{
@@ -697,7 +697,7 @@ func ctrTestCases() []containerTestArgs {
 			TestFunc:       matchTest,
 		},
 		{
-			Image:          "harbor.nbfc.io/nubificus/urunc/readfile-qemu-unikraft-raw:latest",
+			Image:          "ghcr.io/urunc-dev/guest-images/readfile-unikraft-qemu-raw:latest",
 			Name:           "Qemu-unikraft-read-file-9pfs",
 			Devmapper:      false,
 			Seccomp:        true,
@@ -765,7 +765,7 @@ func ctrTestCases() []containerTestArgs {
 			TestFunc:       matchTest,
 		},
 		{
-			Image:          "harbor.nbfc.io/nubificus/urunc/hello-env-firecracker-unikraft-initrd:latest",
+			Image:          "ghcr.io/urunc-dev/guest-images/hello-exec-env-unikraft-firecracker-initrd:latest",
 			Name:           "Firecracker-unikraft-environment-variables",
 			Devmapper:      false,
 			Seccomp:        true,
@@ -778,7 +778,7 @@ func ctrTestCases() []containerTestArgs {
 			StaticNet:      false,
 			SideContainers: []string{},
 			Skippable:      false,
-			ExpectOut:      "URUNC=urunc",
+			ExpectOut:      "URUNC: urunc",
 			TestFunc:       matchTest,
 		},
 		{
@@ -966,7 +966,7 @@ func crictlTestCases() []containerTestArgs {
 			TestFunc:       pingTest,
 		},
 		{
-			Image:          "harbor.nbfc.io/nubificus/urunc/nginx-firecracker-unikraft-initrd:latest",
+			Image:          "ghcr.io/urunc-dev/guest-images/nginx-unikraft-firecracker-initrd:latest",
 			Name:           "Firecracker-unikraft-nginx",
 			Devmapper:      false,
 			Seccomp:        true,
@@ -998,7 +998,7 @@ func crictlTestCases() []containerTestArgs {
 			TestFunc:       pingTest,
 		},
 		{
-			Image:          "harbor.nbfc.io/nubificus/urunc/httpreply-firecracker-unikraft:latest",
+			Image:          "ghcr.io/urunc-dev/guest-images/chttp-unikraft-firecracker-initrd:latest",
 			Name:           "Firecracker-unikraft-httpreply-static-net",
 			Devmapper:      false,
 			Seccomp:        true,
@@ -1014,7 +1014,7 @@ func crictlTestCases() []containerTestArgs {
 			TestFunc:       httpStaticNetTest,
 		},
 		{
-			Image:          "harbor.nbfc.io/nubificus/urunc/nginx-firecracker-unikraft-initrd:latest",
+			Image:          "ghcr.io/urunc-dev/guest-images/nginx-unikraft-firecracker-initrd:latest",
 			Name:           "Firecracker-unikraft-namespaces",
 			Devmapper:      false,
 			Seccomp:        true,
@@ -1030,7 +1030,7 @@ func crictlTestCases() []containerTestArgs {
 			TestFunc:       namespaceTest,
 		},
 		{
-			Image:          "harbor.nbfc.io/nubificus/urunc/nginx-firecracker-unikraft-initrd:latest",
+			Image:          "ghcr.io/urunc-dev/guest-images/nginx-unikraft-firecracker-initrd:latest",
 			Name:           "Firecracker-unikraft-UserGroup",
 			Devmapper:      false,
 			Seccomp:        true,
@@ -1211,7 +1211,7 @@ func dockerTestCases() []containerTestArgs {
 			TestFunc:       userGroupTest,
 		},
 		{
-			Image:          "harbor.nbfc.io/nubificus/urunc/nginx-firecracker-unikraft-initrd:latest",
+			Image:          "ghcr.io/urunc-dev/guest-images/nginx-unikraft-firecracker-initrd:latest",
 			Name:           "Firecracker-unikraft-ping-nginx",
 			Devmapper:      false,
 			Seccomp:        true,
@@ -1243,7 +1243,7 @@ func dockerTestCases() []containerTestArgs {
 			TestFunc:       pingTest,
 		},
 		{
-			Image:          "harbor.nbfc.io/nubificus/urunc/nginx-firecracker-unikraft-initrd:latest",
+			Image:          "ghcr.io/urunc-dev/guest-images/nginx-unikraft-firecracker-initrd:latest",
 			Name:           "Firecracker-unikraft-with-seccomp",
 			Devmapper:      false,
 			Seccomp:        true,
@@ -1259,7 +1259,7 @@ func dockerTestCases() []containerTestArgs {
 			TestFunc:       seccompTest,
 		},
 		{
-			Image:          "harbor.nbfc.io/nubificus/urunc/nginx-firecracker-unikraft-initrd:latest",
+			Image:          "ghcr.io/urunc-dev/guest-images/nginx-unikraft-firecracker-initrd:latest",
 			Name:           "Firecracker-unikraft-without-seccomp",
 			Devmapper:      false,
 			Seccomp:        false,
@@ -1275,7 +1275,7 @@ func dockerTestCases() []containerTestArgs {
 			TestFunc:       seccompTest,
 		},
 		{
-			Image:          "harbor.nbfc.io/nubificus/urunc/nginx-firecracker-unikraft-initrd:latest",
+			Image:          "ghcr.io/urunc-dev/guest-images/nginx-unikraft-firecracker-initrd:latest",
 			Name:           "Firecracker-unikraft-namespaces",
 			Devmapper:      false,
 			Seccomp:        true,
