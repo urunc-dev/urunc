@@ -31,7 +31,14 @@ type SPT struct {
 	binary     string
 }
 
+// Signal sends signal to the spt process. spt runs as PID 1 of the
+// container's PID namespace and installs no SIGTERM or SIGINT handler, so the
+// kernel drops these signals when they come from outside the namespace.
+// Therefore, send SIGKILL instead. Stop is kept for delete --force.
 func (s *SPT) Signal(pid int, signal unix.Signal) error {
+	if signal == unix.SIGTERM || signal == unix.SIGINT {
+		return signalProcess(pid, unix.SIGKILL)
+	}
 	return signalProcess(pid, signal)
 }
 
