@@ -43,8 +43,10 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-          # The default ref of pull_request_target is the base branch
-          # (main-pr<N>), which now holds the merged PR.
+          # The base branch (main-pr<N>) holds the merged PR. The default
+          # ref of pull_request_target is the default branch (main), and
+          # git-trailers would force-push main over main-pr<N>.
+          ref: ${{ github.base_ref }}
           # git-trailers pushes with the credentials persisted here.
           token: ${{ steps.generate-token.outputs.token }}
 
