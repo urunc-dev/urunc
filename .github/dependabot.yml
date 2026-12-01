@@ -26,3 +26,13 @@ updates:
       codeql-action:
         patterns:
           - "github/codeql-action/*"
+
+  # requirements.txt is a pip-compile lockfile with hashes.
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    groups:
+      docs:
+        patterns:
+          - "*"
