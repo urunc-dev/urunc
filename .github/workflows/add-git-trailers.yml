@@ -31,7 +31,30 @@ jobs:
         if: ${{ github.event.pull_request.rebaseable != null && github.event.pull_request.rebaseable == false }}
         run: exit 1
 
+      # Anyone can approve a PR on a public repo. Only an approval from a
+      # writer, on the current head, may trigger the admin merge.
+      - name: Check the approval
+        id: approval
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          REVIEWER: ${{ github.event.review.user.login }}
+          REVIEW_SHA: ${{ github.event.review.commit_id }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          perm=$(gh api "repos/${REPO}/collaborators/${REVIEWER}/permission" --jq .permission)
+          if [[ "${perm}" != "admin" && "${perm}" != "write" ]]; then
+            echo "::notice::${REVIEWER} has ${perm} access; not merging."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          elif [[ "${REVIEW_SHA}" != "${HEAD_SHA}" ]]; then
+            echo "::notice::The approval is for ${REVIEW_SHA}, the head is ${HEAD_SHA}; not merging."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Generate urunc-bot token
+        if: steps.approval.outputs.ok == 'true'
         id: generate-token
         uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
         with:
@@ -43,6 +66,7 @@ jobs:
           permission-workflows: write
 
       - name: Checkout code
+        if: steps.approval.outputs.ok == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
@@ -51,15 +75,28 @@ jobs:
           token: ${{ steps.generate-token.outputs.token }}
 
       - name: Append git trailers
+        if: steps.approval.outputs.ok == 'true'
         uses: nubificus/git-trailers@1d1595aacfd9239ae69d773cb895606daa17e538
         with:
           token: ${{ steps.generate-token.outputs.token }}
           user-info: .github/contributors.yaml
 
+      # Merge exactly the commit we pushed. A push that lands after it makes
+      # the merge fail.
       - name: Merge PR
+        if: steps.approval.outputs.ok == 'true'
         env:
           GH_TOKEN: ${{ steps.generate-token.outputs.token }}
           PR_URL: ${{ github.event.pull_request.html_url }}
         run: |
-          sleep 5 # Wait for github to get updated with the push. Otherwise merge will fail
-          gh pr merge "$PR_URL" --rebase --admin
+          sha=$(git rev-parse HEAD)
+          for _ in $(seq 30); do
+            head=$(gh pr view "$PR_URL" --json headRefOid --jq .headRefOid || true)
+            [[ "${head}" == "${sha}" ]] && break
+            sleep 2
+          done
+          if [[ "${head}" != "${sha}" ]]; then
+            echo "::error::The head of ${PR_URL} is ${head}, expected ${sha}; not merging."
+            exit 1
+          fi
+          gh pr merge "$PR_URL" --rebase --admin --match-head-commit "${sha}"
