@@ -44,6 +44,10 @@ type monitorSpec struct {
 	DNSServer     string                `json:"dnsServer,omitempty"`
 	User          specs.User            `json:"user"`
 	PreStartCmd   []string              `json:"preStartCmd,omitempty"`
+	// DropBounding are the monSetupCaps the container's bounding set lacks.
+	DropBounding []string `json:"dropBounding,omitempty"`
+	// DropPermitted are the monSetupCaps the container's permitted set lacks.
+	DropPermitted []string `json:"dropPermitted,omitempty"`
 }
 
 // writeMonitorSpec builds the monitor spec and writes it into the monitor rootfs.
@@ -52,6 +56,11 @@ func (u *Unikontainer) writeMonitorSpec(rootfsParams types.RootfsParams, monRes 
 
 	mSpec.NetworkType = u.getNetworkType()
 	mSpec.User = u.Spec.Process.User
+	caps := specCapabilities(u.Spec)
+	if caps != nil {
+		mSpec.DropBounding = setupOnlyCaps(caps.Bounding)
+		mSpec.DropPermitted = setupOnlyCaps(caps.Permitted)
+	}
 
 	// The post-pivot process sees the monitor rootfs as "/", so the guest rootfs
 	// path it is handed has to be relative to it.

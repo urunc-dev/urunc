@@ -17,7 +17,10 @@
 package unikontainers
 
 import (
+	"fmt"
+	"maps"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	devices "github.com/opencontainers/cgroups/devices/config"
@@ -289,7 +292,13 @@ func TestMonitorCapabilities(t *testing.T) {
 		caps := monitorCapabilities(spec, true)
 
 		require.NotNil(t, caps)
-		assert.Equal(t, []string{monCaps[0]}, caps.Bounding)
+		n := 0
+		for _, capab := range caps.Bounding {
+			if capab == monCaps[0] {
+				n++
+			}
+		}
+		assert.Equal(t, 1, n)
 	})
 
 	t.Run("a spec without capabilities gives nil", func(t *testing.T) {
@@ -310,5 +319,44 @@ func TestMonitorCapabilities(t *testing.T) {
 		assert.NotContains(t, caps.Bounding, monCaps[0])
 		assert.NotContains(t, caps.Ambient, monCaps[0])
 		assert.Contains(t, caps.Bounding, "CAP_CHOWN")
+	})
+
+	// A pod with drop: ["ALL"] declares five empty sets, and setupUser still
+	// needs CAP_SETGID and CAP_SETUID.
+	for _, tuntap := range []bool{false, true} {
+		t.Run(fmt.Sprintf("setup capabilities for a container without any, tuntap=%v", tuntap), func(t *testing.T) {
+			t.Parallel()
+			spec := testSpec()
+			spec.Process.Capabilities = &specs.LinuxCapabilities{}
+
+			caps := monitorCapabilities(spec, tuntap)
+
+			require.NotNil(t, caps)
+			for capab := range monSetupCaps {
+				assert.Contains(t, caps.Bounding, capab)
+				assert.Contains(t, caps.Effective, capab)
+				assert.Contains(t, caps.Permitted, capab)
+				assert.NotContains(t, caps.Inheritable, capab)
+				assert.NotContains(t, caps.Ambient, capab)
+			}
+			assert.Empty(t, spec.Process.Capabilities.Bounding)
+		})
+	}
+}
+
+func TestSetupOnlyCaps(t *testing.T) {
+	t.Run("all of them for an empty set", func(t *testing.T) {
+		t.Parallel()
+		assert.ElementsMatch(t, slices.Collect(maps.Keys(monSetupCaps)), setupOnlyCaps(nil))
+	})
+
+	t.Run("only the ones the set lacks", func(t *testing.T) {
+		t.Parallel()
+		assert.ElementsMatch(t, []string{"CAP_SETGID", "CAP_SETPCAP"}, setupOnlyCaps([]string{"CAP_CHOWN", "CAP_SETUID"}))
+	})
+
+	t.Run("none for a set that has them all", func(t *testing.T) {
+		t.Parallel()
+		assert.Empty(t, setupOnlyCaps(slices.Collect(maps.Keys(monSetupCaps))))
 	})
 }

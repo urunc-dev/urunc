@@ -82,6 +82,34 @@ func readMonitorSpecFile(t *testing.T, dir string) monitorSpec {
 }
 
 func TestWriteMonitorSpec(t *testing.T) {
+	// A capability in the bounding set only must still leave the permitted set.
+	t.Run("drops the setup capabilities per set", func(t *testing.T) {
+		t.Parallel()
+		monRootfs := t.TempDir()
+		u, rootfsParams := newSpecUnikontainer(t, monRootfs)
+		u.Spec.Process.Capabilities = &specs.LinuxCapabilities{Bounding: []string{"CAP_SETUID"}}
+
+		err := u.writeMonitorSpec(rootfsParams, monitorResources{})
+		require.NoError(t, err)
+
+		ms := readMonitorSpecFile(t, monRootfs)
+		assert.ElementsMatch(t, []string{"CAP_SETGID", "CAP_SETPCAP"}, ms.DropBounding)
+		assert.ElementsMatch(t, []string{"CAP_SETGID", "CAP_SETUID", "CAP_SETPCAP"}, ms.DropPermitted)
+	})
+
+	t.Run("drops nothing for a spec without capabilities", func(t *testing.T) {
+		t.Parallel()
+		monRootfs := t.TempDir()
+		u, rootfsParams := newSpecUnikontainer(t, monRootfs)
+
+		err := u.writeMonitorSpec(rootfsParams, monitorResources{})
+		require.NoError(t, err)
+
+		ms := readMonitorSpecFile(t, monRootfs)
+		assert.Empty(t, ms.DropBounding)
+		assert.Empty(t, ms.DropPermitted)
+	})
+
 	t.Run("writes a spec that decodes back unchanged", func(t *testing.T) {
 		t.Parallel()
 		monRootfs := t.TempDir()
