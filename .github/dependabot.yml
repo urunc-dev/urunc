@@ -27,9 +27,11 @@ updates:
         patterns:
           - "github/codeql-action/*"
 
-  # requirements.txt is a pip-compile lockfile with hashes.
+  # The requirements*.txt files are pip-compile lockfiles with hashes.
   - package-ecosystem: "pip"
-    directory: "/"
+    directories:
+      - "/"
+      - "/deployment/urunc-deploy"
     schedule:
       interval: "monthly"
     groups:
