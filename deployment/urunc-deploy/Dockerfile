@@ -133,7 +133,10 @@ COPY --from=intermediate /usr/bin/jq /usr/bin/jq
 COPY --from=intermediate /usr/bin/kubectl /usr/bin/kubectl
 COPY deployment/urunc-deploy/scripts/install.sh /urunc-artifacts/scripts/install.sh
 COPY deployment/urunc-deploy/config.toml /deployment/config.toml
+COPY deployment/urunc-deploy/requirements.txt /tmp/requirements.txt
 RUN apk update && \
     apk add --no-cache bash curl py3-pip && \
-    pip install --no-cache-dir --break-system-packages yq==3.2.3 && \
+    pip install --no-cache-dir --break-system-packages --require-hashes \
+        -r /tmp/requirements.txt && \
+    rm /tmp/requirements.txt && \
     chmod +x /urunc-artifacts/scripts/install.sh

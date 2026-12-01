@@ -6,6 +6,7 @@ on:
     paths:
       - 'deployment/urunc-deploy/Dockerfile'
       - 'deployment/urunc-deploy/config.toml'
+      - 'deployment/urunc-deploy/requirements.txt'
       - 'deployment/urunc-deploy/scripts/install.sh'
       - 'cmd/**'
       - 'pkg/**'
