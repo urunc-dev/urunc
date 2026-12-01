@@ -99,7 +99,7 @@ jobs:
             COMMIT=${{ steps.vars.outputs.SHORT_SHA }}
 
       - name: Install cosign
-        uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # main
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # main
 
       - name: Sign the published Docker image
         env:
@@ -186,7 +186,7 @@ jobs:
 
 
       - name: Install cosign
-        uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # main
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # main
 
       - name: Sign the published Docker image
         env:
