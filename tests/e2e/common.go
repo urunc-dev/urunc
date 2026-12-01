@@ -81,7 +81,9 @@ var errToolDoesNotSupport = errors.New("Operation not supported")
 
 func commonNewContainerCmd(a containerTestArgs) string {
 	cmdBase := "--runtime io.containerd.urunc.v2 "
-	if strings.Contains(a.Image, "firecracker-freebsd") {
+	// The FreeBSD Firecracker images (<app>-freebsd-firecracker-<rootfs>)
+	// need a newer Firecracker, which urunc-fc.v2 runs.
+	if strings.Contains(a.Image, "-freebsd-firecracker-") {
 		cmdBase = "--runtime io.containerd.urunc-fc.v2 "
 	}
 	if a.Devmapper {

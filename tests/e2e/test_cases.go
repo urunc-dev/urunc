@@ -474,7 +474,7 @@ func nerdctlTestCases() []containerTestArgs {
 			TestFunc:       matchTest,
 		},
 		{
-			Image:          "harbor.nbfc.io/nubificus/urunc/caddy-qemu-freebsd-raw:latest",
+			Image:          "ghcr.io/urunc-dev/guest-images/caddy-freebsd-qemu-raw:latest",
 			Name:           "Qemu-freebsd-caddy-9pfs",
 			Devmapper:      false,
 			Seccomp:        true,
@@ -490,7 +490,7 @@ func nerdctlTestCases() []containerTestArgs {
 			TestFunc:       pingTest,
 		},
 		{
-			Image:          "harbor.nbfc.io/nubificus/urunc/caddy-firecracker-freebsd-raw:latest",
+			Image:          "ghcr.io/urunc-dev/guest-images/caddy-freebsd-firecracker-raw:latest",
 			Name:           "Firecracker-freebsd-caddy-devmapper",
 			Devmapper:      true,
 			Seccomp:        true,
@@ -1291,7 +1291,7 @@ func dockerTestCases() []containerTestArgs {
 			TestFunc:       namespaceTest,
 		},
 		{
-			Image:          "harbor.nbfc.io/nubificus/urunc/caddy-qemu-freebsd-block:latest",
+			Image:          "ghcr.io/urunc-dev/guest-images/caddy-freebsd-qemu-block:latest",
 			Name:           "Qemu-freebsd-caddy-block",
 			Devmapper:      false,
 			Seccomp:        true,
@@ -1307,7 +1307,7 @@ func dockerTestCases() []containerTestArgs {
 			TestFunc:       pingTest,
 		},
 		{
-			Image:          "harbor.nbfc.io/nubificus/urunc/caddy-firecracker-freebsd-block:latest",
+			Image:          "ghcr.io/urunc-dev/guest-images/caddy-freebsd-firecracker-block:latest",
 			Name:           "Firecracker-freebsd-caddy-block",
 			Devmapper:      false,
 			Seccomp:        true,
