@@ -43,7 +43,8 @@ jobs:
         with:
           node-version: '22'
 
-      - run: npm install --legacy-peer-deps
+      - name: Install linters from package-lock.json
+        run: npm ci --legacy-peer-deps
 
       - name: Run commitlint
         run: npx commitlint --from=origin/main --config ./commitlint.config.js
@@ -70,13 +71,14 @@ jobs:
       - name: Setup Node.js (for cspell)
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: '20'
-  
-      - name: Install cspell
-        run: npm install -g cspell
-  
+          node-version: '22'
+
+      - name: Install cspell from package-lock.json
+        working-directory: .github/linters
+        run: npm ci --legacy-peer-deps
+
       - name: Spell check repo
-        run: cspell --config .github/linters/.cspell.json
+        run: .github/linters/node_modules/.bin/cspell --config .github/linters/.cspell.json
   
 
   linter-license-eye:

@@ -20,6 +20,8 @@
     "out",
     "coverage",
     "**/*.lock",
+    "**/requirements*.txt",
+    "**/package-lock.json",
     "**/*.pb.go",
     "**/*.pb.cc",
     "**/*.pb.h",
