@@ -17,7 +17,7 @@ package urunce2etesting
 func nerdctlTestCases() []containerTestArgs {
 	return []containerTestArgs{
 		{
-			Image:          "harbor.nbfc.io/nubificus/urunc/hello-hvt-rumprun:latest",
+			Image:          "ghcr.io/urunc-dev/guest-images/hello-rumprun-hvt-raw:latest",
 			Name:           "Hvt-rumprun-capture-hello",
 			Devmapper:      true,
 			Seccomp:        true,
@@ -34,7 +34,7 @@ func nerdctlTestCases() []containerTestArgs {
 			TestFunc:       matchTest,
 		},
 		{
-			Image:          "harbor.nbfc.io/nubificus/urunc/hello-spt-rumprun:latest",
+			Image:          "ghcr.io/urunc-dev/guest-images/hello-rumprun-spt-raw:latest",
 			Name:           "Spt-rumprun-capture-hello",
 			Devmapper:      true,
 			Seccomp:        true,
@@ -51,7 +51,7 @@ func nerdctlTestCases() []containerTestArgs {
 			TestFunc:       matchTest,
 		},
 		{
-			Image:          "harbor.nbfc.io/nubificus/urunc/redis-hvt-rumprun-raw:latest",
+			Image:          "ghcr.io/urunc-dev/guest-images/redis-rumprun-hvt-raw:latest",
 			Name:           "Hvt-rumprun-ping-redis",
 			Devmapper:      true,
 			Seccomp:        true,
@@ -67,7 +67,7 @@ func nerdctlTestCases() []containerTestArgs {
 			TestFunc:       pingTest,
 		},
 		{
-			Image:          "harbor.nbfc.io/nubificus/urunc/redis-hvt-rumprun-block:latest",
+			Image:          "ghcr.io/urunc-dev/guest-images/redis-rumprun-hvt-block:latest",
 			Name:           "Hvt-rumprun-ping-redis-with-block",
 			Devmapper:      true,
 			Seccomp:        true,
@@ -83,7 +83,7 @@ func nerdctlTestCases() []containerTestArgs {
 			TestFunc:       pingTest,
 		},
 		{
-			Image:          "harbor.nbfc.io/nubificus/urunc/net-hvt-mirage:latest",
+			Image:          "ghcr.io/urunc-dev/guest-images/net-mirage-hvt-no_rootfs:latest",
 			Name:           "Hvt-mirage-net",
 			Devmapper:      false,
 			Seccomp:        true,
@@ -99,7 +99,7 @@ func nerdctlTestCases() []containerTestArgs {
 			TestFunc:       pingTest,
 		},
 		{
-			Image:          "harbor.nbfc.io/nubificus/urunc/redis-hvt-rumprun-raw:latest",
+			Image:          "ghcr.io/urunc-dev/guest-images/redis-rumprun-hvt-raw:latest",
 			Name:           "Hvt-rumprun-with-seccomp",
 			Devmapper:      true,
 			Seccomp:        true,
@@ -115,7 +115,7 @@ func nerdctlTestCases() []containerTestArgs {
 			TestFunc:       seccompTest,
 		},
 		{
-			Image:          "harbor.nbfc.io/nubificus/urunc/redis-hvt-rumprun-block:latest",
+			Image:          "ghcr.io/urunc-dev/guest-images/redis-rumprun-hvt-block:latest",
 			Name:           "Hvt-rumprun-UserGroup",
 			Devmapper:      false,
 			Seccomp:        true,
@@ -131,7 +131,7 @@ func nerdctlTestCases() []containerTestArgs {
 			TestFunc:       userGroupTest,
 		},
 		{
-			Image:          "harbor.nbfc.io/nubificus/urunc/redis-spt-rumprun-raw:latest",
+			Image:          "ghcr.io/urunc-dev/guest-images/redis-rumprun-spt-raw:latest",
 			Name:           "Spt-rumprun-ping-redis",
 			Devmapper:      true,
 			Seccomp:        true,
@@ -147,7 +147,7 @@ func nerdctlTestCases() []containerTestArgs {
 			TestFunc:       pingTest,
 		},
 		{
-			Image:          "harbor.nbfc.io/nubificus/urunc/net-spt-mirage:latest",
+			Image:          "ghcr.io/urunc-dev/guest-images/net-mirage-spt-no_rootfs:latest",
 			Name:           "Spt-mirage-net",
 			Devmapper:      false,
 			Seccomp:        true,
@@ -163,7 +163,7 @@ func nerdctlTestCases() []containerTestArgs {
 			TestFunc:       pingTest,
 		},
 		{
-			Image:          "harbor.nbfc.io/nubificus/urunc/net-spt-mirage:latest",
+			Image:          "ghcr.io/urunc-dev/guest-images/net-mirage-spt-no_rootfs:latest",
 			Name:           "Spt-mirage-UserGroup",
 			Devmapper:      false,
 			Seccomp:        true,
@@ -179,7 +179,7 @@ func nerdctlTestCases() []containerTestArgs {
 			TestFunc:       userGroupTest,
 		},
 		{
-			Image:          "harbor.nbfc.io/nubificus/urunc/redis-qemu-unikraft-initrd:latest",
+			Image:          "ghcr.io/urunc-dev/guest-images/redis-unikraft-qemu-initrd:latest",
 			Name:           "Qemu-unikraft-ping-redis",
 			Devmapper:      false,
 			Seccomp:        true,
@@ -195,7 +195,7 @@ func nerdctlTestCases() []containerTestArgs {
 			TestFunc:       pingTest,
 		},
 		{
-			Image:          "harbor.nbfc.io/nubificus/urunc/net-qemu-mirage:latest",
+			Image:          "ghcr.io/urunc-dev/guest-images/net-mirage-qemu-no_rootfs:latest",
 			Name:           "Qemu-mirage-net",
 			Devmapper:      false,
 			Seccomp:        true,
@@ -227,7 +227,7 @@ func nerdctlTestCases() []containerTestArgs {
 			TestFunc:       pingTest,
 		},
 		{
-			Image:          "harbor.nbfc.io/nubificus/urunc/hello-server-qemu-mewz:latest",
+			Image:          "ghcr.io/urunc-dev/guest-images/hello-server-mewz-qemu-no_rootfs:latest",
 			Name:           "Qemu-mewz-hello-server",
 			Devmapper:      false,
 			Seccomp:        true,
@@ -243,7 +243,7 @@ func nerdctlTestCases() []containerTestArgs {
 			TestFunc:       pingTest,
 		},
 		{
-			Image:          "harbor.nbfc.io/nubificus/urunc/redis-qemu-unikraft-initrd:latest",
+			Image:          "ghcr.io/urunc-dev/guest-images/redis-unikraft-qemu-initrd:latest",
 			Name:           "Qemu-unikraft-with-seccomp",
 			Devmapper:      false,
 			Seccomp:        true,
@@ -259,7 +259,7 @@ func nerdctlTestCases() []containerTestArgs {
 			TestFunc:       seccompTest,
 		},
 		{
-			Image:          "harbor.nbfc.io/nubificus/urunc/redis-qemu-unikraft-initrd:latest",
+			Image:          "ghcr.io/urunc-dev/guest-images/redis-unikraft-qemu-initrd:latest",
 			Name:           "Qemu-unikraft-without-seccomp",
 			Devmapper:      false,
 			Seccomp:        false,
@@ -457,7 +457,7 @@ func nerdctlTestCases() []containerTestArgs {
 			TestFunc:       pingTest,
 		},
 		{
-			Image:          "harbor.nbfc.io/nubificus/urunc/dns-test-qemu-unikraft-initrd:latest",
+			Image:          "ghcr.io/urunc-dev/guest-images/dns-test-unikraft-qemu-initrd:latest",
 			Name:           "Qemu-unikraft-dns-external",
 			Devmapper:      false,
 			Seccomp:        true,
@@ -527,7 +527,7 @@ func nerdctlTestCases() []containerTestArgs {
 func ctrTestCases() []containerTestArgs {
 	return []containerTestArgs{
 		{
-			Image:          "harbor.nbfc.io/nubificus/urunc/hello-hvt-rumprun-nonet:latest",
+			Image:          "ghcr.io/urunc-dev/guest-images/hello-nonet-rumprun-hvt-raw:latest",
 			Name:           "Hvt-rumprun-hello",
 			Devmapper:      true,
 			Seccomp:        true,
@@ -544,7 +544,7 @@ func ctrTestCases() []containerTestArgs {
 			TestFunc:       matchTest,
 		},
 		{
-			Image:          "harbor.nbfc.io/nubificus/urunc/hello-hvt-mirage:latest",
+			Image:          "ghcr.io/urunc-dev/guest-images/hello-key-mirage-hvt-no_rootfs:latest",
 			Name:           "Hvt-mirage-hello",
 			Devmapper:      false,
 			Seccomp:        true,
@@ -561,7 +561,7 @@ func ctrTestCases() []containerTestArgs {
 			TestFunc:       matchTest,
 		},
 		{
-			Image:          "harbor.nbfc.io/nubificus/urunc/block-test-hvt-mirage:latest",
+			Image:          "ghcr.io/urunc-dev/guest-images/block-test-mirage-hvt-block:latest",
 			Name:           "Hvt-mirage-block-test",
 			Devmapper:      false,
 			Seccomp:        true,
@@ -578,7 +578,7 @@ func ctrTestCases() []containerTestArgs {
 			TestFunc:       matchTest,
 		},
 		{
-			Image:          "harbor.nbfc.io/nubificus/urunc/hello-spt-rumprun-nonet:latest",
+			Image:          "ghcr.io/urunc-dev/guest-images/hello-nonet-rumprun-spt-raw:latest",
 			Name:           "Spt-rumprun-hello",
 			Devmapper:      true,
 			Seccomp:        true,
@@ -595,7 +595,7 @@ func ctrTestCases() []containerTestArgs {
 			TestFunc:       matchTest,
 		},
 		{
-			Image:          "harbor.nbfc.io/nubificus/urunc/hello-spt-mirage:latest",
+			Image:          "ghcr.io/urunc-dev/guest-images/hello-key-mirage-spt-no_rootfs:latest",
 			Name:           "Spt-mirage-hello",
 			Devmapper:      false,
 			Seccomp:        true,
@@ -612,7 +612,7 @@ func ctrTestCases() []containerTestArgs {
 			TestFunc:       matchTest,
 		},
 		{
-			Image:          "harbor.nbfc.io/nubificus/urunc/block-test-spt-mirage:latest",
+			Image:          "ghcr.io/urunc-dev/guest-images/block-test-mirage-spt-block:latest",
 			Name:           "Spt-mirage-block-test",
 			Devmapper:      false,
 			Seccomp:        true,
@@ -629,7 +629,7 @@ func ctrTestCases() []containerTestArgs {
 			TestFunc:       matchTest,
 		},
 		{
-			Image:          "harbor.nbfc.io/nubificus/urunc/hello-qemu-unikraft:latest",
+			Image:          "ghcr.io/urunc-dev/guest-images/hello-world-unikraft-qemu-initrd:latest",
 			Name:           "Qemu-unikraft-hello",
 			Devmapper:      false,
 			Seccomp:        true,
@@ -637,12 +637,12 @@ func ctrTestCases() []containerTestArgs {
 			GID:            0,
 			Groups:         []int64{},
 			Memory:         "",
-			Cli:            "hello Unikraft Qemu urunc",
+			Cli:            "/clis Unikraft Qemu urunc",
 			Volumes:        []containerVolume{},
 			StaticNet:      false,
 			SideContainers: []string{},
 			Skippable:      false,
-			ExpectOut:      "\"Unikraft\" \"Qemu\" \"urunc\"",
+			ExpectOut:      "Unikraft Qemu urunc",
 			TestFunc:       matchTest,
 		},
 		{
@@ -680,7 +680,7 @@ func ctrTestCases() []containerTestArgs {
 			TestFunc:       matchTest,
 		},
 		{
-			Image:          "harbor.nbfc.io/nubificus/urunc/hello-env-qemu-unikraft-initrd:latest",
+			Image:          "ghcr.io/urunc-dev/guest-images/hello-exec-env-unikraft-qemu-initrd:latest",
 			Name:           "Qemu-unikraft-environment-variables",
 			Devmapper:      false,
 			Seccomp:        true,
@@ -693,7 +693,7 @@ func ctrTestCases() []containerTestArgs {
 			StaticNet:      false,
 			SideContainers: []string{},
 			Skippable:      false,
-			ExpectOut:      "URUNC=urunc",
+			ExpectOut:      "URUNC: urunc",
 			TestFunc:       matchTest,
 		},
 		{
@@ -816,7 +816,7 @@ func ctrTestCases() []containerTestArgs {
 			TestFunc:       matchTest,
 		},
 		{
-			Image:          "harbor.nbfc.io/nubificus/urunc/hello-world-qemu-hermit-initrd:latest",
+			Image:          "ghcr.io/urunc-dev/guest-images/hello-world-hermit-qemu-initrd:latest",
 			Name:           "Qemu-hermit-hello-world",
 			Devmapper:      false,
 			Seccomp:        true,
@@ -838,7 +838,7 @@ func ctrTestCases() []containerTestArgs {
 func crictlTestCases() []containerTestArgs {
 	return []containerTestArgs{
 		{
-			Image:          "harbor.nbfc.io/nubificus/urunc/redis-hvt-rumprun-raw:latest",
+			Image:          "ghcr.io/urunc-dev/guest-images/redis-rumprun-hvt-raw:latest",
 			Name:           "Hvt-rumprun-redis",
 			Devmapper:      true,
 			Seccomp:        true,
@@ -854,7 +854,7 @@ func crictlTestCases() []containerTestArgs {
 			TestFunc:       pingTest,
 		},
 		{
-			Image:          "harbor.nbfc.io/nubificus/urunc/net-hvt-mirage:latest",
+			Image:          "ghcr.io/urunc-dev/guest-images/net-mirage-hvt-no_rootfs:latest",
 			Name:           "Hvt-mirage-net",
 			Devmapper:      false,
 			Seccomp:        true,
@@ -870,7 +870,7 @@ func crictlTestCases() []containerTestArgs {
 			TestFunc:       pingTest,
 		},
 		{
-			Image:          "harbor.nbfc.io/nubificus/urunc/redis-spt-rumprun-raw:latest",
+			Image:          "ghcr.io/urunc-dev/guest-images/redis-rumprun-spt-raw:latest",
 			Name:           "Spt-rumprun-redis",
 			Devmapper:      true,
 			Seccomp:        true,
@@ -886,7 +886,7 @@ func crictlTestCases() []containerTestArgs {
 			TestFunc:       pingTest,
 		},
 		{
-			Image:          "harbor.nbfc.io/nubificus/urunc/net-spt-mirage:latest",
+			Image:          "ghcr.io/urunc-dev/guest-images/net-mirage-spt-no_rootfs:latest",
 			Name:           "Spt-mirage-net",
 			Devmapper:      false,
 			Seccomp:        true,
@@ -902,7 +902,7 @@ func crictlTestCases() []containerTestArgs {
 			TestFunc:       pingTest,
 		},
 		{
-			Image:          "harbor.nbfc.io/nubificus/urunc/net-spt-mirage:latest",
+			Image:          "ghcr.io/urunc-dev/guest-images/net-mirage-spt-no_rootfs:latest",
 			Name:           "Spt-mirage-UserGroup",
 			Devmapper:      false,
 			Seccomp:        true,
@@ -918,7 +918,7 @@ func crictlTestCases() []containerTestArgs {
 			TestFunc:       userGroupTest,
 		},
 		{
-			Image:          "harbor.nbfc.io/nubificus/urunc/redis-qemu-unikraft-initrd:latest",
+			Image:          "ghcr.io/urunc-dev/guest-images/redis-unikraft-qemu-initrd:latest",
 			Name:           "Qemu-unikraft-redis",
 			Devmapper:      false,
 			Seccomp:        true,
@@ -934,7 +934,7 @@ func crictlTestCases() []containerTestArgs {
 			TestFunc:       pingTest,
 		},
 		{
-			Image:          "harbor.nbfc.io/nubificus/urunc/net-qemu-mirage:latest",
+			Image:          "ghcr.io/urunc-dev/guest-images/net-mirage-qemu-no_rootfs:latest",
 			Name:           "Qemu-mirage-net",
 			Devmapper:      false,
 			Seccomp:        true,
@@ -1051,7 +1051,7 @@ func crictlTestCases() []containerTestArgs {
 func dockerTestCases() []containerTestArgs {
 	return []containerTestArgs{
 		{
-			Image:          "harbor.nbfc.io/nubificus/urunc/net-spt-mirage:latest",
+			Image:          "ghcr.io/urunc-dev/guest-images/net-mirage-spt-no_rootfs:latest",
 			Name:           "Spt-mirage-net",
 			Devmapper:      false,
 			Seccomp:        true,
@@ -1067,7 +1067,7 @@ func dockerTestCases() []containerTestArgs {
 			TestFunc:       pingTest,
 		},
 		{
-			Image:          "harbor.nbfc.io/nubificus/urunc/net-spt-mirage:latest",
+			Image:          "ghcr.io/urunc-dev/guest-images/net-mirage-spt-no_rootfs:latest",
 			Name:           "Spt-mirage-UserGroup",
 			Devmapper:      false,
 			Seccomp:        true,
@@ -1083,7 +1083,7 @@ func dockerTestCases() []containerTestArgs {
 			TestFunc:       userGroupTest,
 		},
 		{
-			Image:          "harbor.nbfc.io/nubificus/urunc/redis-qemu-unikraft-initrd:latest",
+			Image:          "ghcr.io/urunc-dev/guest-images/redis-unikraft-qemu-initrd:latest",
 			Name:           "Qemu-unikraft-ping-redis",
 			Devmapper:      false,
 			Seccomp:        true,
@@ -1099,7 +1099,7 @@ func dockerTestCases() []containerTestArgs {
 			TestFunc:       pingTest,
 		},
 		{
-			Image:          "harbor.nbfc.io/nubificus/urunc/nginx-qemu-unikraft-initrd:latest",
+			Image:          "ghcr.io/urunc-dev/guest-images/nginx-unikraft-qemu-initrd:latest",
 			Name:           "Qemu-unikraft-ping-nginx",
 			Devmapper:      false,
 			Seccomp:        true,
@@ -1115,7 +1115,7 @@ func dockerTestCases() []containerTestArgs {
 			TestFunc:       pingTest,
 		},
 		{
-			Image:          "harbor.nbfc.io/nubificus/urunc/net-qemu-mirage:latest",
+			Image:          "ghcr.io/urunc-dev/guest-images/net-mirage-qemu-no_rootfs:latest",
 			Name:           "Qemu-mirage-net",
 			Devmapper:      false,
 			Seccomp:        true,
@@ -1131,7 +1131,7 @@ func dockerTestCases() []containerTestArgs {
 			TestFunc:       pingTest,
 		},
 		{
-			Image:          "harbor.nbfc.io/nubificus/urunc/hello-server-qemu-mewz:latest",
+			Image:          "ghcr.io/urunc-dev/guest-images/hello-server-mewz-qemu-no_rootfs:latest",
 			Name:           "Qemu-mewz-hello-server",
 			Devmapper:      false,
 			Seccomp:        true,
@@ -1163,7 +1163,7 @@ func dockerTestCases() []containerTestArgs {
 			TestFunc:       pingTest,
 		},
 		{
-			Image:          "harbor.nbfc.io/nubificus/urunc/redis-qemu-unikraft-initrd:latest",
+			Image:          "ghcr.io/urunc-dev/guest-images/redis-unikraft-qemu-initrd:latest",
 			Name:           "Qemu-unikraft-with-seccomp",
 			Devmapper:      false,
 			Seccomp:        true,
@@ -1179,7 +1179,7 @@ func dockerTestCases() []containerTestArgs {
 			TestFunc:       seccompTest,
 		},
 		{
-			Image:          "harbor.nbfc.io/nubificus/urunc/redis-qemu-unikraft-initrd:latest",
+			Image:          "ghcr.io/urunc-dev/guest-images/redis-unikraft-qemu-initrd:latest",
 			Name:           "Qemu-unikraft-without-seccomp",
 			Devmapper:      false,
 			Seccomp:        false,
@@ -1195,7 +1195,7 @@ func dockerTestCases() []containerTestArgs {
 			TestFunc:       seccompTest,
 		},
 		{
-			Image:          "harbor.nbfc.io/nubificus/urunc/redis-qemu-unikraft-initrd:latest",
+			Image:          "ghcr.io/urunc-dev/guest-images/redis-unikraft-qemu-initrd:latest",
 			Name:           "Qemu-unikraft-UserGroup",
 			Devmapper:      false,
 			Seccomp:        true,
