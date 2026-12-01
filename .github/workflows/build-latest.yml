@@ -57,6 +57,8 @@ jobs:
 
       - name: Checkout the repo
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       # An image reference may not contain uppercase letters, while
       # github.repository keeps the owner's case.
@@ -107,9 +109,9 @@ jobs:
           DIGEST: ${{steps.build-and-push.outputs.digest}}
         run: |
           cosign sign --yes "${IMAGE_NAME}@${DIGEST}" \
-          -a "repo=${{github.repository}}" \
-          -a "workflow=${{github.workflow}}" \
-          -a "ref=${{github.sha}}"
+          -a "repo=${GITHUB_REPOSITORY}" \
+          -a "workflow=${GITHUB_WORKFLOW}" \
+          -a "ref=${GITHUB_SHA}"
 
   manifest:
     needs: [build-all]
@@ -131,6 +133,8 @@ jobs:
 
       - name: Checkout the repo
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       # An image reference may not contain uppercase letters, while
       # github.repository keeps the owner's case.
@@ -165,8 +169,10 @@ jobs:
         # Unlike the default shell, bash sets pipefail, so a failed manifest
         # push fails this step.
         shell: bash
+        env:
+          ARCHS_JSON: ${{ inputs.runner-archs }}
         run: |
-          runner_archs='${{ inputs.runner-archs }}'  # Using the input string array
+          runner_archs="${ARCHS_JSON}"  # Using the input string array
           manifests=()
 
           # Loop over the architectures and collect the per-arch images
@@ -194,9 +200,9 @@ jobs:
           DIGEST: ${{steps.create-manifest.outputs.manifest_sha }}
         run: |
           cosign sign --yes "${IMAGE_NAME}@${DIGEST}" \
-          -a "repo=${{github.repository}}" \
-          -a "workflow=${{github.workflow}}" \
-          -a "ref=${{github.sha}}"
+          -a "repo=${GITHUB_REPOSITORY}" \
+          -a "workflow=${GITHUB_WORKFLOW}" \
+          -a "ref=${GITHUB_SHA}"
 
       # buildx keeps the digest of a single manifest list, so the signature
       # covers these tags too. buildx would rewrite the list, and change its

@@ -52,6 +52,7 @@ jobs:
     - name: Checkout repository
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
+        persist-credentials: false
         ref: ${{ inputs.ref }}
 
     # On pull requests, the checkout above is the head of the PR, while GitHub
@@ -114,11 +115,13 @@ jobs:
         docker exec urunc-test-control-plane apt-get install -y wget
 
     - name: Install runc inside kind node
+      env:
+        RUNC_VERSION: ${{ inputs.runc_version }}
       run: |
-        docker exec urunc-test-control-plane bash -c '
+        docker exec -e RUNC_VERSION urunc-test-control-plane bash -c '
           set -e
           if ! which runc; then
-            wget -q https://github.com/opencontainers/runc/releases/download/v${{ inputs.runc_version }}/runc.$(dpkg --print-architecture)
+            wget -q "https://github.com/opencontainers/runc/releases/download/v${RUNC_VERSION}/runc.$(dpkg --print-architecture)"
             install -m 755 runc.$(dpkg --print-architecture) /usr/local/sbin/runc
             rm -f ./runc.$(dpkg --print-architecture)
           fi
