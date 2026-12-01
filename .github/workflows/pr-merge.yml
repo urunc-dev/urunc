@@ -15,8 +15,9 @@ jobs:
     if: |
       github.event.pull_request.merged == true
     runs-on: ubuntu-24.04
+    # git push and gh both use the urunc-bot token.
     permissions:
-      contents: write
+      contents: read
     steps:
       - name: Harden the runner (Audit all outbound calls)
         uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
@@ -27,18 +28,25 @@ jobs:
         if: ${{ github.event.pull_request.rebaseable != null && github.event.pull_request.rebaseable == false }}
         run: exit 1
 
-      - name: Check out repo
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          ref: ${{ github.event.pull_request.base.ref }}
-
       - name: Generate urunc-bot token
         id: generate-token
         uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
         with:
-          app-id: ${{ vars.URUNC_BOT_APP_ID }}
+          client-id: ${{ vars.URUNC_BOT_CLIENT_ID }}
           private-key: ${{ secrets.URUNC_BOT_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+          # Pushing commits that touch .github/workflows needs it.
+          permission-workflows: write
+
+      - name: Check out repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          # The default ref of pull_request_target is the base branch
+          # (main-pr<N>), which now holds the merged PR.
+          # git-trailers pushes with the credentials persisted here.
+          token: ${{ steps.generate-token.outputs.token }}
 
       - name: Append git trailers
         uses: nubificus/git-trailers@1d1595aacfd9239ae69d773cb895606daa17e538
