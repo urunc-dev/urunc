@@ -12,9 +12,9 @@ jobs:
   pr-takeover:
     if: github.event.label.name == 'takeover'
     runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-      pull-requests: write
+    # Every write below goes through the urunc-bot token, so GITHUB_TOKEN
+    # needs nothing. Nothing from the PR is checked out or run.
+    permissions: {}
 
     steps:
       - name: Harden the runner (Audit all outbound calls)
@@ -22,50 +22,38 @@ jobs:
         with:
           egress-policy: audit
 
-      - name: Check out the repo
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-
-      - name: Set up Git
-        run: |
-          git config --global user.name "urunc-bot[bot]"
-          git config --global user.email "urunc-bot[bot]@users.noreply.github.com"
-
-      - name: Extract PR info
-        id: prinfo
-        shell: bash
-        env:
-          GITHUB_EVENT_PULL_REQUEST_NUMBER: ${{ github.event.pull_request.number }}
-          GITHUB_EVENT_PULL_REQUEST_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
-          GITHUB_EVENT_PULL_REQUEST_HEAD_REF: ${{ github.event.pull_request.head.ref }}
-        run: |
-          {
-            echo "PR_NUMBER=${GITHUB_EVENT_PULL_REQUEST_NUMBER}"
-            echo "PR_HEAD_REPO=${GITHUB_EVENT_PULL_REQUEST_HEAD_REPO}"
-            echo "PR_HEAD_REF=${GITHUB_EVENT_PULL_REQUEST_HEAD_REF}"
-          } >> "$GITHUB_OUTPUT"
-
-      - name: Create new local branch for takeover
-        run: |
-          git fetch origin main
-          git checkout -b main-pr${{ steps.prinfo.outputs.PR_NUMBER }} origin/main
-
       - name: Generate urunc-bot token
         id: generate-token
         uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
         with:
-          app-id: ${{ vars.URUNC_BOT_APP_ID }}
+          client-id: ${{ vars.URUNC_BOT_CLIENT_ID }}
           private-key: ${{ secrets.URUNC_BOT_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
 
-      - name: Push new branch to origin
+      # Same result as the old checkout and push of origin/main, without a
+      # clone. No workflow runs on push to main-pr*.
+      - name: Create main-pr<N> from main
         env:
           GH_TOKEN: ${{ steps.generate-token.outputs.token }}
+          REPO: ${{ github.repository }}
+          PR_BRANCH: main-pr${{ github.event.pull_request.number }}
         run: |
-          git push origin main-pr${{ steps.prinfo.outputs.PR_NUMBER }}
+          main_sha=$(gh api "repos/${REPO}/git/ref/heads/main" --jq .object.sha)
+          # POST fails if the branch exists, eg. when a failed run is retried.
+          # PATCH without force only fast-forwards, so it keeps merged commits.
+          if ! gh api --method POST "repos/${REPO}/git/refs" \
+            -f ref="refs/heads/${PR_BRANCH}" -f sha="${main_sha}" > /dev/null; then
+            gh api --method PATCH "repos/${REPO}/git/refs/heads/${PR_BRANCH}" \
+              -f sha="${main_sha}" -F force=false > /dev/null
+          fi
+          echo "${PR_BRANCH} is at ${main_sha}"
 
-      - name: Change PR base via GitHub API
+      - name: Change PR base to main-pr<N>
         env:
           GH_TOKEN: ${{ steps.generate-token.outputs.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_BRANCH: main-pr${{ github.event.pull_request.number }}
         run: |
-          gh pr edit ${{ steps.prinfo.outputs.PR_NUMBER }} --base main-pr${{ steps.prinfo.outputs.PR_NUMBER }}
+          gh pr edit "${PR_NUMBER}" --repo "${REPO}" --base "${PR_BRANCH}"
