@@ -1,10 +1,10 @@
 /*
- * urunc Custom Theme Styling for MkDocs Material
+ * Main theme
+ *
+ * Palette, as in the logo: navy #001524, teal #15616d, orange #ff7d00 and
+ * off-white #fafaff.
  */
 
-/* =======================
-   Light Theme: urunc
-   ======================= */
 [data-md-color-scheme="urunc"] {
   --md-primary-fg-color: #fafaff;
   --md-primary-fg-color--light: #001524;
@@ -14,31 +14,51 @@
   --md-primary-bg-color--dark: #001524;
 
   --md-accent-fg-color: #ff7d00;
-  --md-accent-fg-color--transparent: hsla(32, 100%, 55%, 0.1);
+  --md-accent-fg-color--transparent: hsla(29, 100%, 50%, 0.1);
+
+  --md-typeset-a-color: #15616d;
 
   --md-footer-logo-dark-mode: none;
   --md-footer-logo-light-mode: block;
 }
 
-/* =======================
-   Dark Theme: Slate
-   ======================= */
 [data-md-color-scheme="slate"] {
   --md-primary-fg-color: #001524;
-  --md-primary-fg-color--light: #841a6b;
+  --md-primary-fg-color--light: #15616d;
   --md-primary-fg-color--dark: #001524;
   --md-primary-bg-color: #fff3f0;
 
   --md-accent-fg-color: #ff7d00;
-  --md-accent-fg-color--transparent: hsla(32, 100%, 55%, 0.1);
+  --md-accent-fg-color--transparent: hsla(29, 100%, 50%, 0.1);
+
+  --md-typeset-a-color: #ff7d00;
 
   --md-footer-logo-dark-mode: block;
   --md-footer-logo-light-mode: none;
 }
 
-/* =======================
-   Logo Sizing
-   ======================= */
+/* The header is off-white in the light scheme, so the default dark overlay of
+ * the search field has too little contrast */
+@media screen and (min-width: 60em) {
+  [data-md-color-scheme="urunc"] .md-search__form {
+    background-color: #00152412;
+  }
+
+  [data-md-color-scheme="urunc"] .md-search__form:hover {
+    background-color: #0015241f;
+  }
+}
+
+/* The drawer title takes its background from the primary color */
+[data-md-color-scheme="urunc"] .md-nav__source {
+  background-color: #001524;
+  color: #fafaff;
+}
+
+/*
+ * Logo
+ */
+
 .md-nav__title .md-nav__button.md-logo img {
   height: 2rem;
 }
@@ -51,15 +71,31 @@
   display: var(--md-footer-logo-dark-mode);
 }
 
-/* =======================
-   Breadcrumb Styling
-   ======================= */
+/*
+ * Images per color scheme
+ */
+
+[data-md-color-scheme="urunc"] img[src$="#only-dark"],
+[data-md-color-scheme="urunc"] img[src$="#gh-dark-mode-only"],
+[data-md-color-scheme="slate"] img[src$="#only-light"],
+[data-md-color-scheme="slate"] img[src$="#gh-light-mode-only"] {
+  display: none;
+}
+
+.md-typeset figure {
+  margin: 2em auto;
+}
+
+/*
+ * Breadcrumb
+ */
+
 :root {
   --md-path-icon: url('data:image/svg+xml;charset=utf-8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M8.59 16.58 13.17 12 8.59 7.41 10 6l6 6-6 6z"/></svg>');
 }
 
 .md-path {
-  font-size: 0.75rem;
+  font-size: 0.7rem;
   margin: 0 0.8rem;
   overflow: auto;
   padding-top: 1.2rem;
@@ -76,9 +112,9 @@
 }
 
 .md-path__list {
-  display: flex;
   align-items: center;
-  gap: 0.25rem;
+  display: flex;
+  gap: 0.2rem;
   list-style: none;
   margin: 0;
   padding: 0;
@@ -86,112 +122,84 @@
 
 .md-path__item:not(:first-child) {
   display: inline-flex;
-  gap: 0.25rem;
+  gap: 0.2rem;
   white-space: nowrap;
 }
 
 .md-path__item:not(:first-child)::before {
-  content: "";
-  width: 0.8rem;
-  height: 0.8rem;
-  display: inline;
   background-color: var(--md-default-fg-color--lighter);
-  mask-image: var(--md-path-icon);
+  content: "";
+  display: inline;
+  height: 0.8rem;
   -webkit-mask-image: var(--md-path-icon);
+  mask-image: var(--md-path-icon);
+  width: 0.8rem;
 }
 
 .md-path__link {
-  display: flex;
   align-items: center;
   color: var(--md-default-fg-color--light);
+  display: flex;
 }
 
-.md-path__link:hover,
-.md-path__link:focus {
+.md-path__link:focus,
+.md-path__link:hover {
   color: var(--md-accent-fg-color);
 }
 
-/* =======================
-   Permalink Anchor Styling
-   ======================= */
+/*
+ * Permalink anchor
+ */
+
+/* Replace the default symbol with a GitHub-style link icon */
 .md-typeset .headerlink {
-  font-size: 1rem;
-  display: inline-block;
+  font-size: 16px;
   vertical-align: middle;
+  display: inline-block;
 }
 
-/* =======================
-   Code Block Styling
-   ======================= */
+/*
+ * Code blocks: console
+ */
+
+/* Make '$' non-copyable */
 .language-console span.gp {
   user-select: none;
   -webkit-user-select: none;
   pointer-events: none;
 }
 
-/* =======================
-   General Typography (Optional)
-   ======================= */
-.md-typeset h1 {
-  font-size: 2rem;
-  border-bottom: 2px solid var(--md-accent-fg-color--transparent);
-  padding-bottom: 0.25em;
+/*
+ * Tables
+ */
+
+/* Do not break the names of fields and images in the middle */
+.md-typeset table:not([class]) td:first-child code {
+  white-space: nowrap;
 }
 
-.md-typeset h2 {
-  font-size: 1.5rem;
-  margin-top: 2em;
+/*
+ * Home page
+ */
+
+.md-typeset .grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  margin: 2em 0;
 }
 
-.md-typeset code,
-.md-typeset pre {
-  font-family: "JetBrains Mono", "Fira Code", monospace;
+.md-typeset .grid.cards > ol > li,
+.md-typeset .grid.cards > ul > li,
+.md-typeset .grid > .card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
 }
 
-/* Fix active link color in dark mode sidebar */
-[data-md-color-scheme="slate"] .md-nav__link--active {
-  color: var(--md-primary-bg-color) !important;
-  font-weight: bold;
+.md-typeset .grid.cards > ul > li > hr {
+  margin-top: 0.5em;
+  margin-bottom: 0.5em;
 }
 
-[data-md-color-scheme="slate"] .md-nav__link:hover,
-[data-md-color-scheme="slate"] .md-nav__link:focus {
-  color: var(--md-primary-bg-color);
-}
-
-/* Improve contrast for all links in dark mode */
-[data-md-color-scheme="slate"] a {
-  color: var(--md-primary-bg-color);
-}
-
-/* Optional: Slight hover effect for links */
-[data-md-color-scheme="slate"] a:hover {
-  text-decoration: underline;
-}
-
-[data-md-color-scheme="urunc"] img[src$="#only-dark"],
-[data-md-color-scheme="urunc"] img[src$="#gh-dark-mode-only"] {
-  display: none; /* Hide dark images in light mode */
-}
-
-[data-md-color-scheme="slate"] img[src$="#only-light"],
-[data-md-color-scheme="slate"] img[src$="#gh-light-mode-only"] {
-  display: none; /* Hide light images in dark mode */
-}
-
-.md-clipboard {
-  opacity: 1 !important;
-}
-
-.md-clipboard:hover {
-  background-color: var(--md-accent-fg-color--transparent);
-}
-
-[data-md-color-scheme="slate"] .md-clipboard:not(:hover) {
-  color: var(--md-default-fg-color--light);
-}
-
-/* Hide copy button for console blocks (commands with output) */
-.language-console .md-code__nav {
-  display: none;
+.md-typeset .grid.cards > ul > li > p:last-of-type {
+  margin-top: auto;
 }

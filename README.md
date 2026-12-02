@@ -154,11 +154,14 @@ documentation by running either `make docs` or `make docs_container`.
 
 In the first case, `make docs` will execute `mkdocs serve`. Take a note of the
 url, where the docs will be served in the output of the command
-(i.e. http://127.0.0.1:8000). It is important to note, that `material-mkdocs`
-must be installed. For more information, please check the [installation
-guide](https://squidfunk.github.io/mkdocs-material/getting-started/).
-Moreover, the pip packages `mkdocs-literate-nav` and `mkdocs-section-index`
-should also be installed.
+(i.e. http://127.0.0.1:8000). It is important to note that `mkdocs`,
+`mkdocs-material` and all the plugins that the documentation uses must be
+installed. We can install them with:
+
+```bash
+pip3 install --require-hashes -r requirements-build.txt
+pip3 install --require-hashes --no-build-isolation -r requirements.txt
+```
 
 In the second case, a container with all dependencies will start serving
 the documentation at http://127.0.0.1:8000.
@@ -173,7 +176,7 @@ supported VM/Sandbox monitors and unikernels:
 | --------- | -------------------------- | ----------- | --------------------------------------- |
 | Rumprun   | Solo5-hvt, Solo5-spt                | x86,aarch64 | Block/Devmapper                         |
 | Unikraft  | QEMU, Firecracker, Hyperlight       | x86         | Initrd, 9pfs                            |
-| MirageOS  | QEMU, Solo5-hvt, Solo5-spt          | x86,aarch64 | Block/Devmapper                         |
+| MirageOS  | QEMU, Solo5-hvt, Solo5-spt          | x86,aarch64 | Block (Solo5)                           |
 | Mewz      | QEMU                                | x86         | In-memory                               |
 | Linux     | QEMU, Firecracker, Cloud-Hypervisor | x86,aarch64 | Initrd, Block/Devmapper, 9pfs, Virtiofs |
 | Hermit    | QEMU                                | x86         | Initrd                                  |
