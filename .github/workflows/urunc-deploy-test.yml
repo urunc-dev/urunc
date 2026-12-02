@@ -248,7 +248,7 @@ jobs:
               restartPolicy: Never
               containers:
                 - name: hello-hyperlight
-                  image: docker.io/urunc/hello-hyperlight-unikraft:v0.18.0
+                  image: ghcr.io/urunc-dev/guest-images/hello-python-unikraft-hyperlight-unikraft-initrd:latest
                   imagePullPolicy: Always
                   resources:
                     requests:

@@ -506,7 +506,7 @@ func nerdctlTestCases() []containerTestArgs {
 			TestFunc:       pingTest,
 		},
 		{
-			Image:          "docker.io/urunc/hello-hyperlight-unikraft:v0.18.0",
+			Image:          "ghcr.io/urunc-dev/guest-images/hello-python-unikraft-hyperlight-unikraft-initrd:latest",
 			Name:           "Hyperlight-unikraft-http",
 			Devmapper:      false,
 			Seccomp:        true,
@@ -663,7 +663,7 @@ func ctrTestCases() []containerTestArgs {
 			TestFunc:       matchTest,
 		},
 		{
-			Image:          "docker.io/urunc/hello-hyperlight-unikraft:v0.18.0",
+			Image:          "ghcr.io/urunc-dev/guest-images/hello-python-unikraft-hyperlight-unikraft-initrd:latest",
 			Name:           "Hyperlight-unikraft-hello",
 			Devmapper:      false,
 			Seccomp:        true,
@@ -1323,7 +1323,7 @@ func dockerTestCases() []containerTestArgs {
 			TestFunc:       pingTest,
 		},
 		{
-			Image:          "docker.io/urunc/hello-hyperlight-unikraft:v0.18.0",
+			Image:          "ghcr.io/urunc-dev/guest-images/hello-python-unikraft-hyperlight-unikraft-initrd:latest",
 			Name:           "Hyperlight-unikraft-http",
 			Devmapper:      false,
 			Seccomp:        true,
