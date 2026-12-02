@@ -1,0 +1,57 @@
+% The execution of a container with urunc, in this directory.
+%
+% Build, once per color scheme, with the respective \def below:
+%   pdflatex urunc-overview.tex && pdftocairo -svg urunc-overview.pdf urunc-overview-light.svg
+%   pdflatex '\def\dark{}\input{urunc-overview.tex}' && pdftocairo -svg urunc-overview.pdf urunc-overview-dark.svg
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc}
+\ifdefined\dark
+\definecolor{ink}{HTML}{E8EDF1}
+\definecolor{muted}{HTML}{A9B5BF}
+\definecolor{paper}{HTML}{1E2129}
+\definecolor{accent}{HTML}{FF7D00}
+\definecolor{accentfill}{HTML}{33261A}
+\definecolor{zone}{HTML}{6E7B87}
+\else
+\definecolor{ink}{HTML}{001524}
+\definecolor{muted}{HTML}{4A5A66}
+\definecolor{paper}{HTML}{FFFFFF}
+\definecolor{accent}{HTML}{E06C00}
+\definecolor{accentfill}{HTML}{FFF1E0}
+\definecolor{zone}{HTML}{7D8B95}
+\fi
+\begin{document}
+\begin{tikzpicture}[
+  >={Stealth[length=2.2mm,width=1.7mm]},
+  node distance=10mm and 13mm,
+  font=\small, text=ink,
+  box/.style={draw=ink,fill=paper,line width=.5pt,minimum width=32mm,minimum height=12mm,align=center,inner sep=2pt},
+  hot/.style={box,draw=accent,fill=accentfill,line width=.8pt},
+  sub/.style={font=\footnotesize\itshape,text=muted},
+  flow/.style={->,draw=ink,line width=.6pt},
+  hotflow/.style={->,draw=accent,line width=.9pt},
+  ctl/.style={->,draw=ink,line width=.5pt,densely dashed},
+  lbl/.style={font=\footnotesize,text=ink,midway,above,inner sep=2pt},
+  zone/.style={draw=zone,line width=.5pt,inner sep=4mm},
+]
+\node[box] (cd) {containerd\\[-1pt]{\footnotesize\color{muted} Docker, nerdctl, k8s}};
+\node[box,right=of cd] (ur) {\texttt{urunc}\\[-1pt]{\footnotesize\color{muted} OCI runtime}};
+\node[hot,right=20mm of ur] (mon) {Monitor\\[-1pt]{\footnotesize\color{muted} VMM or sandbox}};
+\node[hot,right=14mm of mon] (app) {Application\\[-1pt]{\footnotesize\color{muted} unikernel or Linux}};
+\node[box,below=12mm of ur] (rc) {\texttt{runc}\\[-1pt]{\footnotesize\color{muted} OCI runtime}};
+\node[box] (oth) at (mon |- rc) {Other containers\\[-1pt]{\footnotesize\color{muted} pause, sidecars}};
+
+\draw[flow] (cd) -- (ur);
+\draw[hotflow] (ur) -- node[lbl,pos=.34]{\texttt{execve}} (mon);
+\draw[hotflow] (mon) -- node[lbl]{boots} (app);
+\draw[ctl] (ur) -- (rc);
+\draw[ctl] (rc) -- (oth);
+
+\begin{scope}[on background layer]
+  \node[zone,dashed,inner xsep=4.5mm,inner ysep=4mm,fit=(mon)(app),label={[anchor=south west,font=\footnotesize\bfseries,text=ink,inner sep=1pt]north west:Container},label={[anchor=south east,sub,inner sep=1pt]north east:own namespaces and rootfs}] (cont) {};
+  \node[zone,inner sep=5mm,fit=(cd)(cont)(rc)(oth),yshift=1mm,inner ysep=7mm,label={[anchor=north west,font=\footnotesize\bfseries,text=ink,inner sep=4pt]north west:Host}] {};
+\end{scope}
+\end{tikzpicture}
+\end{document}

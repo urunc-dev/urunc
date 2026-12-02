@@ -85,6 +85,11 @@
 .md-typeset figure {
   margin: 2em auto;
   max-width: 41rem;
+  width: 100%;
+}
+
+.md-typeset figure img {
+  width: 100%;
 }
 
 /*
@@ -162,14 +167,166 @@
 }
 
 /*
- * Code blocks: console
+ * Code blocks
+ *
+ * A strip at the top shows the kind of the block: commands to run, a session of
+ * a terminal (commands with their output), a file or plain output.
  */
+
+:root {
+  --urunc-code-border: #00152424;
+  --urunc-code-strip: #0015240d;
+  --urunc-code-kind: #15616d;
+}
+
+[data-md-color-scheme="slate"] {
+  --urunc-code-border: #fafaff24;
+  --urunc-code-strip: #fafaff0f;
+  --urunc-code-kind: #4fa3b0;
+}
+
+.md-typeset div.highlight[class*="language-"] {
+  border: 0.05rem solid var(--urunc-code-border);
+  border-left: 0.2rem solid var(--urunc-code-kind);
+  border-radius: 0.3rem;
+  margin: 1em 0;
+  overflow: hidden;
+}
+
+.md-typeset div.highlight[class*="language-"] > pre {
+  margin: 0;
+}
+
+.md-typeset div.highlight[class*="language-"] > pre > code {
+  border-radius: 0;
+}
+
+.md-typeset div.highlight[class*="language-"]::before,
+.md-typeset div.highlight[class*="language-"] > .filename {
+  background-color: var(--urunc-code-strip);
+  border: 0;
+  border-radius: 0;
+  color: var(--md-default-fg-color--light);
+  content: "Code";
+  display: block;
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.4;
+  margin: 0;
+  padding: 0.35rem 0.8rem;
+}
+
+/* The name of the file takes the place of the kind */
+.md-typeset div.highlight[class*="language-"]:has(> .filename)::before {
+  display: none;
+}
+
+.md-typeset div.highlight[class*="language-"] > .filename {
+  font-family: var(--md-code-font-family);
+  letter-spacing: 0;
+}
+
+.md-typeset div.language-bash::before {
+  content: "Shell" !important;
+}
+
+.md-typeset div.language-console::before {
+  content: "Terminal" !important;
+}
+
+.md-typeset div.language-text::before {
+  content: "Output" !important;
+}
+
+.md-typeset div.language-toml::before {
+  content: "TOML" !important;
+}
+
+.md-typeset div.language-yaml::before {
+  content: "YAML" !important;
+}
+
+.md-typeset div.language-json::before {
+  content: "JSON" !important;
+}
+
+.md-typeset div.language-html::before {
+  content: "HTML" !important;
+}
+
+.md-typeset div.language-markdown::before {
+  content: "Markdown" !important;
+}
+
+.md-typeset div.language-Dockerfile::before {
+  content: "Dockerfile" !important;
+}
+
+.md-typeset div.language-Nix::before {
+  content: "Nix" !important;
+}
+
+/* Files */
+.md-typeset :is(div.language-toml, div.language-yaml, div.language-json, div.language-Dockerfile, div.language-Nix) {
+  --urunc-code-kind: var(--md-accent-fg-color);
+}
+
+/* Plain output */
+.md-typeset :is(div.language-text, div.language-html, div.language-markdown) {
+  --urunc-code-kind: var(--md-default-fg-color--lighter);
+}
+
+/* Terminal: dark in both color schemes */
+.md-typeset div.language-console {
+  --md-code-bg-color: #001524;
+  --md-code-bg-color--light: #001524b3;
+  --md-code-bg-color--lighter: #0015244d;
+  --md-code-fg-color: #c9d4db;
+  --md-code-hl-color: #15616d;
+  --md-code-hl-generic-color: #8fa1ad;
+  --md-code-hl-punctuation-color: #c9d4db;
+  --md-code-hl-operator-color: #c9d4db;
+  --md-code-hl-string-color: #8fd0c4;
+  --md-code-hl-name-color: #fafaff;
+  --md-code-hl-comment-color: #8fa1ad;
+  --md-code-hl-variable-color: #c9d4db;
+  --md-code-hl-keyword-color: #ffb066;
+  --md-code-hl-function-color: #fafaff;
+  --md-code-hl-constant-color: #8fd0c4;
+  --md-code-hl-number-color: #c9d4db;
+  --md-code-hl-special-color: #8fd0c4;
+  --md-default-fg-color--lighter: #fafaff66;
+  --md-default-fg-color--lightest: #fafaff33;
+  --urunc-code-kind: #ff7d00;
+}
+
+.md-typeset div.language-console::before {
+  background-color: #00263f !important;
+  color: #c9d4db !important;
+}
+
+.md-typeset div.language-console .gp {
+  color: #ff7d00;
+  font-weight: 700;
+}
+
+.md-typeset div.language-console .go {
+  color: #8fa1ad;
+}
 
 /* Make '$' non-copyable */
 .language-console span.gp {
   user-select: none;
   -webkit-user-select: none;
   pointer-events: none;
+}
+
+/* Blocks inside tabs start right below the tab */
+.md-typeset .tabbed-block > div.highlight[class*="language-"]:only-child {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+  margin-top: 0;
 }
 
 /*
@@ -241,7 +398,7 @@
 }
 
 /* Do not break the names of fields and images in the middle */
-.md-typeset table:not([class]) td:first-child code {
+.md-typeset table:not([class]) :is(td:first-child, td:last-child) > code:only-child {
   white-space: nowrap;
 }
 

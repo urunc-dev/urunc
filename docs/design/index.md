@@ -30,8 +30,8 @@ require any modifications in the unikernel framework and hence all unikernel
 frameworks and similar technologies can easily integrate with `urunc`.
 
 <figure markdown>
-![containerd invokes urunc, which executes the monitor as the process of the container. The monitor boots the guest with the application. The other containers of a pod are handed over to runc.](../assets/images/urunc-overview-light.png#only-light)
-![containerd invokes urunc, which executes the monitor as the process of the container. The monitor boots the guest with the application. The other containers of a pod are handed over to runc.](../assets/images/urunc-overview-dark.png#only-dark)
+![containerd invokes urunc, which executes the monitor as the process of the container. The monitor boots the guest with the application. The other containers of a pod are handed over to runc.](../assets/images/urunc-overview-light.svg#only-light)
+![containerd invokes urunc, which executes the monitor as the process of the container. The monitor boots the guest with the application. The other containers of a pod are handed over to runc.](../assets/images/urunc-overview-dark.svg#only-dark)
 </figure>
 
 ## Execution flow
