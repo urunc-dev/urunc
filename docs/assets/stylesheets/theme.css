@@ -176,9 +176,108 @@
  * Tables
  */
 
+:root {
+  --urunc-table-head: #0015240d;
+  --urunc-table-stripe: #00152406;
+  --urunc-table-hover: #15616d14;
+  --urunc-table-mark: #ff7d0014;
+}
+
+[data-md-color-scheme="slate"] {
+  --urunc-table-head: #fafaff12;
+  --urunc-table-stripe: #fafaff06;
+  --urunc-table-hover: #15616d40;
+  --urunc-table-mark: #ff7d001f;
+}
+
+.md-typeset .md-typeset__table {
+  min-width: 100%;
+}
+
+.md-typeset table:not([class]) {
+  border-collapse: separate;
+  border-radius: 0.4rem;
+  border-spacing: 0;
+  display: table;
+  font-size: 0.68rem;
+  min-width: 100%;
+  overflow: hidden;
+}
+
+.md-typeset table:not([class]) th {
+  background-color: var(--urunc-table-head);
+  border-bottom: 0.1rem solid var(--md-accent-fg-color);
+  min-width: 0;
+  padding: 0.6em 1em;
+  vertical-align: middle;
+}
+
+.md-typeset table:not([class]) td {
+  padding: 0.6em 1em;
+  vertical-align: middle;
+}
+
+.md-typeset table:not([class]) tbody tr:first-child td {
+  border-top: 0;
+}
+
+.md-typeset table:not([class]) tbody tr:nth-child(even) {
+  background-color: var(--urunc-table-stripe);
+}
+
+.md-typeset table:not([class]) tbody tr:hover {
+  background-color: var(--urunc-table-hover);
+  box-shadow: none;
+}
+
+.md-typeset table:not([class]) td:first-child {
+  font-weight: 500;
+}
+
+.md-typeset table:not([class]) code {
+  font-size: 0.8em;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
 /* Do not break the names of fields and images in the middle */
 .md-typeset table:not([class]) td:first-child code {
   white-space: nowrap;
+}
+
+/* The last column is the one to compare with */
+.md-typeset .table-compare table:not([class]) :is(th, td):last-child {
+  background-color: var(--urunc-table-mark);
+}
+
+.md-typeset .table-compare table:not([class]) th:last-child {
+  color: var(--md-typeset-a-color);
+}
+
+.md-typeset .table-compare table:not([class]) td {
+  vertical-align: top;
+}
+
+.md-typeset .table-compare th a,
+.md-typeset .table-matrix th a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--md-default-fg-color--lighter);
+  text-underline-offset: 0.2em;
+}
+
+/* A grid of check marks */
+.md-typeset .table-matrix table:not([class]) :is(th, td):not(:first-child) {
+  padding: 0.6em 0.4em;
+  text-align: center;
+}
+
+.md-typeset .table-matrix .yes svg {
+  color: #15616d;
+}
+
+[data-md-color-scheme="slate"] .md-typeset .table-matrix .yes svg {
+  color: var(--md-accent-fg-color);
 }
 
 /*

@@ -16,19 +16,19 @@ convention used for these images is
 
 | Image | Architectures |
 |-------|---------------|
-| `ghcr.io/urunc-dev/guest-images/busybox-linux-cloud-hypervisor-raw:latest` | x86_64, aarch64 |
-| `ghcr.io/urunc-dev/guest-images/busybox-linux-firecracker-raw:latest` | x86_64, aarch64 |
-| `ghcr.io/urunc-dev/guest-images/busybox-linux-qemu-raw:latest` | x86_64, aarch64 |
-| `ghcr.io/urunc-dev/guest-images/hello-exec-env-linux-firecracker-initrd:latest` | x86_64, aarch64 |
-| `ghcr.io/urunc-dev/guest-images/hello-exec-env-linux-qemu-raw:latest` | x86_64, aarch64 |
-| `ghcr.io/urunc-dev/guest-images/hello-world-linux-firecracker-initrd:latest` | x86_64, aarch64 |
-| `ghcr.io/urunc-dev/guest-images/hello-world-linux-qemu-initrd:latest` | x86_64, aarch64 |
-| `ghcr.io/urunc-dev/guest-images/nginx-linux-cloud-hypervisor-raw:latest` | x86_64, aarch64 |
-| `ghcr.io/urunc-dev/guest-images/nginx-linux-firecracker-raw:latest` | x86_64, aarch64 |
-| `ghcr.io/urunc-dev/guest-images/nginx-linux-qemu-raw:latest` | x86_64, aarch64 |
-| `ghcr.io/urunc-dev/guest-images/readfile-linux-qemu-raw:latest` | x86_64, aarch64 |
-| `ghcr.io/urunc-dev/guest-images/redis-linux-firecracker-block:latest` | x86_64, aarch64 |
-| `ghcr.io/urunc-dev/guest-images/redis-linux-qemu-block:latest` | x86_64, aarch64 |
+| `ghcr.io/urunc-dev/guest-images/busybox-linux-cloud-hypervisor-raw:latest` | x86_64,&nbsp;aarch64 |
+| `ghcr.io/urunc-dev/guest-images/busybox-linux-firecracker-raw:latest` | x86_64,&nbsp;aarch64 |
+| `ghcr.io/urunc-dev/guest-images/busybox-linux-qemu-raw:latest` | x86_64,&nbsp;aarch64 |
+| `ghcr.io/urunc-dev/guest-images/hello-exec-env-linux-firecracker-initrd:latest` | x86_64,&nbsp;aarch64 |
+| `ghcr.io/urunc-dev/guest-images/hello-exec-env-linux-qemu-raw:latest` | x86_64,&nbsp;aarch64 |
+| `ghcr.io/urunc-dev/guest-images/hello-world-linux-firecracker-initrd:latest` | x86_64,&nbsp;aarch64 |
+| `ghcr.io/urunc-dev/guest-images/hello-world-linux-qemu-initrd:latest` | x86_64,&nbsp;aarch64 |
+| `ghcr.io/urunc-dev/guest-images/nginx-linux-cloud-hypervisor-raw:latest` | x86_64,&nbsp;aarch64 |
+| `ghcr.io/urunc-dev/guest-images/nginx-linux-firecracker-raw:latest` | x86_64,&nbsp;aarch64 |
+| `ghcr.io/urunc-dev/guest-images/nginx-linux-qemu-raw:latest` | x86_64,&nbsp;aarch64 |
+| `ghcr.io/urunc-dev/guest-images/readfile-linux-qemu-raw:latest` | x86_64,&nbsp;aarch64 |
+| `ghcr.io/urunc-dev/guest-images/redis-linux-firecracker-block:latest` | x86_64,&nbsp;aarch64 |
+| `ghcr.io/urunc-dev/guest-images/redis-linux-qemu-block:latest` | x86_64,&nbsp;aarch64 |
 
 For the rest of the images in this document, the naming convention is
 `$APPLICATION-$MONITOR-$GUEST-$ADDITIONAL_INFO:tag`:
@@ -77,26 +77,26 @@ For the rest of the images in this document, the naming convention is
 |-------|---------------|
 | `harbor.nbfc.io/nubificus/urunc/hello-hvt-rumprun-nonet:latest` | x86_64 |
 | `harbor.nbfc.io/nubificus/urunc/hello-hvt-rumprun:latest` | x86_64 |
-| `harbor.nbfc.io/nubificus/urunc/hello-spt-rumprun-nonet:latest` | x86_64, aarch64 |
-| `harbor.nbfc.io/nubificus/urunc/hello-spt-rumprun:latest` | x86_64, aarch64 |
+| `harbor.nbfc.io/nubificus/urunc/hello-spt-rumprun-nonet:latest` | x86_64,&nbsp;aarch64 |
+| `harbor.nbfc.io/nubificus/urunc/hello-spt-rumprun:latest` | x86_64,&nbsp;aarch64 |
 | `harbor.nbfc.io/nubificus/urunc/nginx-hvt-rumprun-block:latest` | x86_64 |
-| `harbor.nbfc.io/nubificus/urunc/nginx-spt-rumprun-block:latest` | x86_64, aarch64 |
+| `harbor.nbfc.io/nubificus/urunc/nginx-spt-rumprun-block:latest` | x86_64,&nbsp;aarch64 |
 | `harbor.nbfc.io/nubificus/urunc/redis-hvt-rumprun-block:latest` | x86_64 |
 | `harbor.nbfc.io/nubificus/urunc/redis-hvt-rumprun-raw:latest` | x86_64 |
-| `harbor.nbfc.io/nubificus/urunc/redis-spt-rumprun-block:latest` | x86_64, aarch64 |
-| `harbor.nbfc.io/nubificus/urunc/redis-spt-rumprun-raw:latest` | x86_64, aarch64 |
+| `harbor.nbfc.io/nubificus/urunc/redis-spt-rumprun-block:latest` | x86_64,&nbsp;aarch64 |
+| `harbor.nbfc.io/nubificus/urunc/redis-spt-rumprun-raw:latest` | x86_64,&nbsp;aarch64 |
 
 ## MirageOS
 
 | Image | Architectures |
 |-------|---------------|
 | `harbor.nbfc.io/nubificus/urunc/block-test-hvt-mirage:latest` | x86_64 |
-| `harbor.nbfc.io/nubificus/urunc/block-test-spt-mirage:latest` | x86_64, aarch64 |
+| `harbor.nbfc.io/nubificus/urunc/block-test-spt-mirage:latest` | x86_64,&nbsp;aarch64 |
 | `harbor.nbfc.io/nubificus/urunc/hello-hvt-mirage:latest` | x86_64 |
-| `harbor.nbfc.io/nubificus/urunc/hello-spt-mirage:latest` | x86_64, aarch64 |
+| `harbor.nbfc.io/nubificus/urunc/hello-spt-mirage:latest` | x86_64,&nbsp;aarch64 |
 | `harbor.nbfc.io/nubificus/urunc/net-hvt-mirage:latest` | x86_64 |
 | `harbor.nbfc.io/nubificus/urunc/net-qemu-mirage:latest` | x86_64 |
-| `harbor.nbfc.io/nubificus/urunc/net-spt-mirage:latest` | x86_64, aarch64 |
+| `harbor.nbfc.io/nubificus/urunc/net-spt-mirage:latest` | x86_64,&nbsp;aarch64 |
 
 ## Mewz
 

@@ -88,12 +88,16 @@ system calls with seccomp.
 The following table summarizes the main differences between `urunc` and other
 container runtimes:
 
+<div class="table-compare" markdown>
+
 | | runc | [gVisor](https://gvisor.dev/docs/architecture_guide/intro/) | [Kata Containers](https://github.com/kata-containers/kata-containers/blob/main/docs/design/architecture/README.md) | urunc |
 |---|---|---|---|---|
 | The application runs on | the host kernel | a user-space kernel (Sentry) | a Linux guest kernel | a unikernel, or a Linux or FreeBSD guest kernel |
 | Isolation unit | container | sandbox | VM per pod | VM or sandbox per container |
 | Agent inside the guest | no guest | no guest | yes | not required |
 | Host processes, besides the shim | the application | Sentry, Gofer | VMM, `virtiofsd` | the monitor (and `virtiofsd` for virtiofs) |
+
+</div>
 
 ## When not to use urunc
 
