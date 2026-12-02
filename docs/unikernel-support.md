@@ -10,8 +10,13 @@ the cloud-native ecosystem. For that reason, `urunc` aims to support all the
 available unikernel frameworks and similar technologies.
 
 For the time being, `urunc` provides support for
-[Unikraft](https://unikraft.org/) and
-[Rumprun](https://github.com/cloudkernels/rumprun) unikernels.
+[Unikraft](https://unikraft.org/),
+[MirageOS](https://github.com/mirage/mirage),
+[Rumprun](https://github.com/cloudkernels/rumprun),
+[Mewz](https://github.com/Mewz-project/Mewz),
+[Linux](https://github.com/torvalds/linux),
+[Hermit](https://hermit-os.org/) and
+[FreeBSD](https://www.freebsd.org/).
 
 ## Unikraft
 
@@ -42,18 +47,21 @@ initrd and therefore an initial RamFS.
 
 In the case of [Unikraft](https://unikraft.org/), `urunc` supports both network
 and storage I/O over both [Qemu](https://qemu.org) and
-[Firecracker](https://github.com/firecracker-microvm/firecracker) VMMs.
-However, for the time being, `urunc` only offers support for the initrd option
-of [Unikraft](https://unikraft.org/) and not for shared-fs. On the other hand,
-the shared-fs option is Work-In-Progress and we will soon provide an update
-about this. It is also possible to use unikraft over
+[Firecracker](https://github.com/firecracker-microvm/firecracker) VMMs. For
+storage, `urunc` supports the initrd option of
+[Unikraft](https://unikraft.org/) over both VMMs and the shared-fs option,
+through 9pfs, only over [Qemu](https://qemu.org). It is also possible to use
+[Unikraft](https://unikraft.org/) over
 [hyperlight-unikraft](https://github.com/hyperlight-dev/hyperlight-unikraft),
-but with no network support for the time being.
+with an initrd for storage and with the network described in [Hyperlight and
+`urunc`](hypervisor-support.md#hyperlight-and-urunc).
 
 [Unikraft](https://unikraft.org/) maintains a
 [catalog](https://github.com/unikraft/catalog) with available applications as
-unikernel images. Check out our [packaging](../package) page on how to
+unikernel images. Check out our [packaging](package/index.md) page on how to
 get these images and run them on top of `urunc`.
+
+/// tab | Qemu
 
 An example of [Unikraft](https://unikraft.org/) on top of
 [Qemu](https://qemu.org) with `urunc`:
@@ -62,12 +70,18 @@ An example of [Unikraft](https://unikraft.org/) on top of
 sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/nginx-qemu-unikraft-initrd:latest
 ```
 
-Another example of [Unikraft](https://unikraft.org/) on top of
+///
+
+/// tab | Firecracker
+
+An example of [Unikraft](https://unikraft.org/) on top of
 [Firecracker](https://github.com/firecracker-microvm/firecracker) with `urunc`:
 
 ```bash
 sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/nginx-firecracker-unikraft-initrd:latest
 ```
+
+///
 
 ## Mirage
 
@@ -105,9 +119,10 @@ through virtio-block and [Solo5](https://github.com/Solo5/solo5)'s I/O in
 [Qemu](https://qemu.org) and [Solo5](https://github.com/Solo5/solo5)
 respectively.
 
-Furthermore, [MirageOS](https://github.com/mirage/mirage) is also possible to
-execute on top of [Solo5-spt](https://github.com/Solo5/solo5) a sandbox monitor
-of [Solo5](https://github.com/Solo5/solo5) project that does not use
+Furthermore, it is also possible to execute
+[MirageOS](https://github.com/mirage/mirage) on top of
+[Solo5-spt](https://github.com/Solo5/solo5), a sandbox monitor of the
+[Solo5](https://github.com/Solo5/solo5) project that does not use
 hardware-assisted virtualization. In that context,
 [MirageOS](https://github.com/mirage/mirage) can access network and block
 storage through [Solo5](https://github.com/Solo5/solo5)'s I/O interface.
@@ -119,8 +134,9 @@ support for [Solo5-hvt](https://github.com/Solo5/solo5),
 [Solo5-spt](https://github.com/Solo5/solo5) and [Qemu](https://qemu.org). For all
 monitors of [Solo5](https://github.com/Solo5/solo5) `urunc` allows the access
 of both network and block storage through
-[Solo5](https://github.com/Solo5/solo5)'s I/O interface and for
-[Qemu](https://qemu.org) through virtio-net and virtio-block.
+[Solo5](https://github.com/Solo5/solo5)'s I/O interface. For
+[Qemu](https://qemu.org), `urunc` supports only network access, through
+virtio-net.
 
 For the time being, the block image that the
 [MirageOS](https://github.com/mirage/mirage) unikernel accesses during its
@@ -128,22 +144,30 @@ execution should be placed inside the container image.
 
 For more information on packaging
 [MirageOS](https://github.com/mirage/mirage) unikernels for `urunc` take
-a look at our [packaging](../package/) page.
+a look at our [packaging](package/index.md) page.
+
+/// tab | Solo5-hvt
 
 An example of [MirageOS](https://github.com/mirage/mirage) on top of
-[Solo5](https://github.com/Solo5/solo5) using a block image inside the
-container's rootfs with 'urunc':
+[Solo5-hvt](https://github.com/Solo5/solo5) using a block image inside the
+container's rootfs with `urunc`:
 
 ```bash
-sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/net-mirage-hvt:latest
+sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/block-test-hvt-mirage:latest
 ```
+
+///
+
+/// tab | Solo5-spt
 
 An example of [MirageOS](https://github.com/mirage/mirage) on top of
-[Solo5](https://github.com/Solo5/solo5) with 'urunc':
+[Solo5-spt](https://github.com/Solo5/solo5) with `urunc`:
 
 ```bash
-sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/net-mirage-spt:latest
+sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/net-spt-mirage:latest
 ```
+
+///
 
 ## Rumprun
 
@@ -177,10 +201,11 @@ block storage through virtio-block and
 [Solo5](https://github.com/Solo5/solo5)'s I/O in [Qemu](https://qemu.org) and
 [Solo5](https://github.com/Solo5/solo5) respectively.
 
-Furthermore, [Rumprun](https://github.com/cloudkernels/rumprun) is also
-possible to execute on top of [Solo5-spt](https://github.com/Solo5/solo5) a
-sandbox monitor of [Solo5](https://github.com/Solo5/solo5) project that does
-not use hardware-assisted virtualization. In that context,
+Furthermore, it is also possible to execute
+[Rumprun](https://github.com/cloudkernels/rumprun) on top of
+[Solo5-spt](https://github.com/Solo5/solo5), a sandbox monitor of the
+[Solo5](https://github.com/Solo5/solo5) project that does not use
+hardware-assisted virtualization. In that context,
 [Rumprun](https://github.com/cloudkernels/rumprun) can access network and block
 storage through [Solo5](https://github.com/Solo5/solo5)'s I/O interface.
 
@@ -197,7 +222,7 @@ interface. In particular, `urunc` takes advantage of
 filesystem support and allows the mounting of the containerd's snapshot
 directly in the unikernel. This is only possible using devmapper as a
 snapshotter in containerd. For more information on setting up devmapper, please
-take a look on our [installation
+take a look at our [installation
 guide](installation.md#setting-and-configuring-devmapper).
 
 Except for devmapper, `urunc` also supports the option of adding a block image
@@ -206,22 +231,30 @@ inside the container image and attaching it to
 
 For more information on packaging
 [Rumprun](https://github.com/cloudkernels/rumprun) unikernels for `urunc` take
-a look at our [packaging](../package/) page.
+a look at our [packaging](package/index.md) page.
+
+/// tab | Solo5-hvt
 
 An example of [Rumprun](https://github.com/cloudkernels/rumprun) on top of
-[Solo5](https://github.com/Solo5/solo5) using a block image inside the
-container's rootfs with 'urunc':
+[Solo5-hvt](https://github.com/Solo5/solo5) using a block image inside the
+container's rootfs with `urunc`:
 
 ```bash
 sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/redis-hvt-rumprun-block:latest
 ```
 
+///
+
+/// tab | Solo5-spt
+
 An example of [Rumprun](https://github.com/cloudkernels/rumprun) on top of
-[Solo5](https://github.com/Solo5/solo5) using devmapper with 'urunc':
+[Solo5-spt](https://github.com/Solo5/solo5) using devmapper with `urunc`:
 
 ```bash
 sudo nerdctl run --rm -ti --snapshotter devmapper --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/redis-spt-rumprun-raw:latest
 ```
+
+///
 
 ## Mewz
 
@@ -266,16 +299,18 @@ network access to [Mewz](https://github.com/Mewz-project/Mewz) unikernels.
 
 For more information on packaging
 [Mewz](https://github.com/Mewz-project/Mewz) unikernels for `urunc` take
-a look at our [packaging](../package/) page.
+a look at our [packaging](package/index.md) page.
 
 An example of [Mewz](https://github.com/Mewz-project/Mewz) on top of
-[Qemu](https://qemu.org) with 'urunc':
+[Qemu](https://qemu.org) with `urunc`:
 
 ```bash
 sudo nerdctl run -m 512M --rm -ti --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/hello-server-qemu-mewz:latest
 ```
 
-> Note: As far as we understand, Mewz requires at least 512M of memory to properly boot.
+!!! note
+
+    As far as we understand, Mewz requires at least 512M of memory to properly boot.
 
 ## Linux
 
@@ -304,8 +339,9 @@ minimal and fast single-application kernels that we can execute on top of
 
 [Linux](https://github.com/torvalds/linux) has wide support for different
 hardware and virtualization targets. It can execute on top of
-[Qemu](https://qemu.org) and
-[Firecracker](https://github.com/firecracker-microvm/firecracker). It can
+[Qemu](https://qemu.org),
+[Firecracker](https://github.com/firecracker-microvm/firecracker) and
+[Cloud-Hypervisor](https://www.cloudhypervisor.org/). It can
 access the network and storage through various ways (e.g. paravirtualization,
 emulated devices etc.).
 
@@ -317,41 +353,56 @@ Focusing on the single-application notion of using the
 [Firecracker](https://github.com/firecracker-microvm/firecracker) and
 [Cloud-Hypervisor](https://www.cloudhypervisor.org/). For network,
 `urunc` will make use of virtio-net either through PCI or MMIO, depending on
-the monitor. In the case of storage, `urunc` can use initrd, virtio-block, 9pfs
-or Virtiofs. In particular, `urunc` takes advantage of the extensive filesystem
+the monitor. In the case of storage, `urunc` can use initrd and virtio-block
+over all of the above monitors, 9pfs over [Qemu](https://qemu.org) and virtiofs
+over [Qemu](https://qemu.org) and
+[Cloud-Hypervisor](https://www.cloudhypervisor.org/). In particular, `urunc`
+takes advantage of the extensive filesystem
 support of [Linux](https://github.com/torvalds/linux) and can directly mount
 containerd's snapshot to a [Linux](https://github.com/torvalds/linux)
-VM. This is only possible using devmapper as a snapshotter in containerd. For
-more information on setting up devmapper, please take a look on our
-[installation guide](installation.md#setting-and-configuring-devmapper).
+VM. This is only possible using a block-based snapshotter in containerd, like
+devmapper. For more information on setting up devmapper, please take a look at
+our [installation guide](installation.md#setting-and-configuring-devmapper).
 
 For more information on packaging applications and executing them on top of
 [Linux](https://github.com/torvalds/linux) with `urunc` take a look at our
-[running existing containers tutorial.](../tutorials/existing-container-linux)
+[running existing containers tutorial](tutorials/existing-container-linux.md).
 
-An example of a Nginx alpine image on top of [Qemu](https://qemu.org) and
-[Linux](https://github.com/torvalds/linux) with 'urunc' and devmapper as a
+/// tab | Qemu
+
+An example of an Nginx alpine image on top of [Qemu](https://qemu.org) and
+[Linux](https://github.com/torvalds/linux) with `urunc` and devmapper as a
 snapshotter:
 
 ```bash
 sudo nerdctl run --rm -ti --snapshotter devmapper --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/nginx-qemu-linux-raw:latest
 ```
 
+///
+
+/// tab | Firecracker
+
 An example of a Redis alpine image transformed to a block file on top of
 [Firecracker](https://github.com/firecracker-microvm/firecracker) and
-[Linux](https://github.com/torvalds/linux) with 'urunc':
+[Linux](https://github.com/torvalds/linux) with `urunc`:
 
 ```bash
 sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/redis-firecracker-linux-block:latest
 ```
 
-An example of a Nginx alpine image on top of
+///
+
+/// tab | Cloud Hypervisor
+
+An example of an Nginx alpine image on top of
 [Cloud-Hypervisor](https://www.cloudhypervisor.org/) and
-[Linux](https://github.com/torvalds/linux) with 'urunc':
+[Linux](https://github.com/torvalds/linux) with `urunc`:
 
 ```bash
 sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/nginx-cloud-hypervisor-linux-raw:latest
 ```
+
+///
 
 ## Hermit
 
@@ -384,7 +435,7 @@ attach a `virtio-net` device to enable networking for the unikernel. Hermit in `
 
 For more information on packaging
 [Hermit](https://hermit-os.org/) unikernels for `urunc` take
-a look at our [packaging](../package/) page.
+a look at our [packaging](package/index.md) page.
 
 An example of running a Hermit unikernel with `urunc`:
 
@@ -401,8 +452,8 @@ performance, advanced networking, and strong focus on correctness and security.
 As a result, many applications and services, especially those requiring
 stability and fine-grained system control, are built to run on
 [FreeBSD](https://www.freebsd.org/). Of course,
-[FreeBSD](https://www.freebsd.org/) is not a unikernel framework.  However,
-thanks to its modular architecture, combined with features like custom
+[FreeBSD](https://www.freebsd.org/) is not a unikernel framework. However,
+its modular architecture, combined with features like custom
 kernel configuration, allows us to build highly specialized and minimal system
 images tailored for specific workloads. Therefore, it fits well in the single
 application model of `urunc`.
@@ -419,7 +470,9 @@ While [FreeBSD](https://www.freebsd.org/) has a wide support for various
 hypervisors, it assumes a full VM and not a microVM. However, in 2022 support
 for [Firecracker](https://github.com/firecracker-microvm/firecracker) was
 added (PVH direct kernel boot) and the same boot path works with the QEMU
-`microvm` machine. However, in the case of [Firecracker](https://github.com/firecracker-microvm/firecracker) a newer version of 1.12 is required.
+`microvm` machine. In the case of
+[Firecracker](https://github.com/firecracker-microvm/firecracker), version 1.12
+or newer is required.
 
 ### FreeBSD and `urunc`
 
@@ -432,7 +485,7 @@ block device is a block image inside the container image
 the container snapshot through the devmapper snapshotter with `ext2` as the
 filesystem (`com.urunc.unikernel.mountRootfs=true`). For a 9pfs-based rootfs,
 only with QEMU, the container rootfs is shared over 9p
-(`com.urunc.unikernel.mountRootfs=true` without devmapper) `urunc` assumes that
+(`com.urunc.unikernel.mountRootfs=true` without devmapper). `urunc` assumes that
 a block image inside the container image is based on a UFS filesystem.
 
 For the guest configuration `urunc` relies on
@@ -442,14 +495,17 @@ configuration on its command line, and starts init without arguments, `urunc`
 writes the whole `urunit` configuration (environment, uid/gid, working
 directory, the application command, block volumes and IP/gateway/mask) in a
 file and attaches it as an extra raw virtio-block device. The kernel gets
-`init_path=/urunit:/sbin/urunit:/sbin/init` and `URUNIT_CONFIG=/dev/vtbdN` as
-kernel environment variables. `urunit` reads the device, configures `vtnet0`
+`URUNIT_CONFIG=/dev/vtbdN` as a kernel environment variable. `init_path` is the
+first token of the container command, and `URUNIT_CONFIG` is passed only when
+that token is `urunit`. `urunit` reads the device, configures `vtnet0`
 and the default route, sets up the process environment and executes the
 application; when the application exits, the VM reboots and the container
-terminates. Images without `urunit` fall back to their own `/sbin/init`.
+terminates. If the init is not `urunit`, `urunc` does not pass any arguments,
+environment, uid/gid, working directory or network configuration to the guest.
+If the container command is empty, the kernel uses its default init.
 
 For more information take a look at the
-[FreeBSD tutorial](../tutorials/freebsd-workloads). Setting up devmapper
+[FreeBSD tutorial](tutorials/freebsd-workloads.md). Setting up devmapper
 is described in the [installation guide](installation.md#setting-and-configuring-devmapper).
 
 An example of a Caddy HTTP server on top of [FreeBSD](https://www.freebsd.org/)
@@ -460,7 +516,7 @@ and [Firecracker](https://github.com/firecracker-microvm/firecracker) with
 sudo nerdctl run --rm -ti --snapshotter devmapper --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/caddy-firecracker-freebsd-raw:latest
 ```
 
-## Future unikernels and frameworks:
+## Future unikernels and frameworks
 
 In the near future, we plan to add support for the following frameworks:
 

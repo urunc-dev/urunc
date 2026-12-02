@@ -1,3 +1,5 @@
+# Design
+
 This section describes the high-level architecture of `urunc`, along with the
 design choices and limitations.
 
@@ -18,7 +20,7 @@ unikernels, such as their small attack surface.
 
 In the unikernel context a single-process application runs directly on top of a
 Virtual Machine (VM) or a sandbox. At the same time, in the VM context, every
-VM runs as a process. Subsequently, `urunc` combines these two characteristics
+VM runs as a process. `urunc` combines these two characteristics
 and treats the VM's process, which executes the unikernel that runs the
 application, as the container's process. This way, `urunc` does not require any
 auxiliary process running alongside the unikernel, maintaining as little overhead
@@ -29,39 +31,38 @@ frameworks and similar technologies can easily integrate with `urunc`.
 
 ## Execution flow
 
-The process of starting a new unikernel container with `urunc`, starts at the
-higher-level runtime (`containerd`) level:
+The process of starting a new unikernel container with `urunc` starts at the
+high-level runtime (`containerd`):
 
-- `Containerd` unpacks the image into a supported snapshotter (e.g. `devmapper`)
-  and invokes `urunc`, as any other OCI runtime.
+- `containerd` unpacks the image into a supported snapshotter (e.g. `devmapper`)
+  and invokes `urunc`, like any other OCI runtime.
 - `urunc` parses the image's rootfs and annotations, initiating the required
-  setup procedures. In particular, it creates essential pipes for stdio, it
-  creates the container's state file and runs the `prestart` hooks (if any).
-- Subsequently, `urunc` spawns a new process within a distinct network
-  namespace, stores its PID and invokes the `createRuntime` and
-  `createContainer` hooks.
-- When `Containerd` starts the container `urunc` configures any required
-  resources such as block devices or  network interfaces and runs the
+  setup procedures. In particular, it creates the container's state file.
+- Subsequently, `urunc` sets up the stdio and spawns a new process inside the
+  container's namespaces. Then, it stores the PID of that process and invokes
+  the `createRuntime` and `createContainer` hooks (if any).
+- When `containerd` starts the container, `urunc` configures any required
+  resources such as block devices or network interfaces and runs the
   `startContainer` hooks.
 - Depending on the specified unikernel type and annotations, `urunc` selects the
-  appropriate VMM or sandbox monitor (e.g.  Qemu, Solo5-spt) and boots the
+  appropriate VMM or sandbox monitor (e.g. Qemu, Solo5-spt) and boots the
   unikernel. The unikernel runs inside its own isolated environment, interacting
   with external systems through the namespaces and devices configured by
   `urunc`.
-- Finally the unikernel is up and running as a container, and we can manage its
-  lifecycle like any other container through `urunc` (e.g., stopping,
-  restarting, or deleting the container).
+- Finally, `urunc` invokes the `poststart` hooks and the unikernel is up and
+  running as a container. We can manage its lifecycle like any other container
+  through `urunc` (e.g. stopping, restarting, or deleting the container).
 
 ## Networking
 
-`urunc` expects every container to a separate network namespace than the
-default. At start, it creates a tap device in that namespace and connects it to
+`urunc` expects every container to run in a separate network namespace from
+the host's. At start, it creates a tap device in that namespace and connects it to
 the container's interface, so the sandbox's virtio-net device gets the
 container's network.
 
 Host networking is therefore not supported: `nerdctl run --net=host`,
 `docker run --network host`, and Kubernetes pods with `hostNetwork: true`
-will not work with `urunc` and might hurt host network.
+will not work with `urunc` and might break the network of the host.
 
 ## Image Format and Annotations
 
@@ -72,8 +73,8 @@ or the unikernel and the aforementioned metadata which dictate how the unikernel
 should be run. The metadata can be passed to `urunc` either in the form of
 [annotations](https://github.com/opencontainers/runtime-spec/blob/main/config.md#annotations)
 or as a specific file in the container's rootfs. For a detailed explanation and
-an up-to-date list of the currently supported annotations take a look at the
-[packaging unikernels page](../package/#annotations).
+an up-to-date list of the currently supported annotations, take a look at the
+[packaging unikernels page](../package/index.md#annotations).
 
 Although `urunc`-formatted unikernel images are not designed to be executed by
 other container runtimes, they can still be stored and distributed via generic

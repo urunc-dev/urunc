@@ -1,8 +1,10 @@
+# Configuration
+
 `urunc` supports configuration through a TOML configuration file that allows you to customize various runtime behaviors including logging, timestamping, and monitor defaults. This document explains how to configure `urunc` using the configuration file.
 
 ## Configuration File Location
 
-`urunc` looks for its configuration file at `/etc/urunc/config.toml` by default. The location can be overridden with the `URUNC_CONFIG_FILE` environment variable, for example `URUNC_CONFIG_FILE=/var/etc/urunc/config.toml`. If the file doesn't exist, `urunc` uses the [default values](#default-values). If it can not be read or decoded, every `urunc create` fails. The default values give Qemu no data files, which might fail Qemu execution.
+`urunc` looks for its configuration file at `/etc/urunc/config.toml` by default. The location can be overridden with the `URUNC_CONFIG_FILE` environment variable, for example `URUNC_CONFIG_FILE=/var/etc/urunc/config.toml`. If the file doesn't exist, `urunc` uses the [default values](#default-values). If it cannot be read or decoded, every `urunc create` fails. The default values give Qemu no data files, which might fail Qemu execution.
 
 One way to set the variable is to replace the `containerd-shim-urunc-v2` binary that containerd invokes with a small wrapper script that sets it and execs the real shim. For example, move the real shim aside (e.g. to `containerd-shim-urunc-v2.real`) and save the following as `/usr/local/bin/containerd-shim-urunc-v2`:
 
@@ -70,22 +72,26 @@ The `[runtime]` section controls runtime-wide behavior.
 | `libcontainer` | boolean | `false` | Use libcontainer to set up the monitor's execution environment |
 | `vAccel` | boolean | `false` | Enable the support of vAccel through the `com.urunc.unikernel.vAccel` and `com.urunc.unikernel.RPCAddress` annotations |
 
-**Notes**:
-- the use of libcontainer to prepare the monitor execution environment is
-  **experimental** and under active development. It is off by default.
-- For the time being libcontainer-based setup does not support vAccel.
-- The use of vAccel is **experimental** and requires a **specific deployment
-  model**.
-- The vAccel annotations MUST always be set from the operator of the cluster
-  and in no case from user submitted images or pods.
-- Annotations related to vAccel in the pod description or the image MUST be
-  filtered out if they come from an untrusted source.
-- When vAccel is enabled, `urunc` exposes the vsock devices to the sandbox
-  monitor and, for Firecracker, makes only the vAccel agent's unix socket named
-  by `com.urunc.unikernel.RPCAddress` visible to the monitor (read-only, at a
-  fixed location inside the monitor's rootfs). The agent must already be
-  listening on that socket when the container is created. See the [vAccel
-  tutorial](tutorials/Running-vaccel-with-urunc.md) for the full setup.
+!!! note
+
+    - The use of libcontainer to prepare the monitor execution environment is
+      **experimental** and under active development. It is off by default.
+    - For the time being libcontainer-based setup does not support vAccel.
+    - The use of vAccel is **experimental** and requires a **specific deployment
+      model**.
+    - When vAccel is enabled, `urunc` exposes the vsock devices to the sandbox
+      monitor and, for Firecracker, makes only the vAccel agent's unix socket named
+      by `com.urunc.unikernel.RPCAddress` visible to the monitor (read-only, at a
+      fixed location inside the monitor's rootfs). The agent must already be
+      listening on that socket when the container is started. See the [vAccel
+      tutorial](tutorials/Running-vaccel-with-urunc.md) for the full setup.
+
+!!! warning
+
+    - The vAccel annotations MUST always be set from the operator of the cluster
+      and in no case from user submitted images or pods.
+    - Annotations related to vAccel in the pod description or the image MUST be
+      filtered out if they come from an untrusted source.
 
 **Example:**
 
@@ -95,7 +101,7 @@ libcontainer = false
 vAccel = false
 ```
 
-The value is resolved when the container is created and recorded in the
+The values are resolved when the container is created and recorded in the
 container's `state.json`, so `start`, `kill` and `delete` keep using the mode
 the container was created with even if the configuration file changes in
 between.
@@ -117,16 +123,21 @@ level = "debug"
 syslog = true
 ```
 
-**Note:** The effective log level is determined by both the configuration file and the command-line `--debug` flag.  
-- If `--debug` is not specified, the log level from the configuration file is used.  
-- If `--debug` is specified, the effective log level is the more verbose of:
-  - the configuration file’s log level, and  
-  - `"debug"` (the level implied by the flag).  
+!!! note
 
-For example:  
-- Config: `"warn"`, CLI: `--debug` → effective level = `"debug"`  
-- Config: `"trace"`, CLI: `--debug` → effective level = `"trace"`  
-- Config: `"error"`, no `--debug` → effective level = `"error"` 
+    The effective log level is determined by both the configuration file and the
+    command-line `--debug` flag. It is the more verbose of:
+
+    - the configuration file's log level, and
+    - `"debug"` if `--debug` is specified, or `"info"` otherwise.
+
+    For example:
+
+    - Config: `"warn"`, CLI: `--debug` → effective level = `"debug"`
+    - Config: `"trace"`, CLI: `--debug` → effective level = `"trace"`
+    - Config: `"error"`, no `--debug` → effective level = `"info"`
+
+    Therefore, the levels that are less verbose than `"info"` have no effect.
 
 ### Timestamps Configuration
 
@@ -146,6 +157,13 @@ destination = "/tmp/urunc-timestamps.log"
 ```
 
 When enabled, `urunc` will log performance timestamps to help with debugging and optimization.
+
+!!! note
+
+    The default `destination` is used only when the configuration file does not
+    exist or cannot be decoded. If the file sets `enabled = true`, then it needs
+    to set `destination` too. Otherwise, `urunc` cannot open the timestamps file
+    and logs no timestamps.
 
 ### Monitor Configuration
 
@@ -193,10 +211,10 @@ from the host are added with the following fields:
   dynamic loader. `urunc` does not know how a monitor was built, so it does not
   add any of them by default. Every path must exist on the host and be either a
   regular file or a directory, otherwise the container fails to start. A path
-  can not be, contain or be inside anything that `urunc` adds itself in the
+  cannot be, contain or be inside anything that `urunc` adds itself in the
   monitor's execution environment, like `/proc`, `/dev`, `/tmp`, the monitor
   binary, its control socket or, for Qemu, its data files in `/usr/share/qemu`.
-  For example, `/` can never be listed, while `/usr/share` can not be listed for
+  For example, `/` can never be listed, while `/usr/share` cannot be listed for
   Qemu with `data_files`. A path can also not contain or be inside another
   listed one, including the ones in the `host_libs` of an extra binary that the
   container uses, like `virtiofsd`, but the same path can be listed in both. A
@@ -206,7 +224,7 @@ from the host are added with the following fields:
 - `data_files`: Qemu's data files (e.g. BIOS and option ROMs), either as files
   or as a single directory with all of them. It applies only to Qemu, and the
   other monitors ignore it. Each listed file is mounted under its own name in
-  `/usr/share/qemu`, where Qemu looks for its data files, so two files can not
+  `/usr/share/qemu`, where Qemu looks for its data files, so two files cannot
   have the same name. A listed directory is mounted as a whole at the same
   place, so it must be the only entry. Every path must exist on the host,
   otherwise the container fails to start.
@@ -346,7 +364,10 @@ Specifically for `virtiofsd` the default values are the following:
 - `path`: `/usr/libexec/virtiofsd`
 - `options`: `--cache always --sandbox none`
 
-> **NOTE**: Currently, in the case of libcontainer the option `--sandbox` should be set to none, due to missing capabilities inside the monitor's execution environment.
+!!! note
+
+    Currently, in the case of libcontainer the option `--sandbox` should be set to
+    `none`, due to missing capabilities inside the monitor's execution environment.
 
 **Example:**
 
@@ -368,36 +389,36 @@ To create a configuration file, you can:
 
 2. **Create the configuration file:**
 
-   ```bash
-   sudo tee /etc/urunc/config.toml > /dev/null <<EOF
-   [log]
-   level = "info"
-   syslog = false
+    ```bash
+    sudo tee /etc/urunc/config.toml > /dev/null <<EOF
+    [log]
+    level = "info"
+    syslog = false
 
-   [timestamps]
-   enabled = false
-   destination = "/var/log/urunc/timestamps.log"
+    [timestamps]
+    enabled = false
+    destination = "/var/log/urunc/timestamps.log"
 
-   [monitors.qemu]
-   default_memory_mb = 512
-   default_vcpus = 2
+    [monitors.qemu]
+    default_memory_mb = 512
+    default_vcpus = 2
 
-   [monitors.firecracker]
-   default_memory_mb = 256
-   default_vcpus = 1
+    [monitors.firecracker]
+    default_memory_mb = 256
+    default_vcpus = 1
 
-   [monitors.hvt]
-   default_memory_mb = 256
-   default_vcpus = 1
+    [monitors.hvt]
+    default_memory_mb = 256
+    default_vcpus = 1
 
-   [monitors.spt]
-   default_memory_mb = 256
-   default_vcpus = 1
-   EOF
-   ```
+    [monitors.spt]
+    default_memory_mb = 256
+    default_vcpus = 1
+    EOF
+    ```
 
-   For Qemu, also add its `data_files` to `[monitors.qemu]`, as described in
-   [Monitor Configuration](#monitor-configuration).
+    For Qemu, also add its `data_files` to `[monitors.qemu]`, as described in
+    [Monitor Configuration](#monitor-configuration).
 
 ## Configuration Validation
 
@@ -406,6 +427,7 @@ To create a configuration file, you can:
 - **Does not exist**: `urunc` uses default values and logs a warning
 - **Can not be read or decoded** (e.g. no read permission, a syntax error, a table defined twice or a field of the wrong type): every `urunc create` fails with the error, also for the containers that `urunc` hands to `runc`, since the default values would silently replace every field of the file
 - **Contains an invalid path**: a `path`, `socket_path`, `host_libs` or `data_files` field of a monitor, or a `path` or `host_libs` field of an extra binary, that is not absolute and clean makes every `urunc create` fail in the same way
+- **Contains the old `data_path` field** in the section of a monitor: every `urunc create` fails in the same way, since `data_path` is replaced by `data_files`
 - **Contains other invalid values**: `urunc` will either use default values for invalid fields, e.g. for a zero `default_vcpus` or an unknown log `level`, or fail to start if critical errors are found
 
 ## Default Values
@@ -413,6 +435,10 @@ To create a configuration file, you can:
 If no configuration file is provided, `urunc` uses these default values:
 
 ```toml
+[runtime]
+libcontainer = false
+vAccel = false
+
 [log]
 level = "info"
 syslog = false
@@ -451,9 +477,13 @@ default_vcpus = 1
 # default_memory_mb is not applied: without a limit, hluk sizes the guest itself
 default_vcpus = 1
 # path is not set by default - urunc will search in PATH
+
+[extra_binaries.virtiofsd]
+path = "/usr/libexec/virtiofsd"
+options = "--cache always --sandbox none"
 ```
 
 ## Notes
 
-- The configuration file is only fully loaded during `urunc create`. The configuration values are then stored as Annotations in the `state.json` file inside the respective container's bundle. For subsequent urunc commands (such as `start`, `kill`, etc.), configuration values are loaded from the `state.json` annotations. In that way, all urunc configuration values except logging configuration and timestamping (see below) remain the same throughout the specific container lifecycle.
+- The configuration file is only fully loaded during `urunc create`. The configuration values are then stored as Annotations in the `state.json` file inside the respective container's directory, under `urunc`'s root directory (`/run/urunc` by default). The `host_libs` and `data_files` fields are not stored, since only `urunc create` uses them. For subsequent urunc commands (such as `start`, `kill`, etc.), configuration values are loaded from the `state.json` annotations. In that way, all urunc configuration values except logging configuration and timestamping (see below) remain the same throughout the specific container lifecycle.
 - The configuration file is partially loaded every time urunc is invoked to parse the logging configuration and timestamping fields. This way, the user has fine-grained control over the logging level and whether to redirect urunc logs to syslog. Similarly, the user can enable and disable timestamping.

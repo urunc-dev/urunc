@@ -93,10 +93,9 @@ kubectl get pods
 
 ## urunc-deploy
 
-[`urunc-deploy`](https://github.com/urunc-dev/urunc/tree/main/deployment/urunc-deploy) provides a Dockerfile, which contains all of the binaries
+[`urunc-deploy`](https://github.com/urunc-dev/urunc/tree/main/deployment/urunc-deploy) provides a Dockerfile for an image with all the binaries
 and artifacts required to run `urunc`, as well as reference DaemonSets, which can
-be utilized to install `urunc` runtime on a running Kubernetes cluster.
-
+be used to install the `urunc` runtime on a running Kubernetes cluster.
 
 ### urunc-deploy in k3s
 
@@ -108,7 +107,7 @@ kubectl apply -f https://raw.githubusercontent.com/urunc-dev/urunc/main/deployme
 
 Then, we create the `urunc-deploy` Daemonset, followed by the k3s customization.
 
-The below command will install the latest version from the main branch. If you want to deploy a specific version, follow the instructions below this command.
+The command below will install the latest version from the main branch. If you want to deploy a specific version, follow the instructions below this command.
 
 ```bash
 kubectl apply -k https://github.com/urunc-dev/urunc//deployment/urunc-deploy/urunc-deploy/overlays/k3s?ref=main
@@ -155,9 +154,10 @@ On k3s, the cleanup restarts the k3s service instead of `containerd`. On server
 nodes this briefly takes down the API server, so `kubectl` may report a
 connection error for a few seconds; just retry the command.
 
-> **Note:** Do not delete the cleanup DaemonSet before the label is gone.
-> Doing so interrupts the restart, leaving any running `urunc` Pods
-> stuck in `Terminating`.
+!!! warning
+    Do not delete the cleanup DaemonSet before the label is gone.
+    Doing so interrupts the restart, leaving any running `urunc` Pods
+    stuck in `Terminating`.
 
 Then remove the remaining resources:
 
@@ -203,9 +203,10 @@ anymore, i.e. the following command prints `No resources found`:
 kubectl get nodes -l urunc.io/urunc-runtime
 ```
 
-> **Note:** Do not delete the cleanup DaemonSet before that. Doing so
-> interrupts the `containerd` restart, leaving any running `urunc` Pods
-> stuck in `Terminating`.
+!!! warning
+    Do not delete the cleanup DaemonSet before that. Doing so
+    interrupts the `containerd` restart, leaving any running `urunc` Pods
+    stuck in `Terminating`.
 
 Then remove the remaining resources:
 
@@ -215,7 +216,7 @@ kubectl delete -f https://raw.githubusercontent.com/urunc-dev/urunc/refs/heads/m
 kubectl delete -f https://raw.githubusercontent.com/urunc-dev/urunc/main/deployment/urunc-deploy/urunc-rbac/urunc-rbac.yaml
 ```
 
-Now, we can create new `urunc` deployments using the [instruction provided in manual installation](#create-a-test-deployment).
+Now, we can create new `urunc` deployments using the [instructions provided in manual installation](#create-a-test-deployment).
 
 ### How urunc-deploy works
 
@@ -226,14 +227,15 @@ The daemonset automatically installs all required artifacts under `/opt/urunc` a
 
 During installation, the following steps take place:
 
-- A RBAC role is created to allow `urunc-deploy` to run with privileged access.
+- An RBAC role is created to allow `urunc-deploy` to run with privileged access.
 - The `urunc-deploy` Pod is deployed with privileges on the host, and the `containerd` configuration is mounted inside the Pod.
 - `urunc-deploy` performs the following tasks:
     * Copies `urunc` and `containerd-shim-urunc-v2` binaries to the host under `/usr/local/bin`.
     * Copies the hypervisor binaries to the host under `/opt/urunc/bin`. The
       `HYPERVISORS` environment variable of the DaemonSet names the ones to
       install, all of them by default.
-    * Copies QEMU data files to `/opt/urunc/share`.
+    * Copies QEMU data files to `/opt/urunc/share` and `virtiofsd` to
+      `/opt/urunc/libexec`, if QEMU is one of them.
     * Installs a configuration file at `/etc/urunc/config.toml`.
     * Registers `urunc` as a `containerd` runtime: with containerd 2.x through a
       drop-in file, and with containerd 1.x or k0s by adding the runtime to the
@@ -254,7 +256,7 @@ During installation, the following steps take place:
 During cleanup, these changes are reverted:
 
 - The `urunc` and `containerd-shim-urunc-v2` binaries are deleted from `/usr/local/bin`.
-- The `/opt/urunc` directory containing hypervisor binaries and QEMU data files is deleted.
+- The `/opt/urunc` directory containing the hypervisor binaries, QEMU data files and `virtiofsd` is deleted.
 - The `/etc/urunc` configuration directory is deleted.
 - The `urunc` changes are removed from the `containerd` configuration:
     * The `urunc-deploy` drop-in file is deleted.
@@ -270,11 +272,12 @@ During cleanup, these changes are reverted:
 - The `urunc.io/urunc-runtime=true` label is removed from the Node.
 - The RBAC role, the `urunc-deploy` Pod and the runtime class are removed.
 
-> **Note:** Whenever `urunc-deploy` edits a `containerd` configuration file
-> (to add the runtime or the import line, or to remove them during cleanup),
-> the comments and formatting of that file are lost. With containerd 2.x,
-> configurations that already import `conf.d` (or `config-v3.toml.d` on
-> k3s/rke2) are never edited.
+!!! note
+    Whenever `urunc-deploy` edits a `containerd` configuration file
+    (to add the runtime or the import line, or to remove them during cleanup),
+    the comments and formatting of that file are lost. With containerd 2.x,
+    configurations that already import `conf.d` (or `config-v3.toml.d` on
+    k3s/rke2) are never edited.
 
 ### Customizing the urunc configuration
 
@@ -316,7 +319,7 @@ trailing `/`. A `pathlist` variable sets a list of such paths, separated by `:`,
 e.g.
 `URUNC_MONITORS_QEMU_HOST_LIBS=/lib/x86_64-linux-gnu/libc.so.6:/lib64/ld-linux-x86-64.so.2`.
 
-Example — raise the default QEMU memory and enable debug logging:
+For instance, to raise the default QEMU memory and enable debug logging:
 
 ```yaml
         env:
@@ -327,7 +330,7 @@ Example — raise the default QEMU memory and enable debug logging:
 ```
 
 Overrides are validated before any change is made to the host. An invalid
-override aborts the installation with a descriptive error, leaving no urunc
+override aborts the installation with a descriptive error, leaving no `urunc`
 artifacts, configuration, or `containerd` changes behind. The following are
 rejected:
 

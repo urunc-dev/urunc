@@ -181,7 +181,7 @@ section](How-to-urunc-on-k8s.md#urunc-deploy) of the Kubernetes tutorial.
     unikernel needs a few seconds to boot, so run the command again if the
     output is empty. The output should end with lines similar to:
 
-    ```console
+    ```text
     Powered by
     o.   .o       _ _               __ _
     Oo   Oo  ___ (_) | __ __  __ _ ' _) :_

@@ -1,4 +1,4 @@
-# Non-root execution of monitor
+# Non-root execution of the monitor { #non-root-execution-of-monitor }
 
 To enhance security, `urunc` supports running the monitor process (VMM or
 seccomp monitor) as a non-root user. This can be as simple as setting the
@@ -14,25 +14,34 @@ user.
 
 ### Docker and Nerdctl
 
-In the case of docker and nerdctl, we can set the user and the groups of the
+In the case of Docker and nerdctl, we can set the user and the groups of the
 container with the `--user <uid>:<gid>` option and the additional groups using
-`--group-add <gid>` for each additional group. Therefore, to run a KVM-enabled
+`--group-add <gid>` option for each additional group. Therefore, to run a KVM-enabled
 monitor with `urunc` as `nobody`, we use the following command:
 
+/// tab | Docker
+
 ```bash
-sudo nerdctl run  --user 65534:65534 --runtime "io.containerd.urunc.v2" --rm -it harbor.nbfc.io/nubificus/urunc/nginx-firecracker-unikraft-initrd:latest
+sudo docker run --user 65534:65534 --runtime "io.containerd.urunc.v2" --rm -it harbor.nbfc.io/nubificus/urunc/nginx-firecracker-unikraft-initrd:latest
 ```
 
-> Note: The commands are the same for docker.
+///
 
+/// tab | nerdctl
+
+```bash
+sudo nerdctl run --user 65534:65534 --runtime "io.containerd.urunc.v2" --rm -it harbor.nbfc.io/nubificus/urunc/nginx-firecracker-unikraft-initrd:latest
+```
+
+///
 
 ### In a k8s deployment
 
-Similarly, in the case of Kubernetes, we can specify the monitor's process user
-and groups by defining the container's user and groups. We can do that in
-the `securityContext` field of the deployment yaml:
+Similarly, in the case of Kubernetes, we can specify the user
+and the groups of the monitor process by defining the container's user and groups. We can do that in
+the `securityContext` field of the deployment YAML:
 
-```
+```yaml
 securityContext:
   runAsUser: 65534
   runAsGroup: 65534

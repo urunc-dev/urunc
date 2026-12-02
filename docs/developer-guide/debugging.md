@@ -3,6 +3,8 @@ title: Debugging urunc Containers
 description: "Guide for debugging urunc"
 ---
 
+# Debugging urunc Containers
+
 ## Debugging urunc Containers with cntr
 
 This guide explains how to attach to a running `urunc` container using
@@ -13,7 +15,7 @@ and use additional debugging tools.
 allowing access to utilities such as `ls`, `ps`, that are not present
 in the original environment.
 
-## Using cntr with urunc 
+## Using cntr with urunc
 
 ### Prerequisites
 
@@ -56,7 +58,7 @@ cargo install cntr
 
 You now have an interactive shell with access to debugging tools!
 
-### Output:
+### Output
 
 ```console
 $ sudo cntr attach 56b93fbd7332
@@ -73,28 +75,39 @@ crw-rw-rw- 1 root root   5, 2 Nov  3 09:11 ptmx
 root@host:/var/lib/cntr# ls -la /dev/console
 -rw-rw-rw- 1 root root 0 Nov  3 09:07 /dev/console
 
-# View processes 
+# View processes
 root@host:/var/lib/cntr# ps aux | grep qemu
 
 # Inspect container filesystem
-root@host:/var/lib/cntr# ls -la 
+root@host:/var/lib/cntr# ls -la
 ```
+
 ### What `cntr` Enables
 
-Using `cntr` with a urunc container gives:
+Using `cntr` with a `urunc` container gives:
 
 - Working PTY devices (`/dev/pts`, `/dev/ptmx`, `/dev/console`)
 - A debugging environment with common tools (e.g., `ls`, `ps`, `strace`)
 - Visibility into the container namespace where the monitor process runs
 
-> **Note:** `cntr` does **not** enter the unikernel VM — it only provides access to the container namespace hosting the monitor.
+!!! note
+    `cntr` does **not** enter the unikernel VM. It only provides access to the container namespace hosting the monitor.
 
 ## Debugging with Logs
 
-To enable debugging logs, we need to pass the `--debug` flag when calling `urunc`. Also, to facilitate easier
-debugging, when the `debug` flag is true all logs are propagated to the syslog.
+To enable debugging logs, we can set the log level in the [configuration
+file](../configuration.md#log-configuration) of `urunc`. Also, to facilitate
+easier debugging, we can propagate all logs to the syslog:
 
-An easy way to achieve this is to create a Bash wrapper for `urunc`:
+```toml
+[log]
+level = "debug"
+syslog = true
+```
+
+Alternatively, we can pass the `--debug` flag when calling `urunc`. The flag
+does not enable the syslog. An easy way to achieve this is to create a Bash
+wrapper for `urunc`:
 
 ```bash
 sudo mv /usr/local/bin/urunc /usr/local/bin/urunc.default

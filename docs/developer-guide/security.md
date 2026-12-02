@@ -4,8 +4,10 @@ title: "Security Policy"
 description: "Security and Vulnerability Reporting"
 ---
 
+# Security Policy
+
 Security is one of the main goals of `urunc`. If you discover a security issue,
-we ask that you report it promptly and privately to the maintainers.  This page
+we ask that you report it promptly and privately to the maintainers. This page
 provides information on when and how to report a vulnerability, along with the
 description of the process of handling such reports.
 
@@ -13,14 +15,14 @@ description of the process of handling such reports.
 
 The `urunc` project follows a [responsible disclosure
 model](https://en.wikipedia.org/wiki/Coordinated_vulnerability_disclosure).
-All vulnerability reports are reviewed by the `urunc` maintainers.  If
+All vulnerability reports are reviewed by the `urunc` maintainers. If
 necessary, the report may be shared with other trusted contributors to aid in
-finding a proper fix. 
+finding a proper fix.
 
 ## Reporting Vulnerabilities
 
 Please do not open public issues or PRs to report a vulnerability. Instead, use
-the private vulnerability reporting of `urunc`'s Github repository. In
+the private vulnerability reporting of `urunc`'s GitHub repository. In
 particular, in `urunc`'s repository page, navigate to the [Security
 tab](https://github.com/urunc-dev/urunc/security), click
 [`Advisories`](https://github.com/urunc-dev/urunc/security/advisories) and then
@@ -33,7 +35,7 @@ address delivers your message securely to all maintainers.
 
 Upon the receipt of a vulnerability report, the following process will take place:
 
-- the `urunc` maintainers will acknowledge and analyze the report within 48
+- The `urunc` maintainers will acknowledge and analyze the report within 48
   hours
 - A timeline (embargo period) will be agreed upon with the reporter(s) to keep
   the vulnerability confidential until a fix is ready
@@ -51,7 +53,7 @@ Upon the receipt of a vulnerability report, the following process will take plac
 To help the maintainers assess and resolve the issue efficiently,
 please use the following template:
 
-```
+```markdown
 ## Title
 _Short title describing the problem._
 
@@ -72,7 +74,7 @@ _What kind of vulnerability is it? Who is impacted?_
 ## Affected Products
 
 ### Ecosystem
-_Should be something related to Go, C, Github Actions etc._
+_Should be something related to Go, C, GitHub Actions etc._
 
 ### Package Name
 _eg. github.com/urunc-dev/urunc_
@@ -85,7 +87,6 @@ _eg. 0.5.1_
 
 ### Severity
 _eg. Low, Critical etc._
-
 ```
 
 Also, please use one report per vulnerability and try to keep in touch in
@@ -97,5 +98,5 @@ As a sandboxed container runtime, `urunc` makes use of VM or software based
 monitors to spawn workloads. Therefore, before submitting a report, please
 ensure the issue lies within `urunc` itself and not in the guest (uni)kernel or
 the monitor. If the vulnerability is in those components, kindly report it to
-their respective teams. However, if urunc uses those components in a way that
-introduces a security issue, please report it to the urunc maintainers.
+their respective teams. However, if `urunc` uses those components in a way that
+introduces a security issue, please report it to the `urunc` maintainers.
