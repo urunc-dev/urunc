@@ -7,6 +7,11 @@ To use `urunc` in a k8s cluster there are 2 options:
 - [Manual installation](#manual-installation)
 - [Using urunc-deploy](#urunc-deploy)
 
+<figure markdown>
+![A terminal that installs urunc in a kind cluster with urunc-deploy and runs an Nginx unikernel as a pod](../assets/images/urunc-k8s.gif)
+<figcaption>urunc-deploy and an Nginx unikernel in a kind cluster (D is the URL of the urunc-deploy directory)</figcaption>
+</figure>
+
 ## Manual Installation
 
 ### Install urunc

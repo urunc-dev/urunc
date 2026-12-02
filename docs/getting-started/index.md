@@ -31,6 +31,11 @@ existing Kubernetes cluster:
 
 </div>
 
+<figure markdown>
+![A terminal that runs Nginx with Docker and urunc, sends a request to it and shows that the process of the container is Firecracker](../assets/images/urunc-docker.gif)
+<figcaption>Nginx as a Unikraft unikernel over Firecracker, with Docker</figcaption>
+</figure>
+
 For a full setup, with all the supported monitors, please follow the
 [installation](../installation.md) guide. The [sample
 images](../Sample-images.md) are ready to run and cover all the supported guests.

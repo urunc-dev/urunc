@@ -29,7 +29,7 @@ docker run --rm -d --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/uru
 /// tab | nerdctl
 
 ```bash
-sudo nerdctl run --rm -d --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/nginx-qemu-unikraft-initrd:latest
+sudo nerdctl run -d --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/nginx-qemu-unikraft-initrd:latest
 ```
 
 ///
@@ -51,8 +51,8 @@ spec:
 ///
 
 <figure markdown>
-![containerd invokes urunc, which executes the monitor as the process of the container. The monitor boots the guest with the application. The other containers of a pod are handed over to runc.](assets/images/urunc-overview-light.svg#only-light)
-![containerd invokes urunc, which executes the monitor as the process of the container. The monitor boots the guest with the application. The other containers of a pod are handed over to runc.](assets/images/urunc-overview-dark.svg#only-dark)
+![A client runs a container with Docker, nerdctl or Kubernetes. On the host, containerd pulls the image from a registry and invokes urunc, which executes a monitor with the guest and the application for every container. The other containers are handed over to runc.](assets/images/urunc-overview-light.svg#only-light)
+![A client runs a container with Docker, nerdctl or Kubernetes. On the host, containerd pulls the image from a registry and invokes urunc, which executes a monitor with the guest and the application for every container. The other containers are handed over to runc.](assets/images/urunc-overview-dark.svg#only-dark)
 </figure>
 
 ## Why urunc

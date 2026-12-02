@@ -84,12 +84,20 @@
 
 .md-typeset figure {
   margin: 2em auto;
-  max-width: 41rem;
+  max-width: 44rem;
   width: 100%;
 }
 
 .md-typeset figure img {
   width: 100%;
+}
+
+.md-typeset figure img[src$=".gif"] {
+  border-radius: 0.3rem;
+}
+
+.md-typeset figcaption {
+  max-width: none;
 }
 
 /*

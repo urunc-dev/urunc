@@ -299,6 +299,7 @@ rslave
 rumprun
 runbindable
 runp
+runtimeclass
 runtimeclasses
 runtimespec
 sandboxing

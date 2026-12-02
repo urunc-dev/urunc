@@ -133,6 +133,11 @@ $ curl 172.17.0.2
 The second way to quickly start with `urunc` is to set up a high-level
 container runtime (e.g. [containerd](https://github.com/containerd/containerd)) and using [nerdctl](https://github.com/containerd/nerdctl/).
 
+<figure markdown>
+![A terminal that runs Redis with nerdctl and urunc, pings it and shows that the snapshot of the container is the block device of solo5-hvt](assets/images/urunc-nerdctl.gif)
+<figcaption>Redis as a Rumprun unikernel over Solo5-hvt, with nerdctl and devmapper</figcaption>
+</figure>
+
 ### Install a high-level container runtime
 
 The first step is to install [containerd](https://github.com/containerd/containerd) and
