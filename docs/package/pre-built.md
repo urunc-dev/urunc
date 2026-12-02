@@ -32,7 +32,7 @@ b) the Dockerfile-like syntax.
 In order to package an existing pre-built unikernel image with [bunny](https://github.com/nubificus/bunny) and a
 `bunnyfile` we can define the `bunnyfile` as:
 
-```yaml
+```yaml title="bunnyfile"
 #syntax=harbor.nbfc.io/nubificus/bunny:latest
 version: v0.1
 
@@ -76,7 +76,7 @@ In order to package an existing pre-built unikernel image with
 [bunny](https://github.com/nubificus/bunny) and a Dockerfile-like syntax file,
 we can define the `Containerfile` as:
 
-```Dockerfile
+```Dockerfile title="Containerfile"
 #syntax=harbor.nbfc.io/nubificus/bunny:latest
 FROM scratch
 
@@ -105,7 +105,7 @@ In the case of [bunix](https://github.com/nubificus/bunix) we need to clone the 
 repository in the same directory as the
 unikernel. Then, we simply need to edit the `args.nix` file as:
 
-```Nix
+```Nix title="args.nix"
 {
   name = "urunc/prebuilt/network-mirage-hvt";
   tag = "test";

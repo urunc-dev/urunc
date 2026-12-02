@@ -51,7 +51,7 @@ syntax file.
 Let's take a look at it using a Redis [Unikraft](https://unikraft.org) unikernel as an example, targeting
 [Qemu](https://qemu.org). We will define the `bunnyfile` as:
 
-```yaml
+```yaml title="bunnyfile"
 #syntax=harbor.nbfc.io/nubificus/bunny:latest
 version: v0.1
 
@@ -129,7 +129,7 @@ file syntaxes: a) `bunnyfile` and b) the Dockerfile-like syntax.
 In order to package an existing pre-built unikernel image and any other files
 with [bunny](https://github.com/nubificus/bunny) and a `bunnyfile` we can define the `bunnyfile` as:
 
-```yaml
+```yaml title="bunnyfile"
 #syntax=harbor.nbfc.io/nubificus/bunny:latest
 version: v0.1
 
@@ -178,7 +178,7 @@ In order to package an existing pre-built unikernel image and any other files
 with [bunny](https://github.com/nubificus/bunny) using a Dockerfile-like syntax file,
 we can define the `Containerfile` as:
 
-```Dockerfile
+```Dockerfile title="Containerfile"
 #syntax=harbor.nbfc.io/nubificus/bunny:latest
 FROM scratch
 
@@ -212,7 +212,7 @@ In the case of [bunix](https://github.com/nubificus/bunix) we need the whole rep
 the unikernel. Then, we simply need to edit the `args.nix` file. For our
 pre-built Redis [Rumprun](https://github.com/cloudkernels/rumprun) unikernel we can define the files as:
 
-```Nix
+```Nix title="args.nix"
 {
   name = "urunc/prebuilt/redis-rumprun-hvt";
   tag = "test";
@@ -283,7 +283,7 @@ file syntaxes: a) `bunnyfile` and b) the Dockerfile-like syntax.
 In order to package an existing pre-built unikernel and its rootfs
 with [bunny](https://github.com/nubificus/bunny) and a `bunnyfile` we can define the `bunnyfile` as:
 
-```yaml
+```yaml title="bunnyfile"
 #syntax=harbor.nbfc.io/nubificus/bunny:latest
 version: v0.1
 
@@ -323,7 +323,7 @@ docker build -f bunnyfile -t urunc/prebuilt/chttp-unikraft-qemu:test .
 
 We can do all the above using a Dockerfile-like syntax file as:
 
-```Dockerfile
+```Dockerfile title="Containerfile"
 #syntax=harbor.nbfc.io/nubificus/bunny:latest
 FROM scratch
 
@@ -355,7 +355,7 @@ docker build -f Containerfile -t urunc/prebuilt/chttp-unikraft-qemu:test .
 In the case of [bunix](https://github.com/nubificus/bunix) we need the whole repository in the same directory as
 the unikernel and the cpio file. Then, we simply need to edit the `args.nix` file as:
 
-```Nix
+```Nix title="args.nix"
 {
   name = "urunc/prebuilt/chttp-unikraft-qemu";
   tag = "test";

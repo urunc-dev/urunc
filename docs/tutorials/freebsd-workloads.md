@@ -109,7 +109,7 @@ use:
 
 /// tab | bunnyfile
 
-```yaml
+```yaml title="bunnyfile"
 #syntax=harbor.nbfc.io/nubificus/bunny:latest
 version: v0.1
 
@@ -141,7 +141,7 @@ docker build -f bunnyfile -t freebsd/firecracker/block:latest .
 
 /// tab | Dockerfile-like syntax
 
-```Dockerfile
+```Dockerfile title="Containerfile"
 #syntax=harbor.nbfc.io/nubificus/bunny:latest
 
 FROM scratch
@@ -188,7 +188,7 @@ In that case, the image is a regular FreeBSD tree plus the kernel and `urunit`:
 
 /// tab | bunnyfile
 
-```yaml
+```yaml title="bunnyfile"
 #syntax=harbor.nbfc.io/nubificus/bunny:latest
 version: v0.1
 
@@ -221,7 +221,7 @@ docker build -f bunnyfile -t freebsd/qemu/raw:latest .
 
 /// tab | Dockerfile-like syntax
 
-```Dockerfile
+```Dockerfile title="Containerfile"
 #syntax=harbor.nbfc.io/nubificus/bunny:latest
 FROM --platform=freebsd/amd64 freebsd/freebsd-runtime:14.4
 COPY kernel /kernel

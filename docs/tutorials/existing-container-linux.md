@@ -39,14 +39,11 @@ required depending on your application.
 
 Alternatively, prebuilt kernels are available via the following container images:
 
-- `harbor.nbfc.io/nubificus/urunc/linux-kernel-qemu:v6.14`
-- `harbor.nbfc.io/nubificus/urunc/linux-kernel-firecracker:v6.14`
+- `harbor.nbfc.io/nubificus/bunny/linux-kernel-qemu:latest`
+- `harbor.nbfc.io/nubificus/bunny/linux-kernel-firecracker:latest`
+- `harbor.nbfc.io/nubificus/bunny/linux-kernel-cloud-hypervisor:latest`
 
-!!! note
-
-    For Cloud-Hypervisor, users can use the Linux kernel image of Firecracker.
-
-Each image contains the Linux kernel binary at `/kernel`.
+Each image contains the Linux kernel binary at `/.boot/kernel`.
 
 ## Init process
 
@@ -86,7 +83,7 @@ To pass the necessary information to
 [urunit](https://github.com/nubificus/urunit), `urunc` uses a configuration
 file that it passes to the VM with the following format:
 
-```text
+```text title="Configuration of urunit"
 UES
 /* list of environment variables */
 UEE
@@ -173,10 +170,10 @@ In this case preparing the container image involves two key steps:
 These tasks can be easily automated with [bunny](https://github.com/nubificus/bunny).
 
 Let's use as an example the `redis:alpine` container image with the Linux
-kernel from `harbor.nbfc.io/nubificus/urunc/linux-kernel-qemu:v6.14`. The
+kernel from `harbor.nbfc.io/nubificus/bunny/linux-kernel-qemu:latest`. The
 respective `bunnyfile` would look like:
 
-```yaml
+```yaml title="bunnyfile"
 #syntax=harbor.nbfc.io/nubificus/bunny:latest
 version: v0.1
 
@@ -190,8 +187,8 @@ rootfs:
   type: raw
 
 kernel:
-  from: harbor.nbfc.io/nubificus/urunc/linux-kernel-qemu:v6.14
-  path: /kernel
+  from: harbor.nbfc.io/nubificus/bunny/linux-kernel-qemu:latest
+  path: /.boot/kernel
 
 entrypoint: ["/usr/local/bin/redis-server"]
 cmd: ["--port", "6379"]
@@ -212,7 +209,7 @@ docker build -f bunnyfile -t redis/alpine/linux/qemu:latest .
 Alternatively, if the Linux kernel was built locally, we can update the kernel
 section of the bunnyfile to reference the local binary:
 
-```yaml
+```yaml title="bunnyfile"
 kernel:
   from: local
   path: bzImage
@@ -222,7 +219,7 @@ This setup will run redis-server as the init process. To include
 [urunit](https://github.com/nubificus/urunit) in the rootfs, we can use the
 `include` field of the `bunnyfile`:
 
-```yaml
+```yaml title="bunnyfile"
 rootfs:
   from: redis:alpine
   type: raw
@@ -235,7 +232,7 @@ rootfs:
 Finally, we need to modify the `entrypoint` and `cmd` fields of the `bunnyfile`
 to execute [urunit](https://github.com/nubificus/urunit):
 
-```yaml
+```yaml title="bunnyfile"
 entrypoint: ["/urunit"]
 cmd: ["/usr/local/bin/redis-server"]
 ```
@@ -247,7 +244,7 @@ default and it adds the Linux kernel,
 own. For more information, please check the [bunny
 section](../package/index.md#bunny).
 
-```Dockerfile
+```Dockerfile title="Containerfile"
 #syntax=harbor.nbfc.io/nubificus/bunny:latest
 FROM redis:alpine
 ```
@@ -276,8 +273,6 @@ Let's find the IP of the container:
 
 ```console
 $ docker inspect <CONTAINER ID> | grep IPAddress
-            "SecondaryIPAddresses": null,
-            "IPAddress": "172.17.0.2",
                     "IPAddress": "172.17.0.2",
 ```
 
@@ -333,23 +328,29 @@ that purpose, we will use the `nginx:alpine` image and we will choose to run it 
 top of Firecracker. We can create the block image with the following steps:
 
 ```bash
-dd if=/dev/zero of=rootfs.ext2 bs=1 count=0 seek=60M
+dd if=/dev/zero of=rootfs.ext2 bs=1 count=0 seek=120M
 mkfs.ext2 rootfs.ext2
 mkdir tmp_mnt
-mount rootfs.ext2 tmp_mnt
+sudo mount rootfs.ext2 tmp_mnt
 docker export $(docker create nginx:alpine) -o nginx_alpine.tar
-tar -xf nginx_alpine.tar -C tmp_mnt
-docker cp $(docker create harbor.nbfc.io/nubificus/urunit:latest):/urunit tmp_mnt/urunit # If we want urunit as init
-umount tmp_mnt
+sudo tar -xf nginx_alpine.tar -C tmp_mnt
+docker cp $(docker create harbor.nbfc.io/nubificus/urunit:latest):/urunit urunit # If we want urunit as init
+sudo install -m 755 urunit tmp_mnt/urunit
+sudo umount tmp_mnt
 ```
 
 Now we have a block image, `rootfs.ext2`, generated from the `nginx:alpine`
 container and including the latest [urunit](https://github.com/nubificus/urunit).
-To package everything together along with a locally built Linux kernel
-(`vmlinux`), we will use a file with Containerfile-like syntax,
+We also need a Linux kernel, which we can copy from one of the above images:
+
+```bash
+docker cp $(docker create harbor.nbfc.io/nubificus/bunny/linux-kernel-firecracker:latest x):/.boot/kernel vmlinux
+```
+
+To package everything together, we will use a file with Containerfile-like syntax,
 just to demonstrate how to manually define the required annotations for `urunc`:
 
-```Dockerfile
+```Dockerfile title="Containerfile"
 #syntax=harbor.nbfc.io/nubificus/bunny:latest
 FROM scratch
 
@@ -387,8 +388,6 @@ Let's find the IP of the container:
 
 ```console
 $ docker inspect <CONTAINER ID> | grep IPAddress
-            "SecondaryIPAddresses": null,
-            "IPAddress": "172.17.0.2",
                     "IPAddress": "172.17.0.2",
 ```
 
@@ -449,7 +448,7 @@ Now we have an initrd `rootfs.initrd` generated from `traefik/whoami` and with
 [urunit](https://github.com/nubificus/urunit) from its container image. In order
 to pack everything together, we can use the following `bunnyfile`:
 
-```yaml
+```yaml title="bunnyfile"
 #syntax=harbor.nbfc.io/nubificus/bunny:latest
 version: v0.1
 
@@ -464,8 +463,8 @@ rootfs:
   path: rootfs.initrd
 
 kernel:
-  from: harbor.nbfc.io/nubificus/urunc/linux-kernel-firecracker:v6.14
-  path: /kernel
+  from: harbor.nbfc.io/nubificus/bunny/linux-kernel-firecracker:latest
+  path: /.boot/kernel
 
 entrypoint: ["/urunit"]
 cmd: ["/whoami"]
@@ -477,7 +476,7 @@ cmd: ["/whoami"]
     [bunny](https://github.com/nubificus/bunny) can create it from a list of
     files:
 
-    ```yaml
+    ```yaml title="bunnyfile"
     #syntax=harbor.nbfc.io/nubificus/bunny:latest
     version: v0.1
 
@@ -498,8 +497,8 @@ cmd: ["/whoami"]
         destination: /urunit
 
     kernel:
-      from: harbor.nbfc.io/nubificus/urunc/linux-kernel-firecracker:v6.14
-      path: /kernel
+      from: harbor.nbfc.io/nubificus/bunny/linux-kernel-firecracker:latest
+      path: /.boot/kernel
 
     entrypoint: ["/urunit"]
     cmd: ["/whoami"]
@@ -523,8 +522,6 @@ Let's find the IP of the container:
 
 ```console
 $ docker inspect <CONTAINER ID> | grep IPAddress
-            "SecondaryIPAddresses": null,
-            "IPAddress": "172.17.0.2",
                     "IPAddress": "172.17.0.2",
 ```
 
@@ -534,10 +531,12 @@ and we should be able to curl it:
 $ curl 172.17.0.2
 Hostname: <CONTAINER ID>
 IP: 127.0.0.1
+IP: ::1
 IP: 172.17.0.2
-RemoteAddr: 172.17.0.1:42684
+IP: fe80::1880:1fff:fec8:371e
+RemoteAddr: 172.17.0.1:35816
 GET / HTTP/1.1
 Host: 172.17.0.2
-User-Agent: curl/7.68.0
+User-Agent: curl/7.81.0
 Accept: */*
 ```

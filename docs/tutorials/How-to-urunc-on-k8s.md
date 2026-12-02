@@ -31,8 +31,10 @@ kubectl apply -f urunc-runtimeClass.yaml
 
 To verify the runtimeClass was added:
 
-```bash
-kubectl get runtimeClass
+```console
+$ kubectl get runtimeClass
+NAME    HANDLER   AGE
+urunc   urunc     10s
 ```
 
 ### Create a test deployment
@@ -87,8 +89,10 @@ kubectl apply -f nginx-urunc.yaml
 
 Now, we should be able to see the created Pod:
 
-```bash
-kubectl get pods
+```console
+$ kubectl get pods
+NAME                           READY   STATUS    RESTARTS   AGE
+nginx-urunc-64c45d5d67-k5g8p   1/1     Running   0          2s
 ```
 
 ## urunc-deploy

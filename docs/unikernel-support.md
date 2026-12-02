@@ -153,8 +153,21 @@ An example of [MirageOS](https://github.com/mirage/mirage) on top of
 container's rootfs with `urunc`:
 
 ```bash
-sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/block-test-hvt-mirage:latest
+sudo nerdctl run --rm -ti --network none --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/block-test-hvt-mirage:latest
 ```
+
+This unikernel does not declare any network device and hence we run it without a
+network.
+
+??? example "Example output"
+
+    ```text
+    2026-12-02T22:44:15-00:00: [INFO] [block] Test sequence finished
+    2026-12-02T22:44:15-00:00: [INFO] [block] Total tests started: 10
+    2026-12-02T22:44:15-00:00: [INFO] [block] Total tests passed:  10
+    2026-12-02T22:44:15-00:00: [INFO] [block] Total tests failed:  0
+    Solo5: solo5_exit(0) called
+    ```
 
 ///
 
@@ -375,7 +388,7 @@ An example of an Nginx alpine image on top of [Qemu](https://qemu.org) and
 snapshotter:
 
 ```bash
-sudo nerdctl run --rm -ti --snapshotter devmapper --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/nginx-qemu-linux-raw:latest
+sudo nerdctl run --rm -ti --snapshotter devmapper --runtime io.containerd.urunc.v2 ghcr.io/urunc-dev/guest-images/nginx-linux-qemu-raw:latest
 ```
 
 ///
@@ -387,7 +400,7 @@ An example of a Redis alpine image transformed to a block file on top of
 [Linux](https://github.com/torvalds/linux) with `urunc`:
 
 ```bash
-sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/redis-firecracker-linux-block:latest
+sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 ghcr.io/urunc-dev/guest-images/redis-linux-firecracker-block:latest
 ```
 
 ///
@@ -399,7 +412,7 @@ An example of an Nginx alpine image on top of
 [Linux](https://github.com/torvalds/linux) with `urunc`:
 
 ```bash
-sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/nginx-cloud-hypervisor-linux-raw:latest
+sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 ghcr.io/urunc-dev/guest-images/nginx-linux-cloud-hypervisor-raw:latest
 ```
 
 ///

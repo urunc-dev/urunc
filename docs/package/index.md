@@ -156,7 +156,7 @@ unikernel's rootfs or add files to it.
 
 The current syntax of `bunnyfile` is the following one:
 
-```yaml
+```yaml title="bunnyfile"
 #syntax=harbor.nbfc.io/nubificus/bunny:latest   # [1] Set bunnyfile syntax for automatic recognition from buildkit.
 version: v0.1                                   # [2] Bunnyfile version.
 
@@ -237,7 +237,7 @@ we need to start the file (either a Containerfile or a `bunnyfile`) with the fol
 If we want to package a locally built Nginx Unikraft unikernel, we
 can define a Dockerfile-like syntax file as:
 
-```Dockerfile
+```Dockerfile title="Containerfile"
 #syntax=harbor.nbfc.io/nubificus/bunny:latest
 FROM scratch
 
@@ -248,7 +248,7 @@ LABEL "com.urunc.unikernel.binary"=/unikernel/kernel
 LABEL "com.urunc.unikernel.initrd"=/unikernel/initrd
 LABEL "com.urunc.unikernel.unikernelType"="unikraft"
 LABEL "com.urunc.unikernel.hypervisor"="qemu"
-CMD ["nginx", "-c", "/nginx/conf/nginx.conf"]
+CMD ["-c", "/nginx/conf/nginx.conf"]
 ```
 
 We can build it with a docker command:
@@ -264,7 +264,7 @@ docker build -f Containerfile -t nubificus/urunc/nginx-unikraft-qemu:test .
 If we want to package the same unikernel, using `bunnyfile`, we have to
 define the file as:
 
-```yaml
+```yaml title="bunnyfile"
 #syntax=harbor.nbfc.io/nubificus/bunny:latest
 version: v0.1
 
@@ -281,7 +281,7 @@ kernel:
   from: local
   path: nginx-qemu-x86_64-initrd_qemu-x86_64
 
-cmd: ["nginx", "-c", "/nginx/conf/nginx.conf"]
+cmd: ["-c", "/nginx/conf/nginx.conf"]
 ```
 
 and we can build it with a docker command:
@@ -330,7 +330,7 @@ the `args.nix` file.
 For example, to package a locally built Nginx Unikraft unikernel running on
 top of Qemu, we should set the `args.nix` file as:
 
-```Nix
+```Nix title="args.nix"
 {
   name = "nginx-unikraft-qemu";
   tag = "test";

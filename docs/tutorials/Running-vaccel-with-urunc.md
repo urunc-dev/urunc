@@ -10,7 +10,7 @@ vAccel is disabled by default. To let containers use it through their
 annotations, enable it in the `urunc` [configuration file](../configuration.md)
 (`/etc/urunc/config.toml`):
 
-```toml
+```toml title="/etc/urunc/config.toml"
 [runtime]
 vAccel = true
 ```

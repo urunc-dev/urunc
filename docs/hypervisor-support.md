@@ -219,7 +219,7 @@ Supported guests with `urunc`:
 An example guest:
 
 ```bash
-sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/nginx-cloud-hypervisor-linux-raw:latest
+sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 ghcr.io/urunc-dev/guest-images/nginx-linux-cloud-hypervisor-raw:latest
 ```
 
 ### Solo5-hvt

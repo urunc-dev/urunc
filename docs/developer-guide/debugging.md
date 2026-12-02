@@ -99,7 +99,7 @@ To enable debugging logs, we can set the log level in the [configuration
 file](../configuration.md#log-configuration) of `urunc`. Also, to facilitate
 easier debugging, we can propagate all logs to the syslog:
 
-```toml
+```toml title="/etc/urunc/config.toml"
 [log]
 level = "debug"
 syslog = true

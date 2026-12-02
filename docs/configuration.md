@@ -19,7 +19,7 @@ where `/some/path/config.toml` is the configuration file to use and `/usr/local/
 
 The configuration file uses the [TOML](https://toml.io/) format and is organized into several sections:
 
-```toml
+```toml title="/etc/urunc/config.toml"
 [runtime]
 libcontainer = false
 vAccel = false
@@ -95,7 +95,7 @@ The `[runtime]` section controls runtime-wide behavior.
 
 **Example:**
 
-```toml
+```toml title="/etc/urunc/config.toml"
 [runtime]
 libcontainer = false
 vAccel = false
@@ -117,7 +117,7 @@ The `[log]` section controls logging behavior for `urunc`:
 
 **Example:**
 
-```toml
+```toml title="/etc/urunc/config.toml"
 [log]
 level = "debug"
 syslog = true
@@ -150,7 +150,7 @@ The `[timestamps]` section controls timestamp logging for performance monitoring
 
 **Example:**
 
-```toml
+```toml title="/etc/urunc/config.toml"
 [timestamps]
 enabled = true
 destination = "/tmp/urunc-timestamps.log"
@@ -241,7 +241,7 @@ $ ldd /usr/local/bin/solo5-spt
 	/lib64/ld-linux-x86-64.so.2 (0x000077920b953000)
 ```
 
-```toml
+```toml title="/etc/urunc/config.toml"
 [monitors.spt]
 host_libs = ["/lib64/ld-linux-x86-64.so.2",
         "/lib/x86_64-linux-gnu/libc.so.6",
@@ -271,7 +271,7 @@ names the one it misses (e.g. `failed to find romfile "efi-virtio.rom"`). For
 example, the Qemu package of Ubuntu 24.04 (x86_64) needs the following files to
 boot a Unikraft unikernel with a network interface:
 
-```toml
+```toml title="/etc/urunc/config.toml"
 [monitors.qemu]
 data_files = ["/usr/share/seabios/bios-256k.bin",
               "/usr/share/qemu/kvmvapic.bin",
@@ -288,7 +288,7 @@ When all the data files are in a single directory, like in the [monitors-build
 releases](https://github.com/urunc-dev/monitors-build/releases), that directory
 can be listed on its own instead:
 
-```toml
+```toml title="/etc/urunc/config.toml"
 [monitors.qemu]
 data_files = ["/opt/urunc/share/qemu/qemu"]
 ```
@@ -321,7 +321,7 @@ does not find a stale socket.
 
 **Example:**
 
-```toml
+```toml title="/etc/urunc/config.toml"
 [monitors.qemu]
 default_memory_mb = 1024
 default_vcpus = 4
@@ -371,7 +371,7 @@ Specifically for `virtiofsd` the default values are the following:
 
 **Example:**
 
-```toml
+```toml title="/etc/urunc/config.toml"
 [extra_binaries.virtiofsd]
 path = "/usr/local/bin/virtiofsd"
 options = "--sandbox none --cache always"
@@ -434,7 +434,7 @@ To create a configuration file, you can:
 
 If no configuration file is provided, `urunc` uses these default values:
 
-```toml
+```toml title="/etc/urunc/config.toml"
 [runtime]
 libcontainer = false
 vAccel = false

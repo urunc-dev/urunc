@@ -204,7 +204,7 @@ Finally, update the containerd configuration for devmapper:
 
 Find and change or append the following lines:
 
-```toml
+```toml title="/etc/containerd/config.toml"
 [plugins.'io.containerd.snapshotter.v1.devmapper']
   pool_name = "containerd-pool"
   root_path = "/var/lib/containerd/io.containerd.snapshotter.v1.devmapper"
@@ -216,7 +216,7 @@ Find and change or append the following lines:
 The transfer service also needs to be updated accordingly:
 
 [% raw %]
-```toml
+```toml title="/etc/containerd/config.toml"
 # Setting unpack_config replaces the default entry, so overlayfs must be listed too.
 [[plugins.'io.containerd.transfer.v1.local'.unpack_config]]
   platform = "linux/amd64"
@@ -234,7 +234,7 @@ The transfer service also needs to be updated accordingly:
 
 Find and change or append the following lines:
 
-```toml
+```toml title="/etc/containerd/config.toml"
 [plugins."io.containerd.snapshotter.v1.devmapper"]
   pool_name = "containerd-pool"
   root_path = "/var/lib/containerd/io.containerd.snapshotter.v1.devmapper"
@@ -277,7 +277,7 @@ for the blockfile snapshotter:
 
 Find and change or append the following lines:
 
-```toml
+```toml title="/etc/containerd/config.toml"
 [plugins.'io.containerd.snapshotter.v1.blockfile']
   fs_type = "ext4"
   mount_options = []
@@ -290,7 +290,7 @@ Find and change or append the following lines:
 The transfer service also needs to be updated accordingly:
 
 [% raw %]
-```toml
+```toml title="/etc/containerd/config.toml"
 # Setting unpack_config replaces the default entry, so overlayfs must be listed too.
 [[plugins.'io.containerd.transfer.v1.local'.unpack_config]]
   platform = "linux/amd64"
@@ -308,7 +308,7 @@ The transfer service also needs to be updated accordingly:
 
 Find and change or append the following lines:
 
-```toml
+```toml title="/etc/containerd/config.toml"
 [plugins."io.containerd.snapshotter.v1.blockfile"]
   fs_type = "ext4"
   mount_options = []
@@ -411,7 +411,7 @@ configuration](configuration.md):
 Change or append the following lines in `urunc`'s configuration
 (on arm64, Qemu's binary is `qemu-system-aarch64`):
 
-```toml
+```toml title="/etc/urunc/config.toml"
 [monitors.qemu]
 path = "/opt/urunc/bin/qemu-system-x86_64"
 data_files = ["/opt/urunc/share/qemu/qemu"]
@@ -591,6 +591,14 @@ cd ..
 
 #### Option 2: Install latest release
 
+!!! note
+
+    This page describes the main branch of `urunc`. The `host_libs` and
+    `data_files` fields of the configuration are not part of the latest release
+    (v0.8.1). Please use [option
+    3](#option-3-install-from-latest-artifacts-tip-of-the-main-branch) to use
+    them.
+
 Alternatively, to get the latest
 [release](https://github.com/urunc-dev/urunc/releases):
 
@@ -646,7 +654,7 @@ configuration:
 If the configuration has `version = 3` or later (the default of containerd
 v2.x), find and change or append the following lines:
 
-```toml
+```toml title="/etc/containerd/config.toml"
 [plugins.'io.containerd.cri.v1.runtime'.containerd.runtimes.urunc]
     runtime_type = "io.containerd.urunc.v2"
     container_annotations = ["com.urunc.unikernel.*"]
@@ -661,7 +669,7 @@ v2.x), find and change or append the following lines:
 If the configuration has `version = 2` (the default of containerd v1.x), find
 and change or append the following lines:
 
-```toml
+```toml title="/etc/containerd/config.toml"
 [plugins."io.containerd.grpc.v1.cri".containerd.runtimes.urunc]
     runtime_type = "io.containerd.urunc.v2"
     container_annotations = ["com.urunc.unikernel.*"]
@@ -688,11 +696,25 @@ everything was installed correctly.
 sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/redis-hvt-rumprun-block:latest
 ```
 
+??? example "Example output"
+
+    ```text
+    2:M 02 Dec 22:40:38.390 # Server started, Redis version 3.0.6
+    2:M 02 Dec 22:40:38.391 * The server is now ready to accept connections on port 6379
+    ```
+
 ### Run a Redis Rumprun unikernel over Solo5-spt with devmapper
 
 ```bash
 sudo nerdctl run --rm -ti --snapshotter devmapper --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/redis-spt-rumprun-raw:latest
 ```
+
+??? example "Example output"
+
+    ```text
+    2:M 02 Dec 22:44:14.451 # Server started, Redis version 3.0.6
+    2:M 02 Dec 22:44:14.451 * The server is now ready to accept connections on port 6379
+    ```
 
 ### Run an Nginx Unikraft unikernel over Qemu { #run-a-nginx-unikraft-unikernel-over-qemu }
 
@@ -700,8 +722,32 @@ sudo nerdctl run --rm -ti --snapshotter devmapper --runtime io.containerd.urunc.
 sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/nginx-qemu-unikraft-initrd:latest
 ```
 
+??? example "Example output"
+
+    ```text
+    Powered by
+    o.   .o       _ _               __ _
+    Oo   Oo  ___ (_) | __ __  __ _ ' _) :_
+    oO   oO ' _ `| | |/ /  _)' _` | |_|  _)
+    oOo oOO| | | | |   (| | | (_) |  _) :_
+     OoOoO ._, ._:_:_,\_._,  .__,_:_, \___)
+          Epimetheus 0.12.0~4c7352c0-custom
+    ```
+
 ### Run an Nginx Unikraft unikernel over Firecracker { #run-a-nginx-unikraft-unikernel-over-firecracker }
 
 ```bash
 sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/nginx-firecracker-unikraft-initrd:latest
 ```
+
+??? example "Example output"
+
+    ```text
+    Powered by
+    o.   .o       _ _               __ _
+    Oo   Oo  ___ (_) | __ __  __ _ ' _) :_
+    oO   oO ' _ `| | |/ /  _)' _` | |_|  _)
+    oOo oOO| | | | |   (| | | (_) |  _) :_
+     OoOoO ._, ._:_:_,\_._,  .__,_:_, \___)
+                    Pandora 0.15.0~97523b55
+    ```

@@ -23,8 +23,9 @@ with the `urunc` RuntimeClass and replies to a request from the host.
 
 Check that the host provides `/dev/kvm`:
 
-```bash
-ls -l /dev/kvm
+```console
+$ ls -l /dev/kvm
+crw-rw---- 1 root kvm 10, 232 Dec  2 22:31 /dev/kvm
 ```
 
 If the device does not exist, enable virtualization in the BIOS and load the
@@ -69,11 +70,10 @@ If the device does not exist, enable virtualization in the BIOS and load the
 
 4. **Verify KVM access**:
 
-    ```bash
-    docker exec urunc-test-control-plane ls /dev/kvm
+    ```console
+    $ docker exec urunc-test-control-plane ls /dev/kvm
+    /dev/kvm
     ```
-
-    The output should be `/dev/kvm`.
 
 ### Step 2: Install urunc with urunc-deploy
 
