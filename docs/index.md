@@ -1,86 +1,133 @@
 ---
+title: urunc
 hide:
+    - navigation
     - toc
 ---
 
-# Welcome to urunc Documentation
+<div class="hero" markdown>
 
-`urunc` is an OCI-compatible container runtime that aims to become "runc for
-unikernels" &nbsp;[Read more :octicons-arrow-right-24:](overview.md)
+# The container runtime for unikernels and minimal VMs
 
-<div class="grid cards" markdown>
+Package the application as a typical OCI image, run it with Docker or Kubernetes
+and `urunc` gives every container its own VM or sandbox.
+{ .hero-text }
 
--   :material-rocket-launch-outline:{ .lg .middle } **Get started**
+[Get started](getting-started/index.md){ .md-button .md-button--primary }
+[What is urunc?](overview.md){ .md-button }
 
-    ---
+</div>
 
-    Install `urunc` and run your first unikernel container
+/// tab | Docker
 
-    [:octicons-arrow-right-24: Start here](getting-started/index.md)
+```bash
+docker run --rm -d --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/nginx-qemu-unikraft-initrd:latest
+```
 
--   :material-cog-outline:{ .lg .middle } **Configuration**
+///
 
-    ---
+/// tab | nerdctl
 
-    Adjust the runtime, the logs and the monitors using a TOML file
+```bash
+sudo nerdctl run --rm -d --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/nginx-qemu-unikraft-initrd:latest
+```
 
-    [:octicons-arrow-right-24: Configure it](configuration.md)
+///
 
--   :material-server-outline:{ .lg .middle } **Monitors**
+/// tab | Kubernetes
 
-    ---
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: nginx-urunc
+spec:
+  runtimeClassName: urunc
+  containers:
+  - name: nginx-urunc
+    image: harbor.nbfc.io/nubificus/urunc/nginx-firecracker-unikraft-initrd:latest
+```
 
-    Discover the supported VMMs and sandbox monitors
+///
 
-    [:octicons-arrow-right-24: Browse monitors](hypervisor-support.md)
+<figure markdown>
+![containerd invokes urunc, which executes the monitor as the process of the container. The monitor boots the guest with the application. The other containers of a pod are handed over to runc.](assets/images/urunc-overview-light.png#only-light)
+![containerd invokes urunc, which executes the monitor as the process of the container. The monitor boots the guest with the application. The other containers of a pod are handed over to runc.](assets/images/urunc-overview-dark.png#only-dark)
+</figure>
 
--   :material-cube-outline:{ .lg .middle } **Unikernels**
+## Why urunc
 
-    ---
+<div class="grid cards three" markdown>
 
-    Find the unikernels and guests that `urunc` can run
-
-    [:octicons-arrow-right-24: Browse unikernels](unikernel-support.md)
-
--   :material-package-variant-closed:{ .lg .middle } **Building and packaging**
-
-    ---
-
-    Package unikernels as OCI images
-
-    [:octicons-arrow-right-24: Build an image](package/index.md)
-
--   :material-book-open-page-variant-outline:{ .lg .middle } **Tutorials**
-
-    ---
-
-    Step-by-step guides for common use cases
-
-    [:octicons-arrow-right-24: Try a tutorial](tutorials/index.md)
-
--   :material-sitemap-outline:{ .lg .middle } **Design**
-
-    ---
-
-    Learn how `urunc` works
-
-    [:octicons-arrow-right-24: See the design](design/index.md)
-
--   :material-code-tags:{ .lg .middle } **Developer guide**
+-   :material-package-variant-closed:{ .lg .middle } **The VM is the container**
 
     ---
 
-    Build, debug and contribute to `urunc`
+    The monitor is the process of the container, with no agent in the guest
 
-    [:octicons-arrow-right-24: Start developing](developer-guide/index.md)
+    [:octicons-arrow-right-24: Learn more](overview.md#the-vm-is-the-container)
 
--   :material-account-group-outline:{ .lg .middle } **Community**
+-   :material-docker:{ .lg .middle } **The same tools**
 
     ---
 
-    Join the monthly meetings and the Slack channel
+    OCI images and registries, with Docker, nerdctl, Kubernetes and Knative
 
-    [:octicons-arrow-right-24: Get involved](overview.md#community-and-meetings)
+    [:octicons-arrow-right-24: Learn more](overview.md#the-same-tools-and-workflows)
+
+-   :material-tune-variant:{ .lg .middle } **Choice of guest and monitor**
+
+    ---
+
+    From MirageOS over Solo5 to Linux over Cloud-Hypervisor, per container
+
+    [:octicons-arrow-right-24: See the platforms](supported-platforms.md)
+
+-   :material-linux:{ .lg .middle } **Existing containers**
+
+    ---
+
+    Boot an existing container image on top of a minimal Linux kernel
+
+    [:octicons-arrow-right-24: Try it](tutorials/existing-container-linux.md)
+
+-   :material-shield-lock-outline:{ .lg .middle } **A confined monitor**
+
+    ---
+
+    Own namespaces and rootfs, no host libraries by default, non-root, seccomp
+
+    [:octicons-arrow-right-24: Learn more](overview.md#a-confined-monitor)
+
+-   :material-database-outline:{ .lg .middle } **Snapshots as guest storage**
+
+    ---
+
+    Attach the snapshot of the container directly to the guest
+
+    [:octicons-arrow-right-24: Learn more](overview.md#the-containers-snapshot-as-the-rootfs-of-the-guest)
+
+</div>
+
+Not sure if it fits? Check [how it compares](overview.md#how-it-compares) with
+other container runtimes and [when not to use
+it](overview.md#when-not-to-use-urunc).
+
+## Explore the documentation
+
+<div class="grid cards three" markdown>
+
+-   :material-kubernetes:{ .lg .middle } [**Kubernetes**](tutorials/How-to-urunc-on-k8s.md)
+
+-   :material-package-variant:{ .lg .middle } [**Build an image**](package/index.md)
+
+-   :material-cog-outline:{ .lg .middle } [**Configuration**](configuration.md)
+
+-   :material-sitemap-outline:{ .lg .middle } [**How it works**](design/index.md)
+
+-   :material-code-tags:{ .lg .middle } [**Developer guide**](developer-guide/index.md)
+
+-   :material-account-group-outline:{ .lg .middle } [**Community**](community.md)
 
 </div>
 
@@ -91,6 +138,6 @@ urunc is a <a href="https://cncf.io">Cloud Native Computing Foundation</a> sandb
 </p>
 
 <p align="center">
-<img src="assets/images/cncf-color.svg#only-light" width="500px" alt="Cloud Native Computing Foundation"/>
-<img src="assets/images/cncf-white.svg#only-dark" width="500px" alt="Cloud Native Computing Foundation"/>
+<img src="assets/images/cncf-color.svg#only-light" width="400" alt="Cloud Native Computing Foundation"/>
+<img src="assets/images/cncf-white.svg#only-dark" width="400" alt="Cloud Native Computing Foundation"/>
 </p>

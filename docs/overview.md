@@ -1,31 +1,114 @@
-# urunc: A Lightweight Container Runtime for Unikernels
+# What is urunc?
 
-The main goal of `urunc` is to bridge the gap between traditional unikernels and
-containerized environments, enabling seamless integration with cloud-native
-architectures. Designed to fully leverage the container semantics and benefits
-from the OCI tools and methodology, `urunc` aims to become
-"runc for unikernels", while offering compatibility with the Container
-Runtime Interface (CRI). Unikernels are packaged inside OCI-compatible images
-and `urunc` launches the unikernel on top of the underlying Virtual Machine or
-seccomp monitors. Thus, developers and administrators can package, deliver,
-deploy and manage unikernels using familiar cloud-native practices.
+`urunc` is an OCI container runtime that runs every container as a lightweight
+virtual machine, or inside a software-based sandbox. The guest is a unikernel or
+a minimal Linux or FreeBSD system, which is packaged as a typical OCI image.
+Therefore, developers and administrators can package, deliver, deploy and manage
+such workloads using familiar cloud-native practices.
 
-To this end, `urunc` acts like any other OCI runtime. The main difference
-between `urunc` and other container runtimes is that, instead of spawning a
-simple process, it uses a Virtual Machine Monitor (VMM) or a sandbox monitor to
-run the unikernel. It is important to note that `urunc` does not
-require any particular software running alongside the user's application inside
-or outside the unikernel. As a result, `urunc` is able to support any unikernel
-framework or similar technologies, while maintaining as low overhead as
-possible.
+The main goal of `urunc` is to bridge the gap between unikernels and
+containerized environments and to become "runc for unikernels".
 
-## Key features
+<figure markdown>
+![containerd invokes urunc, which executes the monitor as the process of the container. The monitor boots the guest with the application. The other containers of a pod are handed over to runc.](assets/images/urunc-overview-light.png#only-light)
+![containerd invokes urunc, which executes the monitor as the process of the container. The monitor boots the guest with the application. The other containers of a pod are handed over to runc.](assets/images/urunc-overview-dark.png#only-dark)
+</figure>
 
-- **OCI Compatibility**: Compatible with the Open Container Initiative (OCI) standards, enabling the use of existing container tools and workflows.
-- **Container Runtime Interface (CRI) Support**: Compatible with Kubernetes and other CRI-based systems for seamless integration into container orchestration platforms.
-- **Unikernel Support**: Run applications and user code as unikernels, unlocking the performance and security advantages of unikernel technology.
-- **Integration with VMMs and other strong sandboxing mechanisms**: Use lightweight VMMs or sandbox monitors to launch unikernels, facilitating efficient resource isolation and management.
-- **Un-opinionated and Extensible**: Straightforward and easy integration of new unikernel frameworks and sandboxing mechanisms without any porting overhead.
+## Why urunc
+
+### The VM is the container
+
+`urunc` sets up the environment of the container and then executes the Virtual
+Machine Monitor (VMM) or the sandbox monitor in it. The monitor becomes the
+process of the container. `urunc` does not stay around and it does not require
+any agent inside the guest. The only extra process is `virtiofsd`, when the
+rootfs of the guest is shared through virtiofs.
+
+### The same tools and workflows
+
+`urunc` acts like any other OCI runtime. We can use it with Docker, nerdctl,
+`ctr` and `crictl`, all of which are part of `urunc`'s end-to-end tests. In
+Kubernetes, we select it for a pod with a [RuntimeClass](tutorials/How-to-urunc-on-k8s.md)
+and it also supports [Knative](tutorials/knative.md) services. The images are
+OCI images and can be stored in any registry.
+
+The containers that are not packaged for `urunc`, such as the pause container
+and the sidecars of a pod, are handed over to `runc`. As a result, both kinds of
+containers can live in the same pod.
+
+### The guest and the monitor that fit the application
+
+`urunc` is not tied to a specific guest or monitor. The choice is made per
+container, through the annotations of its image, and different combinations can
+run side by side on the same node. The available combinations are listed in the
+[supported platforms](supported-platforms.md).
+
+### Existing containers, without changes to the application
+
+Besides unikernels, `urunc` can boot the rootfs of an existing container image on
+top of a minimal Linux kernel. For instance, the following Containerfile is
+enough for [bunny](https://github.com/nubificus/bunny) to produce an image of
+Redis for `urunc`:
+
+```Dockerfile
+#syntax=harbor.nbfc.io/nubificus/bunny:latest
+FROM redis:alpine
+```
+
+For more information, please check the [tutorial about existing
+containers](tutorials/existing-container-linux.md).
+
+### A confined monitor
+
+A guest needs to escape to the monitor before it reaches the host. For that
+reason, `urunc` also confines the monitor:
+
+- It runs in the namespaces of the container, with a dedicated rootfs, which by
+  default contains no host libraries.
+- It runs as the [user of the container](tutorials/Non-root-monitor-execution.md)
+  and not necessarily as root.
+- It uses the [seccomp filters](design/seccomp.md) of the monitors that provide
+  them.
+
+### The container's snapshot as the rootfs of the guest
+
+With a block-based snapshotter, such as devmapper, `urunc` attaches the snapshot
+of the container directly to the guest, if the guest supports its filesystem.
+Otherwise, it can share the rootfs of the container through virtiofs or 9pfs. An
+initrd or a block image inside the container image can be used too.
+
+### Hardware virtualization is optional
+
+On hosts without KVM, the [Solo5-spt](hypervisor-support.md#solo5-spt) monitor
+runs MirageOS and Rumprun unikernels as processes that are restricted to a few
+system calls with seccomp.
+
+## How it compares
+
+The following table summarizes the main differences between `urunc` and other
+container runtimes:
+
+| | runc | [gVisor](https://gvisor.dev/docs/architecture_guide/intro/) | [Kata Containers](https://github.com/kata-containers/kata-containers/blob/main/docs/design/architecture/README.md) | urunc |
+|---|---|---|---|---|
+| The application runs on | the host kernel | a user-space kernel (Sentry) | a Linux guest kernel | a unikernel, or a Linux or FreeBSD guest kernel |
+| Isolation unit | container | sandbox | VM per pod | VM or sandbox per container |
+| Agent inside the guest | no guest | no guest | yes | not required |
+| Host processes, besides the shim | the application | Sentry, Gofer | VMM, `virtiofsd` | the monitor (and `virtiofsd` for virtiofs) |
+
+## When not to use urunc
+
+`urunc` is not a drop-in replacement of `runc` for every workload. In particular:
+
+- `urunc` does not implement the `exec` command. Therefore, `docker exec` and
+  `kubectl exec` do not work for its containers.
+- [Host networking](design/index.md#networking) is not supported.
+- Every `urunc` container is a separate VM or sandbox. Hence, the containers of a
+  pod do not share the same guest.
+- Not every unikernel supports all monitors, architectures and storage options.
+  Please check the [supported platforms](supported-platforms.md) first.
+- Existing containers over Linux need a kernel inside the image and we strongly
+  recommend an [init process](tutorials/existing-container-linux.md), which
+  becomes part of the guest.
 
 ## Use cases
 
@@ -47,43 +130,8 @@ In all the above use cases, `urunc` facilitates the seamless integration of
 unikernels with existing cloud-native tools and technologies, enabling the effortless
 distribution and management of applications running as unikernels.
 
-## Current support of unikernels and VM/Sandbox monitors
+## Next steps
 
-The following table provides an overview of the currently supported VMMs and
-Sandbox monitors, along with the unikernels that can run on top of them.
-
-| Unikernel | VM/Sandbox Monitor | Arch | Storage |
-|-----------|--------------------|------|---------|
-| [Rumprun](unikernel-support.md#rumprun) | [Solo5-hvt](hypervisor-support.md#solo5-hvt), [Solo5-spt](hypervisor-support.md#solo5-spt) | x86, aarch64 | Block/Devmapper |
-| [Unikraft](unikernel-support.md#unikraft) | [Qemu](hypervisor-support.md#qemu), [Firecracker](hypervisor-support.md#aws-firecracker), [Hyperlight](hypervisor-support.md#hyperlight) | x86 | Initrd, 9pfs (Qemu) |
-| [MirageOS](unikernel-support.md#mirage) | [Qemu](hypervisor-support.md#qemu), [Solo5-hvt](hypervisor-support.md#solo5-hvt), [Solo5-spt](hypervisor-support.md#solo5-spt) | x86, aarch64 | Block (Solo5) |
-| [Mewz](unikernel-support.md#mewz) | [Qemu](hypervisor-support.md#qemu) | x86 | In-memory |
-| [Linux](unikernel-support.md#linux) | [Qemu](hypervisor-support.md#qemu), [Firecracker](hypervisor-support.md#aws-firecracker), [Cloud-Hypervisor](hypervisor-support.md#cloud-hypervisor) | x86, aarch64 | Initrd, Block/Devmapper, 9pfs (Qemu), Virtiofs (Qemu, Cloud-Hypervisor) |
-| [Hermit](unikernel-support.md#hermit) | [Qemu](hypervisor-support.md#qemu) | x86 | Initrd |
-| [FreeBSD](unikernel-support.md#freebsd) | [Firecracker](hypervisor-support.md#aws-firecracker), [Qemu](hypervisor-support.md#qemu) | x86 | Block/Devmapper, 9pfs (Qemu) |
-
-## Adopters
-
-See [ADOPTERS.md](https://github.com/urunc-dev/urunc/blob/main/ADOPTERS.md) for
-organizations using `urunc`. If you use `urunc`, please consider adding
-yourself to the list.
-
-## Community and Meetings
-
-Join us for our monthly open meetings, held every last Wednesday of the month.
-These sessions are a great opportunity to share ideas, ask questions, and stay
-connected with the project team and other contributors.
-
-- Meeting frequency: Monthly (last Wednesday of the month)
-- Time: 15:00 UTC
-- Format: Open agenda + roadmap review ([Minutes & Agenda](https://docs.google.com/document/d/1hyFtbIqN__O4epiot-avn5LPDXwOsAX_qAQc2cjhgTE))
-- Platform: [LF meetings](https://zoom-lfx.platform.linuxfoundation.org/meeting/91431746302?password=92a8b698-8d9d-43d3-9037-450804362208)
-- Invitation: [link](https://zoom-lfx.platform.linuxfoundation.org/meeting/91431746302?password=92a8b698-8d9d-43d3-9037-450804362208&invite=true)
-- [Slack channel](https://cloud-native.slack.com/archives/C08V201G35J)
-
-## Quick links
-
-- [urunc Slack channel](https://cloud-native.slack.com/archives/C08V201G35J)
-- [Contributing](developer-guide/contribute.md)
-- [Getting metrics from `urunc`](developer-guide/timestamps.md)
-- [Integration with k8s](tutorials/How-to-urunc-on-k8s.md)
+- [Get started](getting-started/index.md) with Docker, containerd or Kubernetes.
+- Learn [how `urunc` works](design/index.md).
+- [Build and package](package/index.md) an image.

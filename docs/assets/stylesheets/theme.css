@@ -84,6 +84,7 @@
 
 .md-typeset figure {
   margin: 2em auto;
+  max-width: 41rem;
 }
 
 /*
@@ -153,6 +154,8 @@
 
 /* Replace the default symbol with a GitHub-style link icon */
 .md-typeset .headerlink {
+  /* Do not let the link wrap to a line of its own */
+  position: absolute;
   font-size: 16px;
   vertical-align: middle;
   display: inline-block;
@@ -187,6 +190,10 @@
   margin: 2em 0;
 }
 
+.md-typeset .grid.three {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+}
+
 .md-typeset .grid.cards > ol > li,
 .md-typeset .grid.cards > ul > li,
 .md-typeset .grid > .card {
@@ -202,4 +209,46 @@
 
 .md-typeset .grid.cards > ul > li > p:last-of-type {
   margin-top: auto;
+}
+
+.md-typeset .hero {
+  margin: 1.5em 0 2em;
+  text-align: center;
+}
+
+.md-typeset .hero h1 {
+  color: var(--md-default-fg-color);
+  font-size: 2.2rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin-bottom: 0.4em;
+}
+
+.md-typeset .hero h1 .headerlink {
+  display: none;
+}
+
+.md-typeset .hero-text {
+  color: var(--md-default-fg-color--light);
+  font-size: 0.9rem;
+  margin: 0 auto 1.5em;
+  max-width: 34rem;
+}
+
+.md-typeset .md-button {
+  border-color: var(--md-accent-fg-color);
+  color: var(--md-default-fg-color);
+  margin: 0.2rem;
+}
+
+.md-typeset .md-button--primary {
+  background-color: var(--md-accent-fg-color);
+  color: #001524;
+}
+
+.md-typeset .md-button:focus,
+.md-typeset .md-button:hover {
+  background-color: #15616d;
+  border-color: #15616d;
+  color: #fafaff;
 }

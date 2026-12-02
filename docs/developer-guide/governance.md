@@ -174,7 +174,7 @@ While most business in `urunc` is conducted by "[lazy consensus](https://communi
 periodically the Maintainers may need to vote on specific actions or changes.
 A vote can be taken on [the developer mailing list](mailto:dev@urunc.io) or
 [the private Maintainer mailing list](mailto:dev-priv@urunc.io) for security or conduct matters.
-Votes may also be taken at [the developer meeting](../overview.md#community-and-meetings). Any Maintainer may
+Votes may also be taken at [the developer meeting](../community.md#community-and-meetings). Any Maintainer may
 demand a vote be taken.
 
 Most votes require a simple majority of all Maintainers to succeed, except where

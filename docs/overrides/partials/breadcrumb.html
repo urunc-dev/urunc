@@ -10,9 +10,13 @@
             {% for crumb in new_path[:-1] %}
               <li class="md-path__item">
                 {# Ensure link is absolute relative to the root #}
-                <a href="{{ crumb.url | url }}" class="md-path__link">
-                  <span class="md-ellipsis">{{ crumb.title }}</span>
-                </a>
+                {% if crumb.url %}
+                  <a href="{{ crumb.url | url }}" class="md-path__link">
+                    <span class="md-ellipsis">{{ crumb.title }}</span>
+                  </a>
+                {% else %}
+                  <span class="md-path__link">{{ crumb.title }}</span>
+                {% endif %}
               </li>
             {% endfor %}
           </ol>
