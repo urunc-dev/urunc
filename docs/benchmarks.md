@@ -18,13 +18,13 @@ several guests and sandbox monitors.
 | OS | Ubuntu 24.04.5, Linux 6.8.0-147, `powersave` CPU governor |
 | Container stack | containerd 2.4.2, nerdctl 2.4.2, runc 1.5.2, CNI bridge network |
 | `urunc` | 0.8.1-c3f8e6b (nightly) |
-| Sandbox monitors | Firecracker 1.7.0, Qemu 10.1.1, Cloud Hypervisor 50.0, Solo5 0.12.1 |
+| Sandbox monitors | Firecracker 1.7.0, QEMU 10.1.1, Cloud Hypervisor 50.0, Solo5 0.12.1 |
 
 ### Method
 
 For every image, we started a container with `nerdctl run -d` and a fixed IP.
 Right after that, we polled the application every 5 ms until it answered: an
-HTTP request for Nginx, or a `PING` for Redis. The time covers `nerdctl` and
+HTTP request for NGINX, or a `PING` for Redis. The time covers `nerdctl` and
 CNI as well, the same for `runc` and `urunc`. Every image ran 10 times, after
 pulling it once.
 
@@ -42,18 +42,18 @@ Median of 10 runs, along with the fastest and the slowest one:
 
 | Application | Runtime | Guest | Sandbox monitor | Median | Min | Max |
 |---|---|---|---|---:|---:|---:|
-| Nginx | `runc` | | | 402 ms | 385 ms | 433 ms |
-| Nginx | `urunc` | Unikraft | Firecracker | 460 ms | 438 ms | 1333 ms |
-| Nginx | `urunc` | Linux | Cloud Hypervisor | 492 ms | 453 ms | 669 ms |
-| Nginx | `urunc` | Linux, minimal kernel | Qemu | 514 ms | 491 ms | 1488 ms |
-| Nginx | `urunc` | Linux | Qemu | 606 ms | 598 ms | 740 ms |
-| Nginx | `urunc` | Unikraft | Qemu | 954 ms | 941 ms | 1099 ms |
+| NGINX | `runc` | | | 402 ms | 385 ms | 433 ms |
+| NGINX | `urunc` | Unikraft | Firecracker | 460 ms | 438 ms | 1333 ms |
+| NGINX | `urunc` | Linux | Cloud Hypervisor | 492 ms | 453 ms | 669 ms |
+| NGINX | `urunc` | Linux, minimal kernel | QEMU | 514 ms | 491 ms | 1488 ms |
+| NGINX | `urunc` | Linux | QEMU | 606 ms | 598 ms | 740 ms |
+| NGINX | `urunc` | Unikraft | QEMU | 954 ms | 941 ms | 1099 ms |
 | Redis | `runc` | | | 400 ms | 390 ms | 437 ms |
 | Redis | `urunc` | Rumprun | Solo5-spt | 584 ms | 527 ms | 692 ms |
 | Redis | `urunc` | Rumprun | Solo5-hvt | 633 ms | 608 ms | 813 ms |
 | Redis | `urunc` | Linux | Firecracker | 976 ms | 912 ms | 5212 ms |
 
-An Nginx guest over Firecracker answers 1.1 times later than the same
+An NGINX guest over Firecracker answers 1.1 times later than the same
 application with `runc`. The Linux guests use the `generic` kernel of
 [guest-images](https://github.com/urunc-dev/guest-images), except for the row
 with the [minimal kernel](tutorials/existing-container-linux.md#building-a-minimal-kernel).
@@ -103,7 +103,7 @@ with the [minimal kernel](tutorials/existing-container-linux.md#building-a-minim
 
 ### Linux guests
 
-To see where a Linux guest spends its time, we booted Nginx over the same
+To see where a Linux guest spends its time, we booted NGINX over the same
 kernel with different console settings and root filesystems:
 
 - **Console:** the `generic` kernel prints only warnings and errors on the
@@ -113,7 +113,7 @@ kernel with different console settings and root filesystems:
   emulated serial port.
 - **PS/2 devices:** probing for a PS/2 mouse took about 400 ms. The minimal
   kernel leaves out the virtual terminal and the PS/2 keyboard and mouse.
-- **Root filesystem:** over Qemu, virtiofs was the fastest, at 521 ms with the
+- **Root filesystem:** over QEMU, virtiofs was the fastest, at 521 ms with the
   minimal kernel. A block device from devmapper took 675 ms, and an initrd of
   60 MiB took 701 ms. Over Firecracker, a block device took 641 ms and the
   initrd 716 ms.
@@ -123,5 +123,5 @@ kernel with different console settings and root filesystems:
 In a [separate
 experiment](https://nubificus.co.uk/blog/runtime_benchmarking_rpi/), a
 Raspberry Pi 5 with 8 GB of RAM and K3s ran up to 265 pods with Unikraft guests
-over Qemu and up to 430 pods with Rumprun guests over Solo5-spt. Each pod
+over QEMU and up to 430 pods with Rumprun guests over Solo5-spt. Each pod
 served a small HTTP server.

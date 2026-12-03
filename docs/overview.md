@@ -24,7 +24,7 @@ The documentation uses the following terms:
   *unikernel* only when the guest is one.
 - **Sandbox monitor**, or *monitor* for short: the host process that creates
   the sandbox and runs the guest. It is a virtual machine monitor, such as
-  Qemu, Firecracker, Cloud Hypervisor, Hyperlight or Solo5-hvt, or a
+  QEMU, Firecracker, Cloud Hypervisor, Hyperlight or Solo5-hvt, or a
   software-based one, such as Solo5-spt. The sandbox monitor is the process of
   the container.
 - **Sandbox**: the boundary between the guest and the host. It is a VM, or a

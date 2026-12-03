@@ -535,3 +535,5 @@ kindnet
 MSHV
 opencode
 systrap
+cloudkernels
+knatives
