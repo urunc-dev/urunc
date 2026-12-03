@@ -94,7 +94,7 @@ markdown_extensions:
   - footnotes
   - md_in_html
   - toc:
-      permalink: '🔗'
+      permalink: '#'
       toc_depth: 3
   - pymdownx.blocks.tab:
       alternate_style: True
