@@ -17,7 +17,7 @@ Overall, we need to do the following:
 
 
 <figure markdown>
-[![A terminal that runs Caddy on FreeBSD over QEMU with nerdctl and urunc, and sends a request to it](../assets/images/urunc-freebsd.gif)](../assets/images/urunc-freebsd.gif)
+[![A terminal that runs Caddy on FreeBSD over QEMU with nerdctl and urunc, and sends a request to it](../assets/images/urunc-freebsd.gif){ loading=lazy }](../assets/images/urunc-freebsd.gif)
 <figcaption>Caddy on FreeBSD over QEMU, with nerdctl and devmapper</figcaption>
 </figure>
 

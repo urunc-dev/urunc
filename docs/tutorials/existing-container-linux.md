@@ -19,7 +19,7 @@ Overall, we need to do the following:
    the `urunc` annotations.
 
 <figure markdown>
-[![A terminal that builds an image for urunc from redis:alpine with bunny, runs it with Docker and pings it](../assets/images/urunc-linux.gif)](../assets/images/urunc-linux.gif)
+[![A terminal that builds an image for urunc from redis:alpine with bunny, runs it with Docker and pings it](../assets/images/urunc-linux.gif){ loading=lazy }](../assets/images/urunc-linux.gif)
 <figcaption>An existing Redis image over a Linux kernel and QEMU, with bunny</figcaption>
 </figure>
 

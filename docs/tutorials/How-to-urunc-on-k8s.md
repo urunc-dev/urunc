@@ -8,7 +8,7 @@ To use `urunc` in a Kubernetes cluster there are 2 options:
 - [Using urunc-deploy](#urunc-deploy)
 
 <figure markdown>
-[![A terminal that installs urunc in a kind cluster with urunc-deploy and runs an NGINX unikernel as a pod](../assets/images/urunc-k8s.gif)](../assets/images/urunc-k8s.gif)
+[![A terminal that installs urunc in a kind cluster with urunc-deploy and runs an NGINX unikernel as a pod](../assets/images/urunc-k8s.gif){ loading=lazy }](../assets/images/urunc-k8s.gif)
 <figcaption>urunc-deploy and an NGINX unikernel in a kind cluster</figcaption>
 </figure>
 
