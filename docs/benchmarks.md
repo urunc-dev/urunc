@@ -7,18 +7,19 @@ a single host each, so they show trends rather than exact figures.
 ## Time to the first response
 
 How long does it take from `nerdctl run` until the application answers? We
-measured that for the same applications with `runc` and with `urunc`, over
-several guests and sandbox monitors.
+measured that for the same applications with `runc`, with `urunc` over several
+guests and sandbox monitors, and with gVisor and Kata Containers.
 
 <figure markdown>
-![Median time until NGINX answers: runc 406 ms, urunc with Linux on Firecracker 431 ms, urunc with Unikraft on Firecracker 458 ms, urunc with Linux on Cloud Hypervisor 485 ms. Each bar is split into containerd, CNI and the shim, the create and start commands of the runtime, and the boot until the first answer.](assets/images/urunc-boot-light.svg#only-light)
-![Median time until NGINX answers: runc 406 ms, urunc with Linux on Firecracker 431 ms, urunc with Unikraft on Firecracker 458 ms, urunc with Linux on Cloud Hypervisor 485 ms. Each bar is split into containerd, CNI and the shim, the create and start commands of the runtime, and the boot until the first answer.](assets/images/urunc-boot-dark.svg#only-dark)
-<figcaption>Time from nerdctl run to the first HTTP answer, for runc and the fastest urunc setups</figcaption>
+![Median time until NGINX answers: runc 402 ms, urunc with Linux on Firecracker 442 ms, gVisor on the KVM platform 470 ms, urunc with Unikraft on Firecracker 477 ms, urunc with Linux on Cloud Hypervisor 504 ms, Kata Containers with Cloud Hypervisor 1582 ms.](assets/images/urunc-boot-light.svg#only-light)
+![Median time until NGINX answers: runc 402 ms, urunc with Linux on Firecracker 442 ms, gVisor on the KVM platform 470 ms, urunc with Unikraft on Firecracker 477 ms, urunc with Linux on Cloud Hypervisor 504 ms, Kata Containers with Cloud Hypervisor 1582 ms.](assets/images/urunc-boot-dark.svg#only-dark)
+<figcaption>Time from nerdctl run to the first HTTP answer</figcaption>
 </figure>
 
-The fastest `urunc` setups answer 25 ms to 80 ms later than `runc`. They spend
-less time than `runc` to create the container, and more to boot the guest. The
-rest of this section has the details.
+With a minimal Linux guest on Firecracker, `urunc` answers 40 ms after `runc`.
+gVisor on its KVM platform answers 68 ms after `runc`. Kata Containers takes
+about 1.2 s more with the guest of its release, which starts systemd before the
+Kata agent. The rest of this section has the details.
 
 ### Setup
 
@@ -29,6 +30,8 @@ rest of this section has the details.
 | Container stack | containerd 2.4.2, nerdctl 2.4.2, runc 1.5.2, CNI bridge network |
 | `urunc` | 0.8.1, with a change that keeps the boot files of initrd guests in memory (not merged yet) |
 | Sandbox monitors | Firecracker 1.7.0, QEMU 10.1.1, Cloud Hypervisor 50.0, Solo5 0.12.1 |
+| gVisor | release-20261130.0 |
+| Kata Containers | 4.4.0, with runtime-rs and the Cloud Hypervisor of the release |
 
 ### Method
 
@@ -53,11 +56,27 @@ The NGINX images with a Linux guest pack `nginx:alpine`, or the smaller
 The only exception is the Cloud Hypervisor row, which uses the image and the
 `generic` kernel of [guest-images](https://github.com/urunc-dev/guest-images).
 
+gVisor and Kata Containers ran from their release artifacts, with a few
+changes:
+
+- **gVisor:** `nerdctl` runs `runsc` through the runc shim of containerd, with
+  `--runtime /usr/local/bin/runsc`. Docker runs gVisor the same way. The gVisor
+  shim, `containerd-shim-runsc-v1`, waited 5 s for every container with
+  containerd 2.4. For the KVM platform, `/usr/local/bin/runsc-kvm` is a
+  two-line script that runs `runsc --platform=kvm`.
+- **Kata Containers:** we used the Cloud Hypervisor configuration of the
+  release, with its initrd instead of its image. That was the fastest of the
+  shipped options in our tests. With QEMU and the default image, the first
+  answer came after about 3 s. Both guests start systemd, which then starts the
+  Kata agent. Kata did not release the IP of a removed container, so the script
+  releases it.
+
 ### Results
 
 Median of 10 runs, along with the range from the fastest to the slowest run.
 For `urunc`, the setup lists the guest, the sandbox monitor and the root
-filesystem. The images pack `nginx:alpine`, or `nginx:alpine-slim` for the slim image.
+filesystem. The images pack `nginx:alpine`, or `nginx:alpine-slim` for the slim
+image.
 
 <div class="table-nowrap" markdown>
 
@@ -65,38 +84,43 @@ filesystem. The images pack `nginx:alpine`, or `nginx:alpine-slim` for the slim 
 
 | Runtime | Setup | Median | Range | vs `runc` |
 |---|---|---:|---:|---:|
-| `runc` | `nginx:alpine` | 406 ms | 388–3901 ms | 1.00 |
-| `runc` | `nginx:alpine-slim` | 413 ms | 385–2829 ms | 1.02 |
-| `urunc` | Linux on Firecracker, initrd (slim image) | 431 ms | 408–525 ms | 1.06 |
-| `urunc` | Unikraft on Firecracker, initrd | 458 ms | 441–471 ms | 1.13 |
-| `urunc` | Linux on Cloud Hypervisor, virtiofs | 485 ms | 451–525 ms | 1.19 |
-| `urunc` | Linux on QEMU, virtiofs | 509 ms | 494–562 ms | 1.25 |
-| `urunc` | Linux on QEMU, initrd | 530 ms | 499–553 ms | 1.31 |
-| `urunc` | Linux on Firecracker, initrd | 534 ms | 529–630 ms | 1.32 |
-| `urunc` | Linux on Firecracker, devmapper | 605 ms | 581–700 ms | 1.49 |
-| `urunc` | Unikraft on QEMU, initrd | 981 ms | 954–1013 ms | 2.42 |
+| `runc` | `nginx:alpine` | 402 ms | 385–511 ms | 1.00 |
+| `runc` | `nginx:alpine-slim` | 425 ms | 384–479 ms | 1.06 |
+| gVisor | KVM platform | 470 ms | 414–590 ms | 1.17 |
+| gVisor | systrap platform | 528 ms | 477–641 ms | 1.31 |
+| Kata Containers | Cloud Hypervisor, initrd | 1582 ms | 1526–1683 ms | 3.94 |
+| `urunc` | Linux on Firecracker, initrd (slim image) | 442 ms | 428–754 ms | 1.10 |
+| `urunc` | Unikraft on Firecracker, initrd | 477 ms | 449–1405 ms | 1.19 |
+| `urunc` | Linux on Cloud Hypervisor, virtiofs | 504 ms | 462–632 ms | 1.25 |
+| `urunc` | Linux on QEMU, virtiofs | 532 ms | 517–658 ms | 1.32 |
+| `urunc` | Linux on QEMU, initrd | 532 ms | 498–604 ms | 1.32 |
+| `urunc` | Linux on Firecracker, initrd | 552 ms | 538–628 ms | 1.37 |
+| `urunc` | Linux on Firecracker, devmapper | 639 ms | 560–792 ms | 1.59 |
+| `urunc` | Unikraft on QEMU, initrd | 978 ms | 955–1049 ms | 2.43 |
 
 **Redis**
 
 | Runtime | Setup | Median | Range | vs `runc` |
 |---|---|---:|---:|---:|
-| `runc` | `redis:alpine` | 428 ms | 388–530 ms | 1.00 |
-| `urunc` | Rumprun on Solo5-spt, devmapper | 605 ms | 577–644 ms | 1.41 |
-| `urunc` | Rumprun on Solo5-hvt, devmapper | 633 ms | 574–700 ms | 1.48 |
+| `runc` | `redis:alpine` | 438 ms | 403–571 ms | 1.00 |
+| `urunc` | Rumprun on Solo5-spt, devmapper | 614 ms | 554–643 ms | 1.40 |
+| `urunc` | Rumprun on Solo5-hvt, devmapper | 651 ms | 566–750 ms | 1.49 |
 
 </div>
 
-A Linux guest with NGINX answers over Firecracker 25 ms later than the same
-image with `runc`. A Unikraft guest over Firecracker takes 52 ms more. Four
-runs of `runc` early in the first round took between 1.3 s and 3.9 s,
-presumably because of background activity on the host. The medians do not
-change without them.
+A Linux guest with NGINX answers over Firecracker 40 ms later than the same
+application with `runc`. A Unikraft guest over Firecracker takes 75 ms more. A
+few runs took much longer than the rest, e.g. one run of the Unikraft guest
+took 1.4 s, which is why we compare the medians.
 
 ### Where the time goes
 
 To see where each runtime spends its time, `runc` ran through a wrapper that
 logged its calls, and `urunc` recorded its
-[timestamps](developer-guide/timestamps.md). The phases are:
+[timestamps](developer-guide/timestamps.md). These numbers come from a
+separate run with this instrumentation, so the totals differ from the table
+above by up to 20 ms. gVisor and Kata Containers are not part of it. The phases
+are:
 
 - **To create:** from `nerdctl run` until containerd asks the runtime to create
   the container. That covers the snapshot of the image, CNI and the shim.
@@ -143,53 +167,106 @@ the totals above. A few things stand out:
 
     ```bash
     #!/bin/bash
-    # Consolidated benchmark: time from `nerdctl run -d` to the first answer, with
-    # the phases of runc (through a logging wrapper) and urunc (its timestamps).
-    set -uo pipefail
-    R=${R:-2}; N=${N:-5}; IP=10.4.0.50; BR=nerdctl0; U=io.containerd.urunc.v2
-    OLD=$(cat /proc/sys/net/ipv4/neigh/$BR/retrans_time_ms)
-    sudo sysctl -qw net.ipv4.neigh.$BR.retrans_time_ms=10
-    sudo mv /usr/local/bin/runc /usr/local/bin/runc.real
-    printf '#!/bin/sh\necho "$(date +%%s%%N) begin $*" >> /tmp/f-runc.log\n/usr/local/bin/runc.real "$@"; rc=$?\necho "$(date +%%s%%N) end $*" >> /tmp/f-runc.log\nexit $rc\n' | sudo tee /usr/local/bin/runc >/dev/null; sudo chmod 755 /usr/local/bin/runc
-    sudo cp /etc/urunc/config.toml /tmp/f-urunc-config.bak
-    printf '\n[timestamps]\nenabled = true\ndestination = "/tmp/f-urunc.zlog"\n' | sudo tee -a /etc/urunc/config.toml >/dev/null
-    sudo rm -f /tmp/f-urunc.zlog /tmp/f-runc.log /tmp/f-runs.txt; sudo touch /tmp/f-runc.log; sudo chmod 666 /tmp/f-runc.log
-    http(){ [[ $(curl -s -m 0.25 -o /dev/null -w '%{http_code}' http://$IP/ 2>/dev/null) =~ ^[23] ]]; }
-    redis(){ timeout 0.25 bash -c "exec 3<>/dev/tcp/$IP/6379; printf 'PING\r\n' >&3; read -r -t 0.25 l <&3; [[ \$l == +PONG* ]]" 2>/dev/null; }
-    bench(){ local tag=$1 rt=$2 img=$3 probe=$4 snap=$5 i t0 id ok
-      for i in $(seq 1 $N); do
-        sudo nerdctl rm -f bench >/dev/null 2>&1
-        for l in $(losetup -a | grep "(deleted)" | cut -d: -f1); do sudo losetup -d $l 2>/dev/null; done
-        sleep 1; sudo ip neigh flush to $IP 2>/dev/null
-        t0=$(date +%s%N); ok=1
-        id=$(sudo nerdctl run -d --name bench --ip $IP --snapshotter $snap ${rt:+--runtime $rt} $img 2>/dev/null) || { echo "$tag FAIL-run" >> /tmp/f-runs.txt; continue; }
-        until $probe; do (( ($(date +%s%N)-t0)/1000000 > 20000 )) && { ok=0; break; }; sleep 0.005; done
-        [[ $ok == 1 ]] && echo "$tag $id $t0 $(date +%s%N)" >> /tmp/f-runs.txt || echo "$tag FAIL-timeout" >> /tmp/f-runs.txt
-      done
+    #
+    # Measure the time from `nerdctl run` until the application answers.
+    #
+    # Every image runs 5 times per round. The rounds go through all the images
+    # in turn, so a slow period of the host does not hit a single image.
+
+    IP=10.4.0.50
+    ROUNDS=2
+    RUNS=5
+
+    URUNC=io.containerd.urunc.v2
+    KATA=io.containerd.kata.v2
+    H=harbor.nbfc.io/nubificus/urunc
+    G=ghcr.io/urunc-dev/guest-images
+
+    # Retry ARP every 10 ms instead of every second (see Method).
+    sudo sysctl -w net.ipv4.neigh.nerdctl0.retrans_time_ms=10
+
+    now() {
+        echo $(( $(date +%s%N) / 1000000 ))
     }
-    H=harbor.nbfc.io/nubificus/urunc; G=ghcr.io/urunc-dev/guest-images; E=exp/nginx
-    for r in $(seq 1 $R); do
-    bench "runc|nginx:alpine"                    ""  nginx:alpine       http  overlayfs
-    bench "runc|nginx:alpine-slim"               ""  nginx:alpine-slim  http  overlayfs
-    bench "linux-fc|initrd|alpine-slim"          $U  $E-slim-minimal-firecracker-initrd:v2 http overlayfs
-    bench "linux-fc|initrd|alpine"               $U  $E-minimal-firecracker-initrd:v2      http overlayfs
-    bench "linux-fc|blockfile|alpine"            $U  $E-minimal-firecracker-raw:v2         http blockfile
-    bench "linux-fc|devmapper|alpine"            $U  $E-minimal-firecracker-raw:v2         http devmapper
-    bench "linux-qemu|virtiofs|alpine"           $U  $E-minimal-qemu-raw:v2                http overlayfs
-    bench "linux-qemu|initrd|alpine"             $U  $E-minimal-qemu-initrd:v2             http overlayfs
-    bench "linux-clh|virtiofs|alpine(generic)"   $U  $G/nginx-linux-cloud-hypervisor-raw:latest http overlayfs
-    bench "unikraft-fc|initrd"                   $U  $H/nginx-firecracker-unikraft-initrd:latest http overlayfs
-    bench "unikraft-qemu|initrd"                 $U  $H/nginx-qemu-unikraft-initrd:latest   http overlayfs
-    bench "runc|redis:alpine"                    ""  redis:alpine       redis overlayfs
-    bench "rumprun-spt|block"                    $U  $H/redis-spt-rumprun-raw:latest        redis devmapper
-    bench "rumprun-hvt|block"                    $U  $H/redis-hvt-rumprun-raw:latest        redis devmapper
+
+    wait_for_http() {
+        until curl -s -o /dev/null -m 0.2 http://$IP/; do
+            sleep 0.005
+        done
+    }
+
+    wait_for_redis() {
+        until redis-cli -h $IP ping > /dev/null 2>&1; do
+            sleep 0.005
+        done
+    }
+
+    remove_container() {
+        # gVisor needs a second try: the first one only stops the sandbox.
+        sudo nerdctl rm -f bench > /dev/null 2>&1
+        sudo nerdctl rm -f bench > /dev/null 2>&1
+        # Kata does not release the IP of the container, so we release it here.
+        sudo rm -f /var/lib/cni/networks/bridge/$IP
+    }
+
+    measure() {
+        name=$1
+        probe=$2
+        shift 2
+
+        for i in $(seq $RUNS); do
+            remove_container
+            sudo ip neigh flush to $IP
+            sleep 1
+
+            start=$(now)
+            sudo nerdctl run -d --name bench --ip $IP "$@" > /dev/null
+            $probe
+            end=$(now)
+
+            echo "$name $((end - start))"
+        done
+
+        remove_container
+    }
+
+    for round in $(seq $ROUNDS); do
+        # NGINX
+        measure runc wait_for_http nginx:alpine
+        measure runc-slim wait_for_http nginx:alpine-slim
+        measure gvisor wait_for_http --runtime /usr/local/bin/runsc nginx:alpine
+        measure gvisor-kvm wait_for_http --runtime /usr/local/bin/runsc-kvm nginx:alpine
+        measure kata wait_for_http --runtime $KATA nginx:alpine
+
+        # urunc, with images that we built with bunny (see Method)
+        measure urunc-linux-fc-initrd-slim wait_for_http --runtime $URUNC \
+            exp/nginx-slim-minimal-firecracker-initrd:v2
+        measure urunc-linux-fc-initrd wait_for_http --runtime $URUNC \
+            exp/nginx-minimal-firecracker-initrd:v2
+        measure urunc-linux-fc-devmapper wait_for_http --runtime $URUNC \
+            --snapshotter devmapper exp/nginx-minimal-firecracker-raw:v2
+        measure urunc-linux-qemu-virtiofs wait_for_http --runtime $URUNC \
+            exp/nginx-minimal-qemu-raw:v2
+        measure urunc-linux-qemu-initrd wait_for_http --runtime $URUNC \
+            exp/nginx-minimal-qemu-initrd:v2
+
+        # urunc, with published images
+        measure urunc-linux-clh-virtiofs wait_for_http --runtime $URUNC \
+            $G/nginx-linux-cloud-hypervisor-raw:latest
+        measure urunc-unikraft-fc wait_for_http --runtime $URUNC \
+            $H/nginx-firecracker-unikraft-initrd:latest
+        measure urunc-unikraft-qemu wait_for_http --runtime $URUNC \
+            $H/nginx-qemu-unikraft-initrd:latest
+
+        # Redis
+        measure runc-redis wait_for_redis redis:alpine
+        measure urunc-rumprun-spt wait_for_redis --runtime $URUNC \
+            --snapshotter devmapper $H/redis-spt-rumprun-raw:latest
+        measure urunc-rumprun-hvt wait_for_redis --runtime $URUNC \
+            --snapshotter devmapper $H/redis-hvt-rumprun-raw:latest
     done
-    sudo nerdctl rm -f bench >/dev/null 2>&1
-    for l in $(losetup -a | grep "(deleted)" | cut -d: -f1); do sudo losetup -d $l 2>/dev/null; done
-    sudo mv /usr/local/bin/runc.real /usr/local/bin/runc
-    sudo cp /tmp/f-urunc-config.bak /etc/urunc/config.toml
-    sudo sysctl -qw net.ipv4.neigh.$BR.retrans_time_ms=$OLD
-    echo FINAL-DONE
+
+    sudo sysctl -w net.ipv4.neigh.nerdctl0.retrans_time_ms=1000
     ```
 
 [% endraw %]
