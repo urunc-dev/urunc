@@ -55,11 +55,11 @@ permissions:
 # Callers forward unset inputs as empty strings, which skip an input's default,
 # hence the fallbacks.
 env:
-  RUNC_VERSION: ${{ inputs.runc_version || '1.3.0' }}
-  CONTAINERD_VERSION: ${{ inputs.containerd_version || '2.3.7' }}
-  CNI_VERSION: ${{ inputs.cni_version || '1.7.1' }}
-  NERDCTL_VERSION: ${{ inputs.nerdctl_version || '2.1.3' }}
-  CRICTL_VERSION: ${{ inputs.crictl_version || 'v1.30.0' }}
+  RUNC_VERSION: ${{ inputs.runc_version || '1.6.1' }}
+  CONTAINERD_VERSION: ${{ inputs.containerd_version || '2.4.4' }}
+  CNI_VERSION: ${{ inputs.cni_version || '1.10.0' }}
+  NERDCTL_VERSION: ${{ inputs.nerdctl_version || '2.4.5' }}
+  CRICTL_VERSION: ${{ inputs.crictl_version || 'v1.37.0' }}
 
 jobs:
   prepare:

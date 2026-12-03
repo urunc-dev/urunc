@@ -20,10 +20,11 @@ Please refer to it for:
 
 In addition to the above, we strongly suggest installing
 [crictl](https://github.com/kubernetes-sigs/cri-tools/tree/master) which `urunc`
-uses for its end-to-end tests. The following commands will install `crictl`:
+uses for its end-to-end tests. The following commands install the `crictl`
+version that the CI of `urunc` uses:
 
 ```bash
-VERSION="v1.30.0" # check latest version in /releases page
+VERSION="v[[ versions.crictl ]]"
 ARCH="$(dpkg --print-architecture)"
 wget https://github.com/kubernetes-sigs/cri-tools/releases/download/$VERSION/crictl-$VERSION-linux-$ARCH.tar.gz
 sudo tar --no-same-owner -zxvf crictl-$VERSION-linux-$ARCH.tar.gz -C /usr/local/bin

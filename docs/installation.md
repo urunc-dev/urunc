@@ -60,10 +60,10 @@ container runtime like `runc`, `crun`, `youki` etc.
 For the runc installation, either [follow
 the instructions in `runc`'s
 repository](https://github.com/opencontainers/runc/tree/main#building) or
-download the latest release with the following commands:
+install the release that the CI of `urunc` tests with the following commands:
 
 ```bash
-RUNC_VERSION=$(curl -L -s -o /dev/null -w '%{url_effective}' "https://github.com/opencontainers/runc/releases/latest" | grep -oP "v\d+\.\d+\.\d+" | sed 's/v//')
+RUNC_VERSION=[[ versions.runc ]]
 wget -q https://github.com/opencontainers/runc/releases/download/v$RUNC_VERSION/runc.$(dpkg --print-architecture)
 sudo install -m 755 runc.$(dpkg --print-architecture) /usr/local/sbin/runc
 rm -f ./runc.$(dpkg --print-architecture)
@@ -76,10 +76,11 @@ For the time being, `urunc` has been properly tested with
 container runtime. For installation methods or other information, please check
 containerd's [Getting
 Started](https://github.com/containerd/containerd/blob/main/docs/getting-started.md)
-guide. The following commands download and install the latest release.
+guide. The following commands download and install the release that the CI of
+`urunc` tests.
 
 ```bash
-CONTAINERD_VERSION=$(curl -L -s -o /dev/null -w '%{url_effective}' "https://github.com/containerd/containerd/releases/latest" | grep -oP "v\d+\.\d+\.\d+" | sed 's/v//')
+CONTAINERD_VERSION=[[ versions.containerd ]]
 wget -q https://github.com/containerd/containerd/releases/download/v$CONTAINERD_VERSION/containerd-$CONTAINERD_VERSION-linux-$(dpkg --print-architecture).tar.gz
 sudo tar Cxzvf /usr/local containerd-$CONTAINERD_VERSION-linux-$(dpkg --print-architecture).tar.gz
 rm -f containerd-$CONTAINERD_VERSION-linux-$(dpkg --print-architecture).tar.gz
@@ -92,7 +93,7 @@ automatically on system boot, set up the corresponding [systemd](https://systemd
 service:
 
 ```bash
-CONTAINERD_VERSION=$(curl -L -s -o /dev/null -w '%{url_effective}' "https://github.com/containerd/containerd/releases/latest" | grep -oP "v\d+\.\d+\.\d+" | sed 's/v//')
+CONTAINERD_VERSION=[[ versions.containerd ]]
 wget -q https://raw.githubusercontent.com/containerd/containerd/v$CONTAINERD_VERSION/containerd.service
 sudo install -m 0644 containerd.service /lib/systemd/system/containerd.service
 rm -f containerd.service
@@ -103,10 +104,11 @@ sudo systemctl enable --now containerd
 #### Install CNI plugins
 
 For container networking the CNI plugins are necessary. The following commands
-download and install in `/opt/cni/bin` the latest release.
+download the release that the CI of `urunc` tests and install it in
+`/opt/cni/bin`.
 
 ```bash
-CNI_VERSION=$(curl -L -s -o /dev/null -w '%{url_effective}' "https://github.com/containernetworking/plugins/releases/latest" | grep -oP "v\d+\.\d+\.\d+" | sed 's/v//')
+CNI_VERSION=[[ versions.cni_plugins ]]
 wget -q https://github.com/containernetworking/plugins/releases/download/v$CNI_VERSION/cni-plugins-linux-$(dpkg --print-architecture)-v$CNI_VERSION.tgz
 sudo mkdir -p /opt/cni/bin
 sudo tar Cxzvf /opt/cni/bin cni-plugins-linux-$(dpkg --print-architecture)-v$CNI_VERSION.tgz
@@ -341,10 +343,11 @@ $ sudo ctr plugin ls | grep blockfile
 
 To easily interact with containerd,
 [nerdctl](https://github.com/containerd/nerdctl) offers a Docker-compatible CLI
-experience. The following commands download and install the latest release.
+experience. The following commands download and install the release that the
+CI of `urunc` tests.
 
 ```bash
-NERDCTL_VERSION=$(curl -L -s -o /dev/null -w '%{url_effective}' "https://github.com/containerd/nerdctl/releases/latest" | grep -oP "v\d+\.\d+\.\d+" | sed 's/v//')
+NERDCTL_VERSION=[[ versions.nerdctl ]]
 wget -q https://github.com/containerd/nerdctl/releases/download/v$NERDCTL_VERSION/nerdctl-$NERDCTL_VERSION-linux-$(dpkg --print-architecture).tar.gz
 sudo tar Cxzvf /usr/local/bin nerdctl-$NERDCTL_VERSION-linux-$(dpkg --print-architecture).tar.gz
 rm -f nerdctl-$NERDCTL_VERSION-linux-$(dpkg --print-architecture).tar.gz
