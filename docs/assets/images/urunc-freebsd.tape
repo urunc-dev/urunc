@@ -6,7 +6,7 @@ Output urunc-freebsd.gif
 
 Set Shell "bash"
 Set FontSize 20
-Set Width 1420
+Set Width 1120
 Set Height 600
 Set Padding 24
 Set TypingSpeed 45ms
@@ -27,7 +27,8 @@ Sleep 2s
 Show
 Sleep 500ms
 Type `sudo nerdctl run -d --name caddy --snapshotter devmapper \` Enter
-Type `--runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/caddy-qemu-freebsd-raw:latest` Enter
+Type `--runtime io.containerd.urunc.v2 \` Enter
+Type `harbor.nbfc.io/nubificus/urunc/caddy-qemu-freebsd-raw:latest` Enter
 Wait+Screen@90s /[0-9a-f]{64}/
 Sleep 8s
 Type `sudo nerdctl logs caddy | grep -m2 FreeBSD` Enter

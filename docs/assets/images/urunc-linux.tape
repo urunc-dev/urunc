@@ -6,7 +6,7 @@ Output urunc-linux.gif
 
 Set Shell "bash"
 Set FontSize 20
-Set Width 1420
+Set Width 1120
 Set Height 600
 Set Padding 24
 Set TypingSpeed 45ms

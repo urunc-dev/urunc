@@ -6,8 +6,8 @@ Output urunc-k8s.gif
 
 Set Shell "bash"
 Set FontSize 20
-Set Width 1420
-Set Height 900
+Set Width 1120
+Set Height 760
 Set Padding 24
 Set TypingSpeed 45ms
 Set CursorBlink false
@@ -24,16 +24,19 @@ Type "clear" Enter
 Sleep 2s
 Show
 Sleep 500ms
-Type `kubectl apply -f https://raw.githubusercontent.com/urunc-dev/urunc/main/deployment/urunc-deploy/urunc-rbac/urunc-rbac.yaml` Enter
+Type `R=https://raw.githubusercontent.com/urunc-dev/urunc/main/deployment` Enter
+Sleep 300ms
+Type `kubectl apply -f $R/urunc-deploy/urunc-rbac/urunc-rbac.yaml` Enter
 Wait+Screen@90s /created/
 Sleep 1s
-Type `kubectl apply -f https://raw.githubusercontent.com/urunc-dev/urunc/main/deployment/urunc-deploy/urunc-deploy/base/urunc-deploy.yaml` Enter
+Type `kubectl apply -f $R/urunc-deploy/urunc-deploy/base/urunc-deploy.yaml` Enter
 Wait+Screen@90s /daemonset/
 Sleep 1s
-Type `kubectl apply -f https://raw.githubusercontent.com/urunc-dev/urunc/main/deployment/urunc-deploy/runtimeclasses/runtimeclass.yaml` Enter
+Type `kubectl apply -f $R/urunc-deploy/runtimeclasses/runtimeclass.yaml` Enter
 Wait+Screen@90s /runtimeclass/
 Sleep 1s
-Type `kubectl wait --for=jsonpath='{.metadata.labels.urunc\.io/urunc-runtime}'=true node --all` Enter
+Type `kubectl wait node --all \` Enter
+Type `--for=jsonpath='{.metadata.labels.urunc\.io/urunc-runtime}'=true` Enter
 Wait+Screen@90s /condition met/
 Sleep 1s
 Hide
@@ -43,15 +46,19 @@ Show
 Type `cat nginx-urunc.yaml` Enter
 Wait+Screen@90s /cpu: 10m/
 Sleep 4s
+Hide
+Type "clear" Enter
+Sleep 500ms
+Show
 Type `kubectl apply -f nginx-urunc.yaml -f nginx-urunc-svc.yaml` Enter
 Wait+Screen@90s /nginx-urunc created/
 Sleep 1s
 Type `kubectl wait --for=condition=Ready pod/nginx-urunc` Enter
 Wait+Screen@90s /condition met/
 Sleep 4s
-Type `kubectl get pods -o wide` Enter
+Type `kubectl get pods` Enter
 Wait+Screen@90s /Running/
-Sleep 3s
+Sleep 5s
 Type `curl http://127.0.0.1:8080` Enter
 Wait+Screen@90s /Hello, world/
 Sleep 4s

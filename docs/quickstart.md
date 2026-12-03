@@ -143,8 +143,9 @@ container runtime (e.g. [containerd](https://github.com/containerd/containerd)) 
 
     ```bash
     sudo nerdctl run -d --name redis --snapshotter devmapper \
-        --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/redis-hvt-rumprun-raw:latest
-    sudo nerdctl ps
+        --runtime io.containerd.urunc.v2 \
+        harbor.nbfc.io/nubificus/urunc/redis-hvt-rumprun-raw:latest
+    sudo nerdctl ps --format "{{.Names}}: {{.Status}}"
     sudo nerdctl inspect redis | grep IPAddress
     redis-cli -h 10.4.0.2 ping
     ps -C solo5-hvt -o args= | grep -o "\-\-block:[^ ]*"

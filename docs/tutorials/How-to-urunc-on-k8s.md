@@ -15,14 +15,16 @@ To use `urunc` in a Kubernetes cluster there are 2 options:
 ???+ example "The commands of the recording"
 
     ```bash
-    kubectl apply -f https://raw.githubusercontent.com/urunc-dev/urunc/main/deployment/urunc-deploy/urunc-rbac/urunc-rbac.yaml
-    kubectl apply -f https://raw.githubusercontent.com/urunc-dev/urunc/main/deployment/urunc-deploy/urunc-deploy/base/urunc-deploy.yaml
-    kubectl apply -f https://raw.githubusercontent.com/urunc-dev/urunc/main/deployment/urunc-deploy/runtimeclasses/runtimeclass.yaml
-    kubectl wait --for=jsonpath='{.metadata.labels.urunc\.io/urunc-runtime}'=true node --all
+    R=https://raw.githubusercontent.com/urunc-dev/urunc/main/deployment
+    kubectl apply -f $R/urunc-deploy/urunc-rbac/urunc-rbac.yaml
+    kubectl apply -f $R/urunc-deploy/urunc-deploy/base/urunc-deploy.yaml
+    kubectl apply -f $R/urunc-deploy/runtimeclasses/runtimeclass.yaml
+    kubectl wait node --all \
+        --for=jsonpath='{.metadata.labels.urunc\.io/urunc-runtime}'=true
     cat nginx-urunc.yaml
     kubectl apply -f nginx-urunc.yaml -f nginx-urunc-svc.yaml
     kubectl wait --for=condition=Ready pod/nginx-urunc
-    kubectl get pods -o wide
+    kubectl get pods
     curl http://127.0.0.1:8080
     ```
 

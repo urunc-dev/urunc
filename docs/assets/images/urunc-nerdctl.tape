@@ -6,7 +6,7 @@ Output urunc-nerdctl.gif
 
 Set Shell "bash"
 Set FontSize 20
-Set Width 1420
+Set Width 1120
 Set Height 600
 Set Padding 24
 Set TypingSpeed 45ms
@@ -27,10 +27,11 @@ Sleep 2s
 Show
 Sleep 500ms
 Type `sudo nerdctl run -d --name redis --snapshotter devmapper \` Enter
-Type `--runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/redis-hvt-rumprun-raw:latest` Enter
+Type `--runtime io.containerd.urunc.v2 \` Enter
+Type `harbor.nbfc.io/nubificus/urunc/redis-hvt-rumprun-raw:latest` Enter
 Wait+Screen@90s /[0-9a-f]{64}/
 Sleep 2s
-Type `sudo nerdctl ps` Enter
+Type `sudo nerdctl ps --format "{{.Names}}: {{.Status}}"` Enter
 Wait+Screen@90s /Up/
 Sleep 2s
 Type `sudo nerdctl inspect redis | grep IPAddress` Enter

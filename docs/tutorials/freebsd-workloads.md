@@ -25,7 +25,8 @@ Overall, we need to do the following:
 
     ```bash
     sudo nerdctl run -d --name caddy --snapshotter devmapper \
-        --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/caddy-qemu-freebsd-raw:latest
+        --runtime io.containerd.urunc.v2 \
+        harbor.nbfc.io/nubificus/urunc/caddy-qemu-freebsd-raw:latest
     sudo nerdctl logs caddy | grep -m2 FreeBSD
     sudo nerdctl inspect caddy | grep IPAddress
     curl 10.4.0.2
