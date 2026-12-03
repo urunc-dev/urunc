@@ -116,19 +116,24 @@ container runtimes:
 
 ## Use cases
 
-Unikernels are well known as a good fit for a variety of use cases, such as:
+Unikernels and minimal VMs are a good fit for a variety of use cases, such as:
 
-- **Microservices**: The lightweight and almost diminished *OS noise* of unikernels
-  can significantly improve the execution of applications, making unikernels an
-  attractive fit for microservices.
-- **Serverless and FaaS**: The extremely fast instantiation time of unikernels
-  satisfies the event-driven, short-lived and scalable characteristics of
-  serverless computing.
-- **Edge computing**: The lightweight notion of unikernels suits edge devices very well,
-  where resource constraints and performance are critical.
-- **Sensitive environments**: The inherited strong VM-based isolation, along with
-  the minimized attack surface of unikernels, provides strong security guarantees
-  for sensitive applications, which demand high security standards.
+- **Sandboxing**: The strong VM-based isolation, along with the minimized
+  attack surface of unikernels, suits untrusted, multi-tenant or sensitive
+  applications.
+- **CI/CD**: Every build or test job can run in a throwaway VM, while the job
+  remains a container image in the existing pipelines and registries.
+- **Serverless and FaaS**: The fast instantiation of unikernels satisfies the
+  event-driven, short-lived and scalable nature of serverless computing.
+  `urunc` works with [Knative Serving](tutorials/knative.md).
+- **Edge and low-resource devices**: Small guests fit the resource constraints
+  of edge devices. In a [small
+  experiment](https://nubificus.co.uk/blog/runtime_benchmarking_rpi/), a
+  Raspberry Pi 5 with 8 GB of RAM ran up to 430 pods with `urunc`, 176 with
+  gVisor and 65 with Kata Containers, while `runc` without a sandbox ran 487.
+- **Microservices**: The almost diminished *OS noise* of unikernels can improve
+  the execution of applications, making them an attractive fit for
+  microservices.
 
 In all the above use cases, `urunc` facilitates the seamless integration of
 unikernels with existing cloud-native tools and technologies, enabling the effortless

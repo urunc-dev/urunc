@@ -23,6 +23,11 @@
 }
 
 [data-md-color-scheme="slate"] {
+  --urunc-line: #3a4555;
+  --urunc-surface: #232a36;
+  --urunc-shadow: rgba(0, 0, 0, 0.25);
+  --urunc-bar: #6b7a86;
+  --urunc-track: #2e3644;
   --md-primary-fg-color: #001524;
   --md-primary-fg-color--light: #15616d;
   --md-primary-fg-color--dark: #001524;
@@ -105,6 +110,11 @@
  */
 
 :root {
+  --urunc-line: #d3dce1;
+  --urunc-surface: #ffffff;
+  --urunc-shadow: rgba(11, 37, 48, 0.08);
+  --urunc-bar: #8fa1ad;
+  --urunc-track: #edf2f4;
   --md-path-icon: url('data:image/svg+xml;charset=utf-8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M8.59 16.58 13.17 12 8.59 7.41 10 6l6 6-6 6z"/></svg>');
 }
 
@@ -475,28 +485,218 @@
   margin-top: auto;
 }
 
+/* Hero: the claim on the left, the evidence on the right */
 .md-typeset .hero {
-  margin: 1.5em 0 2em;
-  text-align: center;
+  align-items: center;
+  display: grid;
+  gap: 2.4rem;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  margin: 1.6rem 0 2.4rem;
+}
+
+@media screen and (max-width: 60em) {
+  .md-typeset .hero {
+    gap: 1.6rem;
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .md-typeset .hero h1 {
   color: var(--md-default-fg-color);
-  font-size: 2.2rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  margin-bottom: 0.4em;
+  font-size: clamp(1.9rem, 4.2vw, 2.9rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.08;
+  margin: 0 0 0.8rem;
+  text-wrap: balance;
 }
 
 .md-typeset .hero h1 .headerlink {
   display: none;
 }
 
+.md-typeset .hero-badge {
+  margin: 0 0 0.8rem;
+}
+
+.md-typeset .hero-badge a {
+  border: 0.05rem solid var(--urunc-line);
+  border-radius: 1rem;
+  color: var(--md-default-fg-color--light);
+  display: inline-block;
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  padding: 0.2rem 0.6rem;
+}
+
 .md-typeset .hero-text {
   color: var(--md-default-fg-color--light);
-  font-size: 0.9rem;
-  margin: 0 auto 1.5em;
-  max-width: 34rem;
+  font-size: 0.95rem;
+  line-height: 1.55;
+  margin: 0 0 1.2rem;
+  max-width: 30rem;
+  text-wrap: pretty;
+}
+
+.md-typeset .hero .md-button {
+  margin: 0.2rem 0.4rem 0.2rem 0;
+}
+
+/* Benchmark card */
+.md-typeset .bench {
+  background: var(--urunc-surface);
+  border: 0.05rem solid var(--urunc-line);
+  border-radius: 0.6rem;
+  box-shadow: 0 0.1rem 0.6rem var(--urunc-shadow);
+  padding: 1.2rem 1.2rem 0.8rem;
+}
+
+.md-typeset .bench p {
+  margin: 0;
+}
+
+.md-typeset .bench-title {
+  color: var(--md-default-fg-color);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.md-typeset .bench-sub {
+  color: var(--md-default-fg-color--light);
+  font-size: 0.65rem;
+  margin-top: 0.2rem !important;
+}
+
+.md-typeset .bench-rows {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0.8rem 0;
+}
+
+.md-typeset .bench-row {
+  align-items: center;
+  display: grid;
+  gap: 0.6rem;
+  grid-template-columns: 9.5rem minmax(0, 1fr) 1.8rem;
+}
+
+.md-typeset .bench-label {
+  color: var(--md-default-fg-color--light);
+  font-size: 0.65rem;
+  white-space: nowrap;
+}
+
+.md-typeset .bench-label b {
+  color: var(--md-default-fg-color);
+}
+
+.md-typeset .bench-bar {
+  background: linear-gradient(90deg, var(--urunc-bar) calc(var(--v) * 100%), var(--urunc-track) 0);
+  border-radius: 0.3rem;
+  height: 0.6rem;
+}
+
+.md-typeset .bench-row--urunc .bench-bar {
+  background: linear-gradient(90deg, var(--md-accent-fg-color) calc(var(--v) * 100%), var(--urunc-track) 0);
+}
+
+.md-typeset .bench-num {
+  color: var(--md-default-fg-color);
+  font-feature-settings: "tnum";
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-align: right;
+}
+
+.md-typeset .bench-note {
+  border-top: 0.05rem solid var(--urunc-line);
+  color: var(--md-default-fg-color--light);
+  font-size: 0.6rem;
+  padding-top: 0.6rem;
+}
+
+@media screen and (max-width: 30em) {
+  .md-typeset .bench-row {
+    grid-template-columns: 7.5rem minmax(0, 1fr) 1.8rem;
+  }
+  .md-typeset .bench-label {
+    white-space: normal;
+  }
+}
+
+/* Use cases: the only boxed section of the page */
+.md-typeset .grid.use-cases {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+}
+
+.md-typeset .grid.use-cases > ul > li {
+  background: var(--urunc-surface);
+  border: 0.05rem solid var(--urunc-line);
+  border-radius: 0.6rem;
+  box-shadow: 0 0.1rem 0.6rem var(--urunc-shadow);
+  transition: border-color 150ms, transform 150ms;
+}
+
+.md-typeset .grid.use-cases > ul > li:hover {
+  border-color: var(--md-accent-fg-color);
+  transform: translateY(-0.1rem);
+}
+
+.md-typeset .grid.use-cases .lg {
+  color: var(--md-accent-fg-color);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .md-typeset .grid.use-cases > ul > li {
+    transition: none;
+  }
+  .md-typeset .grid.use-cases > ul > li:hover {
+    transform: none;
+  }
+}
+
+/* Why urunc: a feature list without boxes */
+.md-typeset .grid.features {
+  gap: 1.6rem 2.4rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+}
+
+.md-typeset .grid.features > ul {
+  display: contents;
+}
+
+.md-typeset .grid.features > ul > li {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.md-typeset .grid.features > ul > li > hr {
+  display: none;
+}
+
+.md-typeset .grid.features > ul > li > p {
+  margin: 0.2rem 0;
+}
+
+.md-typeset .grid.features > ul > li > p:last-of-type {
+  margin-top: auto;
+}
+
+.md-typeset .grid.features .lg {
+  color: var(--md-typeset-a-color);
+}
+
+/* Explore the documentation: one row of links */
+.md-typeset .grid.links {
+  gap: 0.4rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+}
+
+.md-typeset .grid.links > ul > li {
+  border-radius: 0.4rem;
+  padding: 0.6rem 0.8rem;
 }
 
 .md-typeset .md-button {
