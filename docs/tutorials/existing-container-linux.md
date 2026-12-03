@@ -20,7 +20,7 @@ Overall, we need to do the following:
 
 <figure markdown>
 [![A terminal that builds an image for urunc from redis:alpine with bunny, runs it with Docker and pings it](../assets/images/urunc-linux.gif)](../assets/images/urunc-linux.gif)
-<figcaption>An existing Redis image over a Linux kernel and Qemu, with bunny</figcaption>
+<figcaption>An existing Redis image over a Linux kernel and QEMU, with bunny</figcaption>
 </figure>
 
 ???+ example "The commands of the recording"
@@ -38,7 +38,7 @@ Overall, we need to do the following:
 
 The main requirement for running existing containers on top of `urunc` is a
 Linux kernel. `urunc` does not need much from it. However, Linux runs on top of
-a virtual machine monitor, such as [Qemu](https://qemu.org),
+a virtual machine monitor, such as [QEMU](https://qemu.org),
 [Firecracker](https://github.com/firecracker-microvm/firecracker) or
 [Cloud Hypervisor](https://www.cloudhypervisor.org/), so the kernel needs the
 drivers of the devices that the monitor provides (e.g. virtio devices).
@@ -158,7 +158,7 @@ make -j$(nproc) vmlinux
 ```
 
 The resulting `vmlinux` is about 15 MiB, while the `generic` one is about
-23 MiB, and it boots on Qemu, Firecracker and Cloud Hypervisor. The
+23 MiB, and it boots on QEMU, Firecracker and Cloud Hypervisor. The
 configuration leaves out cgroups, namespaces, netfilter and other features
 that the application might need. In that case, add the respective options to
 the fragment and build again.
@@ -356,7 +356,7 @@ cmd: ["/usr/local/bin/redis-server"]
 ```
 
 Alternatively, we can use a Containerfile. In that case,
-[bunny](https://github.com/nubificus/bunny) targets Linux on top of Qemu by
+[bunny](https://github.com/nubificus/bunny) targets Linux on top of QEMU by
 default and it adds the Linux kernel,
 [urunit](https://github.com/nubificus/urunit) and the `urunc` annotations on its
 own. For more information, please check the [bunny

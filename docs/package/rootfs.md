@@ -49,7 +49,7 @@ This feature is only supported using a `bunnyfile` and not a Dockerfile-like
 syntax file.
 
 Let's take a look at it using a Redis [Unikraft](https://unikraft.org) unikernel as an example, targeting
-[Qemu](https://qemu.org). We will define the `bunnyfile` as:
+[QEMU](https://qemu.org). We will define the `bunnyfile` as:
 
 ```yaml title="bunnyfile"
 #syntax=harbor.nbfc.io/nubificus/bunny:latest
@@ -75,7 +75,7 @@ cmd: ["redis-server", "/conf/redis.conf"]
 
 In the above file we specify the following:
 
-- We want to package a [Unikraft](https://unikraft.org) unikernel that will execute on top of [Qemu](https://qemu.org) over
+- We want to package a [Unikraft](https://unikraft.org) unikernel that will execute on top of [QEMU](https://qemu.org) over
   x86 architecture.
 - We want to create from `scratch` a rootfs with `initrd` as its type. In
   particular, we want an initrd file that contains the file `redis.conf` in
@@ -306,7 +306,7 @@ cmd: ["/chttp"]
 In the above file we specify the following:
 
 - We want to package a [Unikraft](https://unikraft.org) unikernel that will execute
-  on top of [Qemu](https://qemu.org) over x86 architecture.
+  on top of [QEMU](https://qemu.org) over x86 architecture.
 - We want to use a local file as a rootfs, specifically the `rootfs.cpio` file
   in the local build context.
 - We want to use the `app-elfloader-qemu-x86_64-initrd_qemu-x86_64` binary as

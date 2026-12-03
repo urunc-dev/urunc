@@ -8,7 +8,7 @@ They also work side by side. Kubernetes selects the container runtime of every
 pod through a [RuntimeClass](https://kubernetes.io/docs/concepts/containers/runtime-class/),
 so the same cluster can run `runc`, gVisor, Kata Containers and `urunc` at the
 same time. Several of these projects share building blocks as well, such as
-[Qemu](https://www.qemu.org/), [Firecracker](https://firecracker-microvm.github.io/)
+[QEMU](https://www.qemu.org/), [Firecracker](https://firecracker-microvm.github.io/)
 and [Cloud Hypervisor](https://www.cloudhypervisor.org/).
 
 This page summarizes each project from its own documentation and notes how it
@@ -23,12 +23,12 @@ Foundation project.
 - **How it isolates:** a VM per pod, which can run several containers. The
   guest is a Linux kernel with a guest image, and the `kata-agent` runs inside
   the VM. The containerd shim talks to the agent over ttRPC on a VSOCK socket.
-- **Monitors:** Qemu, Cloud Hypervisor and Firecracker, among others.
+- **Monitors:** QEMU, Cloud Hypervisor and Firecracker, among others.
 - **Integration:** a containerd shim v2 runtime, with containerd and CRI-O, and
   RuntimeClass in Kubernetes.
 
 **Relation to `urunc`:** both are containerd shim v2 runtimes, and both can use
-Qemu, Firecracker and Cloud Hypervisor. Kata Containers runs a general-purpose
+QEMU, Firecracker and Cloud Hypervisor. Kata Containers runs a general-purpose
 Linux guest with an agent, which suits unmodified containers and pods with
 several containers. `urunc` boots one guest per container, the guest comes with
 the image, and no agent runs inside it. That suits unikernels and
@@ -65,7 +65,7 @@ documentation](https://gvisor.dev/docs/).
 designed to be embedded within applications, that runs untrusted code in micro
 VMs. It is a Cloud Native Computing Foundation sandbox project.
 
-- **How it isolates:** a micro VM per guest, with no guest kernel or operating
+- **How it isolates:** a microVM per guest, with no guest kernel or operating
   system. Guests are built with the Hyperlight guest library.
 - **Hosts:** Linux with KVM or MSHV, and Windows with WHP.
 

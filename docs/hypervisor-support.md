@@ -30,28 +30,28 @@ VMMs use hardware-assisted virtualization technologies in order to create a
 Virtual Machine (VM) where a guest OS will execute. It is one of the most
 widely used technologies for providing strong isolation in multi-tenant
 environments. For the time being `urunc` supports 5 types of such VMMs: 1)
-[Qemu](https://www.qemu.org/), 2)
+[QEMU](https://www.qemu.org/), 2)
 [Firecracker](https://firecracker-microvm.github.io/), 3)
 [Cloud Hypervisor](https://www.cloudhypervisor.org/), 4)
 [Solo5-hvt](https://github.com/Solo5/solo5) and 5)
 [Hyperlight](https://github.com/hyperlight-dev/hyperlight).
 
-### Qemu
+### QEMU
 
-[Qemu](https://www.qemu.org/) (Quick Emulator) is an open-source virtualization
+[QEMU](https://www.qemu.org/) (Quick Emulator) is an open-source virtualization
 platform that enables the emulation of various hardware architectures. By
-leveraging Linux's KVM, [Qemu](https://www.qemu.org/) is able to create VMs and
+leveraging Linux's KVM, [QEMU](https://www.qemu.org/) is able to create VMs and
 manage their execution.  Some of the biggest advantages of
-[Qemu](https://www.qemu.org/) are the mature and stable interface and codebase.
-In addition, [Qemu](https://www.qemu.org/) supports various paravirtual
+[QEMU](https://www.qemu.org/) are the mature and stable interface and codebase.
+In addition, [QEMU](https://www.qemu.org/) supports various paravirtual
 devices, mostly based on
 [VirtIO](https://docs.oasis-open.org/virtio/virtio/v1.2/virtio-v1.2.html) and
 allows the direct use of the host's devices with passthrough.
 
-#### Installing Qemu
+#### Installing QEMU
 
-We can easily install [Qemu](https://www.qemu.org/) through almost all package
-managers. For more details check [Qemu's download
+We can easily install [QEMU](https://www.qemu.org/) through almost all package
+managers. For more details check [QEMU's download
 page](https://www.qemu.org/download#linux). For instance, in the case of
 Ubuntu, we can simply run the following command:
 
@@ -59,19 +59,19 @@ Ubuntu, we can simply run the following command:
 sudo apt-get install qemu-system
 ```
 
-With the above installation process, the Qemu binary is dynamically linked, so
+With the above installation process, the QEMU binary is dynamically linked, so
 its shared libraries need to be listed in the `host_libs` field of [`urunc`'s
 configuration](configuration.md#monitor-fields). Moreover, regardless of how it
-was built, Qemu needs its data files (e.g. BIOS), listed one by one or as the
+was built, QEMU needs its data files (e.g. BIOS), listed one by one or as the
 single directory with all of them, in the `data_files` field.
 
-#### Qemu and `urunc`
+#### QEMU and `urunc`
 
-In the case of [Qemu](https://www.qemu.org/), `urunc` makes use of its
+In the case of [QEMU](https://www.qemu.org/), `urunc` makes use of its
 `virtio-net` device to provide network support for the unikernel through a tap
-device. In addition, `urunc` can leverage [Qemu](https://www.qemu.org/)'s
+device. In addition, `urunc` can leverage [QEMU](https://www.qemu.org/)'s
 initrd option in order to provide the Unikernel with an initial RamFS
-(initramfs). However, [Qemu](https://www.qemu.org/) supports various ways to
+(initramfs). However, [QEMU](https://www.qemu.org/) supports various ways to
 provide storage in VMs such as block devices through virtio-blk,
 shared-fs through 9pfs, virtiofs and initramfs.
 
@@ -95,7 +95,7 @@ An example unikernel:
 sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/nginx-qemu-unikraft-initrd:latest
 ```
 
-### AWS Firecracker
+### Firecracker { #aws-firecracker }
 
 AWS [Firecracker](https://firecracker-microvm.github.io/) is an open-source
 virtualization technology developed by Amazon Web Services (AWS) that is
@@ -103,7 +103,7 @@ designed to run serverless workloads efficiently.
 [Firecracker](https://firecracker-microvm.github.io/) provides a minimalist
 VMM, allowing the creation of lightweight virtual machines, called microVMs,
 that are faster and more resource-efficient than traditional VMs. In contrast
-with [Qemu](https://www.qemu.org/),
+with [QEMU](https://www.qemu.org/),
 [Firecracker](https://firecracker-microvm.github.io/) aims to provide a smaller
 set of devices for the VMs. The main benefit of Firecracker comes from its fast
 VM instantiation and guest OS boot.
@@ -298,12 +298,12 @@ sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubifi
 lightweight Virtual Machine Monitor (VMM) designed to be embedded directly
 within applications, rather than run as a standalone process. It is a [Cloud
 Native Computing Foundation](https://cncf.io/) sandbox project and creates
-micro-VMs with a minimal device model and no in-VM kernel of its own, which
+microVMs with a minimal device model and no in-VM kernel of its own, which
 allows it to reach very low instantiation latencies. Specifically in the case
 of Unikraft, there is
 [hyperlight-unikraft](https://github.com/hyperlight-dev/hyperlight-unikraft),
 which makes Hyperlight a host-level VMM, able to boot Unikraft unikernels. In
-contrast with [Qemu](https://www.qemu.org/) and
+contrast with [QEMU](https://www.qemu.org/) and
 [Firecracker](https://firecracker-microvm.github.io/), Hyperlight does not
 provide any VirtIO devices. Both network and file I/O cross the VM boundary as
 typed host function calls, rather than through paravirtual devices.

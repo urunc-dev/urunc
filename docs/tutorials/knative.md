@@ -53,7 +53,7 @@ cd serving/
 ko resolve -Rf ./config/core/ > knative-custom.yaml
 ```
 
-#### Apply Knative's manifests to the local k8s
+#### Apply Knative's manifests to the local Kubernetes { #apply-knatives-manifests-to-the-local-k8s }
 
 ```bash
 kubectl apply -f knative-custom.yaml

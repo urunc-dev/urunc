@@ -50,7 +50,7 @@ high-level runtime (`containerd`):
   resources such as block devices or network interfaces and runs the
   `startContainer` hooks.
 - Depending on the specified unikernel type and annotations, `urunc` selects the
-  appropriate VMM or sandbox monitor (e.g. Qemu, Solo5-spt) and boots the
+  appropriate VMM or sandbox monitor (e.g. QEMU, Solo5-spt) and boots the
   unikernel. The unikernel runs inside its own isolated environment, interacting
   with external systems through the namespaces and devices configured by
   `urunc`.

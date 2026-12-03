@@ -2,14 +2,14 @@
 
 This guide assumes you have a working Kubernetes cluster.
 
-To use `urunc` in a k8s cluster there are 2 options:
+To use `urunc` in a Kubernetes cluster there are 2 options:
 
 - [Manual installation](#manual-installation)
 - [Using urunc-deploy](#urunc-deploy)
 
 <figure markdown>
-[![A terminal that installs urunc in a kind cluster with urunc-deploy and runs an Nginx unikernel as a pod](../assets/images/urunc-k8s.gif)](../assets/images/urunc-k8s.gif)
-<figcaption>urunc-deploy and an Nginx unikernel in a kind cluster</figcaption>
+[![A terminal that installs urunc in a kind cluster with urunc-deploy and runs an NGINX unikernel as a pod](../assets/images/urunc-k8s.gif)](../assets/images/urunc-k8s.gif)
+<figcaption>urunc-deploy and an NGINX unikernel in a kind cluster</figcaption>
 </figure>
 
 ???+ example "The commands of the recording"
@@ -34,7 +34,7 @@ Before we start, we need to have a working Kubernetes cluster with [urunc instal
 
 ### Add urunc as a RuntimeClass
 
-First, we need to add `urunc` as a runtime class for the k8s cluster:
+First, we need to add `urunc` as a runtime class for the Kubernetes cluster:
 
 ```bash
 cat << EOF | tee urunc-runtimeClass.yaml
@@ -58,7 +58,7 @@ urunc   urunc     10s
 
 ### Create a test deployment
 
-To properly test the newly added k8s runtime class, create a test deployment:
+To properly test the newly added Kubernetes runtime class, create a test deployment:
 
 ```bash
 cat <<EOF | tee nginx-urunc.yaml
@@ -151,7 +151,7 @@ keeps its data elsewhere (`--data-dir`); change the path in
 `deployment/urunc-deploy/urunc-deploy/overlays/k3s/mount_k3s_conf.yaml`
 accordingly.
 
-Finally, we need to create the appropriate k8s runtime class:
+Finally, we need to create the appropriate Kubernetes runtime class:
 
 ```bash
 kubectl apply -f https://raw.githubusercontent.com/urunc-dev/urunc/refs/heads/main/deployment/urunc-deploy/runtimeclasses/runtimeclass.yaml
@@ -190,9 +190,9 @@ kubectl delete -f https://raw.githubusercontent.com/urunc-dev/urunc/refs/heads/m
 kubectl delete -f https://raw.githubusercontent.com/urunc-dev/urunc/main/deployment/urunc-deploy/urunc-rbac/urunc-rbac.yaml
 ```
 
-### urunc-deploy in k8s with containerd
+### urunc-deploy in Kubernetes with containerd { #urunc-deploy-in-k8s-with-containerd }
 
-To install in a k8s cluster, first we need to create the RBAC:
+To install in a Kubernetes cluster, first we need to create the RBAC:
 
 ```bash
 kubectl apply -f https://raw.githubusercontent.com/urunc-dev/urunc/main/deployment/urunc-deploy/urunc-rbac/urunc-rbac.yaml
@@ -204,7 +204,7 @@ Then, we create the `urunc-deploy` Daemonset:
 kubectl apply -f https://raw.githubusercontent.com/urunc-dev/urunc/main/deployment/urunc-deploy/urunc-deploy/base/urunc-deploy.yaml
 ```
 
-Finally, we need to create the appropriate k8s runtime class:
+Finally, we need to create the appropriate Kubernetes runtime class:
 
 ```bash
 kubectl apply -f https://raw.githubusercontent.com/urunc-dev/urunc/refs/heads/main/deployment/urunc-deploy/runtimeclasses/runtimeclass.yaml
@@ -244,7 +244,7 @@ Now, we can create new `urunc` deployments using the [instructions provided in m
 ### How urunc-deploy works
 
 `urunc-deploy` consists of several components and steps that install `urunc` along with the supported hypervisors,
-configure `containerd` and Kubernetes (k8s) to use `urunc`, and provide a simple way to remove those components from the cluster.
+configure `containerd` and Kubernetes to use `urunc`, and provide a simple way to remove those components from the cluster.
 
 The daemonset automatically installs all required artifacts under `/opt/urunc` and configures `urunc` via a configuration file at `/etc/urunc/config.toml`.
 
@@ -274,7 +274,7 @@ During installation, the following steps take place:
       it on every install and deletes it on uninstall.
     * Restarts `containerd`, if necessary.
     * Labels the Node with label `urunc.io/urunc-runtime=true`.
-- Finally, `urunc` is added as a runtime class in k8s.
+- Finally, `urunc` is added as a runtime class in Kubernetes.
 
 During cleanup, these changes are reverted:
 

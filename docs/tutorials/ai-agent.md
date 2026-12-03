@@ -13,7 +13,7 @@ host](https://nubificus.co.uk/blog/urunc_agent/) blog post.
 
 ## Prerequisites
 
-- `urunc`, Qemu and `virtiofsd`, as in the [installation
+- `urunc`, QEMU and `virtiofsd`, as in the [installation
   guide](../installation.md).
 - Docker with BuildKit.
 
@@ -22,7 +22,7 @@ host](https://nubificus.co.uk/blog/urunc_agent/) blog post.
 We start from the opencode image and add the tools that the agent needs for
 our project, Go and git in this example. The `#syntax` line hands the file to
 [bunny](https://github.com/nubificus/bunny), which adds a Linux kernel for
-Qemu, [urunit](https://github.com/nubificus/urunit) as init, and the `urunc`
+QEMU, [urunit](https://github.com/nubificus/urunit) as init, and the `urunc`
 annotations:
 
 ```Dockerfile title="Containerfile"

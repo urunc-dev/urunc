@@ -7,7 +7,7 @@ deploys a test NGINX unikernel.
 
 - **Tools**: Docker Engine, `kind` and `kubectl`.
 - **Host**: An x86_64 host with KVM. The NGINX unikernel of this tutorial is
-  built for x86_64 and runs on Qemu with KVM.
+  built for x86_64 and runs on QEMU with KVM.
 
 ## Overview
 

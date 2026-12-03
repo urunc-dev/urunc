@@ -46,7 +46,7 @@
 <g transform="translate(264.0 235) scale(0.875)" fill="none" stroke="#ff7d00" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.5l6 3.2v6.6l-6 3.2-6-3.2V4.7z"/><path d="M2 4.7l6 3.2 6-3.2M8 7.9v6.6"/></g>
 <text x="325.0" y="247" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="11" font-weight="700" fill="#66757f" text-anchor="middle" letter-spacing="0.05em">CONTAINER</text>
 <line x1="268" y1="260" x2="364" y2="260" stroke="#dbe3e7" stroke-width="1"/>
-<text x="316.0" y="277" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="15" font-weight="600" fill="#1c2b36" text-anchor="middle">Nginx</text>
+<text x="316.0" y="277" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="15" font-weight="600" fill="#1c2b36" text-anchor="middle">NGINX</text>
 <text x="316.0" y="292" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#66757f" text-anchor="middle">application</text>
 <line x1="268" y1="296" x2="364" y2="296" stroke="#dbe3e7" stroke-width="1"/>
 <text x="316.0" y="313" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="15" font-weight="600" fill="#1c2b36" text-anchor="middle">Unikraft</text>
@@ -64,7 +64,7 @@
 <text x="441.0" y="313" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="15" font-weight="600" fill="#1c2b36" text-anchor="middle">Linux</text>
 <text x="441.0" y="328" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#66757f" text-anchor="middle">guest</text>
 <line x1="393" y1="332" x2="489" y2="332" stroke="#dbe3e7" stroke-width="1"/>
-<text x="441.0" y="349" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="15" font-weight="600" fill="#1c2b36" text-anchor="middle">Qemu</text>
+<text x="441.0" y="349" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="15" font-weight="600" fill="#1c2b36" text-anchor="middle">QEMU</text>
 <text x="441.0" y="364" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#66757f" text-anchor="middle">monitor</text>
 <rect x="506" y="226" width="120" height="148" rx="8" fill="#fff6ec" stroke="#ff7d00" stroke-width="1"/>
 <g transform="translate(514.0 235) scale(0.875)" fill="none" stroke="#ff7d00" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.5l6 3.2v6.6l-6 3.2-6-3.2V4.7z"/><path d="M2 4.7l6 3.2 6-3.2M8 7.9v6.6"/></g>

@@ -242,7 +242,7 @@ we need to start the file (either a Containerfile or a `bunnyfile`) with the fol
 
 /// tab | Dockerfile-like syntax
 
-If we want to package a locally built Nginx Unikraft unikernel, we
+If we want to package a locally built NGINX Unikraft unikernel, we
 can define a Dockerfile-like syntax file as:
 
 ```Dockerfile title="Containerfile"
@@ -335,8 +335,8 @@ is the presence of [Nix package manager](https://github.com/NixOS/nix). Then
 using [bunix](https://github.com/nubificus/bunix) is as simple as completing
 the `args.nix` file.
 
-For example, to package a locally built Nginx Unikraft unikernel running on
-top of Qemu, we should set the `args.nix` file as:
+For example, to package a locally built NGINX Unikraft unikernel running on
+top of QEMU, we should set the `args.nix` file as:
 
 ```Nix title="args.nix"
 {

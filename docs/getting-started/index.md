@@ -32,8 +32,8 @@ existing Kubernetes cluster:
 </div>
 
 <figure markdown>
-[![A terminal that runs Nginx with Docker and urunc, sends a request to it and shows that the process of the container is Firecracker](../assets/images/urunc-docker.gif)](../assets/images/urunc-docker.gif)
-<figcaption>Nginx as a Unikraft unikernel over Firecracker, with Docker</figcaption>
+[![A terminal that runs NGINX with Docker and urunc, sends a request to it and shows that the process of the container is Firecracker](../assets/images/urunc-docker.gif)](../assets/images/urunc-docker.gif)
+<figcaption>NGINX as a Unikraft unikernel over Firecracker, with Docker</figcaption>
 </figure>
 
 ???+ example "The commands of the recording"

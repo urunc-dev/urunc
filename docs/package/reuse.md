@@ -24,7 +24,7 @@ file formats, `bunnyfile` and Dockerfile-like syntax files, can be used.
 
 The images of Unikraft's catalog contain one manifest per monitor and
 architecture. Docker cannot select one of them by itself and hence we need to use
-the digest of the manifest that we want. We can find the one for Qemu over x86
+the digest of the manifest that we want. We can find the one for QEMU over x86
 with `jq`:
 
 ```console
@@ -55,10 +55,10 @@ cmd: ["-c", "/nginx/conf/nginx.conf"]
 
 In the above file we specify the following:
 
-- We want to use a [Unikraft](https://unikraft.org) unikernel that will execute on top of Qemu over x86
+- We want to use a [Unikraft](https://unikraft.org) unikernel that will execute on top of QEMU over x86
   architecture.
 - We want to use the unikernel binary `/unikraft/bin/kernel` from the
-  `unikraft.org/nginx` OCI image for Qemu.
+  `unikraft.org/nginx` OCI image for QEMU.
 - We specify the command line for the unikernel as `-c /nginx/conf/nginx.conf`.
   Unikraft adds the name of the application on its own.
 
@@ -91,7 +91,7 @@ CMD ["-c", "/nginx/conf/nginx.conf"]
 
 In the above file:
 
-- We copy the unikernel binary from the `unikraft.org/nginx` OCI image for Qemu. We
+- We copy the unikernel binary from the `unikraft.org/nginx` OCI image for QEMU. We
   do not use it as the base of our image, since the snapshotters of containerd do
   not support its platform.
 - We manually specify through labels the `urunc` annotations. We set `mountRootfs`

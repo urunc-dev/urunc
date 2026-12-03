@@ -36,7 +36,7 @@ wide range of use cases.
 
 [Unikraft](https://unikraft.org/) can boot on top of both Xen and KVM
 hypervisors. Especially in the case of KVM, [Unikraft](https://unikraft.org/)
-supports [Qemu](https://www.qemu.org/) and [AWS
+supports [QEMU](https://www.qemu.org/) and [AWS
 Firecracker](https://github.com/firecracker-microvm/firecracker). In both
 cases, it gets network access through virtio-net. In the case of storage, to
 the best of our knowledge [Unikraft](https://unikraft.org/) supports two
@@ -46,11 +46,11 @@ initrd and therefore an initial RamFS.
 ### Unikraft and `urunc`
 
 In the case of [Unikraft](https://unikraft.org/), `urunc` supports both network
-and storage I/O over both [Qemu](https://qemu.org) and
+and storage I/O over both [QEMU](https://qemu.org) and
 [Firecracker](https://github.com/firecracker-microvm/firecracker) VMMs. For
 storage, `urunc` supports the initrd option of
 [Unikraft](https://unikraft.org/) over both VMMs and the shared-fs option,
-through 9pfs, only over [Qemu](https://qemu.org). It is also possible to use
+through 9pfs, only over [QEMU](https://qemu.org). It is also possible to use
 [Unikraft](https://unikraft.org/) over
 [hyperlight-unikraft](https://github.com/hyperlight-dev/hyperlight-unikraft),
 with an initrd for storage and with the network described in [Hyperlight and
@@ -61,10 +61,10 @@ with an initrd for storage and with the network described in [Hyperlight and
 unikernel images. Check out our [packaging](package/index.md) page on how to
 get these images and run them on top of `urunc`.
 
-/// tab | Qemu
+/// tab | QEMU
 
 An example of [Unikraft](https://unikraft.org/) on top of
-[Qemu](https://qemu.org) with `urunc`:
+[QEMU](https://qemu.org) with `urunc`:
 
 ```bash
 sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/nginx-qemu-unikraft-initrd:latest
@@ -109,14 +109,14 @@ particular, [MirageOS](https://github.com/mirage/mirage) makes use of
 [Solo5](https://github.com/Solo5/solo5) and can execute as a VM over KVM/Xen
 and other OSes, such as BSD OSes (FreeBSD, OpenBSD) or even Muen. Especially
 for KVM, [MirageOS](https://github.com/mirage/mirage) supports
-[Qemu](https://www.qemu.org/) and
+[QEMU](https://www.qemu.org/) and
 [Solo5-hvt](https://github.com/Solo5/solo5).  It can access the network
-through virtio-net in the case of [Qemu](https://qemu.org) and using
+through virtio-net in the case of [QEMU](https://qemu.org) and using
 [Solo5](https://github.com/Solo5/solo5)'s I/O interface in the case of
 [Solo5](https://github.com/Solo5/solo5). For storage,
 [MirageOS](https://github.com/mirage/mirage) supports block-based storage
 through virtio-block and [Solo5](https://github.com/Solo5/solo5)'s I/O in
-[Qemu](https://qemu.org) and [Solo5](https://github.com/Solo5/solo5)
+[QEMU](https://qemu.org) and [Solo5](https://github.com/Solo5/solo5)
 respectively.
 
 Furthermore, it is also possible to execute
@@ -131,11 +131,11 @@ storage through [Solo5](https://github.com/Solo5/solo5)'s I/O interface.
 
 In the case of [MirageOS](https://github.com/mirage/mirage) `urunc` provides
 support for [Solo5-hvt](https://github.com/Solo5/solo5),
-[Solo5-spt](https://github.com/Solo5/solo5) and [Qemu](https://qemu.org). For all
+[Solo5-spt](https://github.com/Solo5/solo5) and [QEMU](https://qemu.org). For all
 monitors of [Solo5](https://github.com/Solo5/solo5) `urunc` allows the access
 of both network and block storage through
 [Solo5](https://github.com/Solo5/solo5)'s I/O interface. For
-[Qemu](https://qemu.org), `urunc` supports only network access, through
+[QEMU](https://qemu.org), `urunc` supports only network access, through
 virtio-net.
 
 For the time being, the block image that the
@@ -205,13 +205,13 @@ applications that can be easily used on top of
 unikernel frameworks, provides support for both Xen and KVM hypervisors.
 Especially in the case of KVM,
 [Rumprun](https://github.com/cloudkernels/rumprun) supports
-[Qemu](https://www.qemu.org/) and [Solo5-hvt](https://github.com/Solo5/solo5).
+[QEMU](https://www.qemu.org/) and [Solo5-hvt](https://github.com/Solo5/solo5).
 It can access the network through virtio-net in the case of
-[Qemu](https://qemu.org) and using [Solo5](https://github.com/Solo5/solo5)'s
+[QEMU](https://qemu.org) and using [Solo5](https://github.com/Solo5/solo5)'s
 I/O interface in the case of [Solo5](https://github.com/Solo5/solo5).  As far
 as we know, [Rumprun](https://github.com/cloudkernels/rumprun) only supports
 block storage through virtio-block and
-[Solo5](https://github.com/Solo5/solo5)'s I/O in [Qemu](https://qemu.org) and
+[Solo5](https://github.com/Solo5/solo5)'s I/O in [QEMU](https://qemu.org) and
 [Solo5](https://github.com/Solo5/solo5) respectively.
 
 Furthermore, it is also possible to execute
@@ -227,7 +227,7 @@ storage through [Solo5](https://github.com/Solo5/solo5)'s I/O interface.
 In the case of [Rumprun](https://github.com/cloudkernels/rumprun), `urunc`
 provides support for [Solo5-hvt](https://github.com/Solo5/solo5) and
 [Solo5-spt](https://github.com/Solo5/solo5), but not yet for
-[Qemu](https://qemu.org). For all monitors of
+[QEMU](https://qemu.org). For all monitors of
 [Solo5](https://github.com/Solo5/solo5) `urunc` allows the access of both
 network and block storage through [Solo5](https://github.com/Solo5/solo5)'s I/O
 interface. In particular, `urunc` takes advantage of
@@ -298,7 +298,7 @@ repository](https://github.com/mewz-project/mewz/tree/main/examples).
 ### VMMs and other sandbox monitors
 
 [Mewz](https://github.com/Mewz-project/Mewz) can execute only on top of
-[Qemu](https://www.qemu.org/).  It can access the network through a virtio-net
+[QEMU](https://www.qemu.org/).  It can access the network through a virtio-net
 PCI device. In the case of storage,
 [Mewz](https://github.com/Mewz-project/Mewz) only supports an in-memory
 read-only filesystem, which is directly linked along with the kernel.
@@ -306,7 +306,7 @@ read-only filesystem, which is directly linked along with the kernel.
 ### Mewz and `urunc`
 
 In the case of [Mewz](https://github.com/Mewz-project/Mewz), `urunc` provides
-support for [Qemu](https://www.qemu.org/). If the container is configured with
+support for [QEMU](https://www.qemu.org/). If the container is configured with
 network access, then `urunc` will use a virtio-net PCI device to provide
 network access to [Mewz](https://github.com/Mewz-project/Mewz) unikernels.
 
@@ -315,7 +315,7 @@ For more information on packaging
 a look at our [packaging](package/index.md) page.
 
 An example of [Mewz](https://github.com/Mewz-project/Mewz) on top of
-[Qemu](https://qemu.org) with `urunc`:
+[QEMU](https://qemu.org) with `urunc`:
 
 ```bash
 sudo nerdctl run -m 512M --rm -ti --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/hello-server-qemu-mewz:latest
@@ -352,9 +352,9 @@ minimal and fast single-application kernels that we can execute on top of
 
 [Linux](https://github.com/torvalds/linux) has wide support for different
 hardware and virtualization targets. It can execute on top of
-[Qemu](https://qemu.org),
+[QEMU](https://qemu.org),
 [Firecracker](https://github.com/firecracker-microvm/firecracker) and
-[Cloud-Hypervisor](https://www.cloudhypervisor.org/). It can
+[Cloud Hypervisor](https://www.cloudhypervisor.org/). It can
 access the network and storage through various ways (e.g. paravirtualization,
 emulated devices etc.).
 
@@ -362,14 +362,14 @@ emulated devices etc.).
 
 Focusing on the single-application notion of using the
 [Linux](https://github.com/torvalds/linux) kernel, `urunc` provides support for
-[Qemu](https://qemu.org),
+[QEMU](https://qemu.org),
 [Firecracker](https://github.com/firecracker-microvm/firecracker) and
-[Cloud-Hypervisor](https://www.cloudhypervisor.org/). For network,
+[Cloud Hypervisor](https://www.cloudhypervisor.org/). For network,
 `urunc` will make use of virtio-net either through PCI or MMIO, depending on
 the monitor. In the case of storage, `urunc` can use initrd and virtio-block
-over all of the above monitors, 9pfs over [Qemu](https://qemu.org) and virtiofs
-over [Qemu](https://qemu.org) and
-[Cloud-Hypervisor](https://www.cloudhypervisor.org/). In particular, `urunc`
+over all of the above monitors, 9pfs over [QEMU](https://qemu.org) and virtiofs
+over [QEMU](https://qemu.org) and
+[Cloud Hypervisor](https://www.cloudhypervisor.org/). In particular, `urunc`
 takes advantage of the extensive filesystem
 support of [Linux](https://github.com/torvalds/linux) and can directly mount
 containerd's snapshot to a [Linux](https://github.com/torvalds/linux)
@@ -381,9 +381,9 @@ For more information on packaging applications and executing them on top of
 [Linux](https://github.com/torvalds/linux) with `urunc` take a look at our
 [running existing containers tutorial](tutorials/existing-container-linux.md).
 
-/// tab | Qemu
+/// tab | QEMU
 
-An example of an Nginx alpine image on top of [Qemu](https://qemu.org) and
+An example of an NGINX alpine image on top of [QEMU](https://qemu.org) and
 [Linux](https://github.com/torvalds/linux) with `urunc` and devmapper as a
 snapshotter:
 
@@ -407,8 +407,8 @@ sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 ghcr.io/urunc-dev/gue
 
 /// tab | Cloud Hypervisor
 
-An example of an Nginx alpine image on top of
-[Cloud-Hypervisor](https://www.cloudhypervisor.org/) and
+An example of an NGINX alpine image on top of
+[Cloud Hypervisor](https://www.cloudhypervisor.org/) and
 [Linux](https://github.com/torvalds/linux) with `urunc`:
 
 ```bash

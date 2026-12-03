@@ -12,7 +12,7 @@ example](https://github.com/kubernetes-sigs/agent-sandbox/tree/main/examples/uru
 of the Agent Sandbox repository. It runs the
 [`python-runtime-sandbox`](https://github.com/kubernetes-sigs/agent-sandbox/tree/main/examples/python-runtime-sandbox)
 server, a FastAPI application that executes commands on request, as a Linux
-guest over Qemu.
+guest over QEMU.
 
 ## Prerequisites
 

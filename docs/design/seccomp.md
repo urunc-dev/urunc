@@ -22,10 +22,10 @@ supported VMM that provides them. In particular, in the case of:
 
 - Firecracker, `urunc` does not have to do anything more, since Firecracker by
   default makes use of seccomp filters.
-- Qemu, `urunc` makes use of Qemu's sandbox command line options to activate
-  all possible seccomp filters in Qemu.
-- Cloud-Hypervisor, `urunc` makes use of the `--seccomp true` command line
-  option to enable Cloud-Hypervisor's seccomp filters.
+- QEMU, `urunc` makes use of QEMU's sandbox command line options to activate
+  all possible seccomp filters in QEMU.
+- Cloud Hypervisor, `urunc` makes use of the `--seccomp true` command line
+  option to enable Cloud Hypervisor's seccomp filters.
 - Solo5-hvt, `urunc` does not have to do anything more, since solo5-hvt makes use
   of seccomp by itself, as of Solo5 v0.11.0.
 - Solo5-spt, `urunc` cannot do anything since solo5-spt makes use of seccomp by

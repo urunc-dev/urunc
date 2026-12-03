@@ -4,7 +4,7 @@
 
 ## Configuration File Location
 
-`urunc` looks for its configuration file at `/etc/urunc/config.toml` by default. The location can be overridden with the `URUNC_CONFIG_FILE` environment variable, for example `URUNC_CONFIG_FILE=/var/etc/urunc/config.toml`. If the file doesn't exist, `urunc` uses the [default values](#default-values). If it cannot be read or decoded, every `urunc create` fails. The default values give Qemu no data files, which might fail Qemu execution.
+`urunc` looks for its configuration file at `/etc/urunc/config.toml` by default. The location can be overridden with the `URUNC_CONFIG_FILE` environment variable, for example `URUNC_CONFIG_FILE=/var/etc/urunc/config.toml`. If the file doesn't exist, `urunc` uses the [default values](#default-values). If it cannot be read or decoded, every `urunc create` fails. The default values give QEMU no data files, which might fail QEMU execution.
 
 One way to set the variable is to replace the `containerd-shim-urunc-v2` binary that containerd invokes with a small wrapper script that sets it and execs the real shim. For example, move the real shim aside (e.g. to `containerd-shim-urunc-v2.real`) and save the following as `/usr/local/bin/containerd-shim-urunc-v2`:
 
@@ -175,7 +175,7 @@ values.
 
 - [QEMU/KVM](hypervisor-support.md#qemu) - `qemu`
 - [Firecracker](hypervisor-support.md#aws-firecracker) - `firecracker`
-- [Cloud-Hypervisor](hypervisor-support.md#cloud-hypervisor) - `cloud-hypervisor`
+- [Cloud Hypervisor](hypervisor-support.md#cloud-hypervisor) - `cloud-hypervisor`
 - [Solo5-hvt](hypervisor-support.md#solo5-hvt) - `hvt` - Solo5 hvt (KVM-based tender)
 - [Solo5-spt](hypervisor-support.md#solo5-spt) - `spt` - Solo5 spt (Seccomp-based tender)
 - [Hyperlight](hypervisor-support.md#hyperlight) - `hyperlight-unikraft`
@@ -207,24 +207,24 @@ not need any shared libraries from the host. Other files that a monitor needs
 from the host are added with the following fields:
 
 - `host_libs`: The shared libraries of a dynamically linked monitor, like the
-  Qemu package of a distribution or a Solo5 tender built from source, and its
+  QEMU package of a distribution or a Solo5 tender built from source, and its
   dynamic loader. `urunc` does not know how a monitor was built, so it does not
   add any of them by default. Every path must exist on the host and be either a
   regular file or a directory, otherwise the container fails to start. A path
   cannot be, contain or be inside anything that `urunc` adds itself in the
   monitor's execution environment, like `/proc`, `/dev`, `/tmp`, the monitor
-  binary, its control socket or, for Qemu, its data files in `/usr/share/qemu`.
+  binary, its control socket or, for QEMU, its data files in `/usr/share/qemu`.
   For example, `/` can never be listed, while `/usr/share` cannot be listed for
-  Qemu with `data_files`. A path can also not contain or be inside another
+  QEMU with `data_files`. A path can also not contain or be inside another
   listed one, including the ones in the `host_libs` of an extra binary that the
   container uses, like `virtiofsd`, but the same path can be listed in both. A
   directory is mounted with everything inside it, so list only the directories
   with the libraries. For instance, the monitor can connect to any host socket
   inside a listed directory, even though the mount is read-only.
-- `data_files`: Qemu's data files (e.g. BIOS and option ROMs), either as files
-  or as a single directory with all of them. It applies only to Qemu, and the
+- `data_files`: QEMU's data files (e.g. BIOS and option ROMs), either as files
+  or as a single directory with all of them. It applies only to QEMU, and the
   other monitors ignore it. Each listed file is mounted under its own name in
-  `/usr/share/qemu`, where Qemu looks for its data files, so two files cannot
+  `/usr/share/qemu`, where QEMU looks for its data files, so two files cannot
   have the same name. A listed directory is mounted as a whole at the same
   place, so it must be the only entry. Every path must exist on the host,
   otherwise the container fails to start.
@@ -260,15 +260,15 @@ When listing `host_libs`, keep in mind that:
 - Every listed path is a separate mount at each container start, so collecting
   the necessary files in a directory is the optimal setup.
 - `ldd` does not show the libraries loaded at run time with `dlopen()`, like the
-  modules of Qemu (e.g. in `/usr/lib/x86_64-linux-gnu/qemu` on Debian and
+  modules of QEMU (e.g. in `/usr/lib/x86_64-linux-gnu/qemu` on Debian and
   Ubuntu), and its output can change after an upgrade of the monitor.
 - A dynamically linked `virtiofsd` needs its libraries listed too. So does a
   dynamically linked `urunc` in libcontainer mode, since it runs in the
   monitor's execution environment.
 
-The data files that Qemu needs depend on the guest and its devices, and Qemu
+The data files that QEMU needs depend on the guest and its devices, and QEMU
 names the one it misses (e.g. `failed to find romfile "efi-virtio.rom"`). For
-example, the Qemu package of Ubuntu 24.04 (x86_64) needs the following files to
+example, the QEMU package of Ubuntu 24.04 (x86_64) needs the following files to
 boot a Unikraft unikernel with a network interface:
 
 ```toml title="/etc/urunc/config.toml"
@@ -280,7 +280,7 @@ data_files = ["/usr/share/seabios/bios-256k.bin",
 ```
 
 A Linux guest needs `linuxboot_dma.bin` instead of `multiboot_dma.bin`. If it
-is missing, Qemu only warns `Could not open option rom 'linuxboot_dma.bin'` and
+is missing, QEMU only warns `Could not open option rom 'linuxboot_dma.bin'` and
 the guest does not start. Both of them can be listed to boot either kind of
 guest.
 
@@ -293,12 +293,12 @@ can be listed on its own instead:
 data_files = ["/opt/urunc/share/qemu/qemu"]
 ```
 
-This is not possible with the Qemu package of Debian and Ubuntu, whose data
+This is not possible with the QEMU package of Debian and Ubuntu, whose data
 files are spread across `/usr/share/qemu`, `/usr/share/seabios` and
 `/usr/lib/ipxe/qemu`.
 
 The `socket_path` field applies to the monitors that expose a control socket:
-Firecracker (its API socket), Qemu (a QMP socket) and Cloud Hypervisor (its REST
+Firecracker (its API socket), QEMU (a QMP socket) and Cloud Hypervisor (its REST
 API socket). It has no effect on the other monitors. The control socket is
 opt-in: it exists only when `socket_path` is set. If it is not set, the
 monitor runs with no control socket at all; an operator can leave it unset if
@@ -417,7 +417,7 @@ To create a configuration file, you can:
     EOF
     ```
 
-    For Qemu, also add its `data_files` to `[monitors.qemu]`, as described in
+    For QEMU, also add its `data_files` to `[monitors.qemu]`, as described in
     [Monitor Configuration](#monitor-configuration).
 
 ## Configuration Validation

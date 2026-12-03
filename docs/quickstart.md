@@ -16,7 +16,7 @@ Before doing so, please make sure that the host system satisfies the
 following dependencies:
 
 - [Docker](https://docs.docker.com/engine/install/ubuntu/)
-- [Qemu](https://www.qemu.org/)
+- [QEMU](https://www.qemu.org/)
 - `urunc` and `containerd-shim-urunc-v2` binaries.
 
 ### Install Docker
@@ -49,22 +49,22 @@ sudo make -C urunc install
 
 ### A Docker example
 
-We will try out a Unikraft unikernel over [Qemu](https://www.qemu.org/).
+We will try out a Unikraft unikernel over [QEMU](https://www.qemu.org/).
 
-#### Install Qemu
+#### Install QEMU
 
-Let's make sure that [Qemu](https://www.qemu.org/download/) is installed:
+Let's make sure that [QEMU](https://www.qemu.org/download/) is installed:
 
 ```bash
 sudo apt install -y qemu-system
 ```
 
 `urunc` creates a minimal execution environment for each monitor, which by
-default contains no host libraries. However, since the Qemu package is
+default contains no host libraries. However, since the QEMU package is
 dynamically linked, it cannot start without its shared libraries. Therefore,
-the host directories with Qemu's libraries need to be listed in the `host_libs`
+the host directories with QEMU's libraries need to be listed in the `host_libs`
 field of [`urunc`'s configuration](configuration.md#monitor-fields).
-Moreover, Qemu's data files (e.g. BIOS) need to be listed in the `data_files`
+Moreover, QEMU's data files (e.g. BIOS) need to be listed in the `data_files`
 field. For example, on Debian and Ubuntu (x86_64), the following configuration
 lists the data files of Unikraft and Linux guests and a coarse-grained
 selection of host libraries:
@@ -86,7 +86,7 @@ On arm64, leave out `/lib64`, which does not exist there, since every listed
 path must exist on the host.
 
 Please use a much more fine-grained list of libraries in production: the files
-that `ldd` shows for Qemu. On Debian and Ubuntu (x86_64), the following command
+that `ldd` shows for QEMU. On Debian and Ubuntu (x86_64), the following command
 prints them:
 
 ```bash
@@ -98,7 +98,7 @@ the containers start slower.
 
 #### Run the unikernel
 
-Now we are ready to run Nginx as a Unikraft unikernel using [Docker](https://docs.docker.com/engine/install/ubuntu/) and `urunc`:
+Now we are ready to run NGINX as a Unikraft unikernel using [Docker](https://docs.docker.com/engine/install/ubuntu/) and `urunc`:
 
 ```console
 $ docker run --rm -d --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/nginx-qemu-unikraft-initrd:latest
@@ -112,7 +112,7 @@ $ docker inspect 87929ac7cf3cc832c5fb9a4f1aaf0244fe6e78164953ba36f2924a9bd486f61
                     "IPAddress": "172.17.0.2",
 ```
 
-Finally, we can curl the Nginx server running inside Unikraft with:
+Finally, we can curl the NGINX server running inside Unikraft with:
 
 ```console
 $ curl 172.17.0.2
@@ -326,7 +326,7 @@ cd solo5
 sudo cp tenders/hvt/solo5-hvt /usr/local/bin
 ```
 
-Similarly to [Qemu](#install-qemu), the `solo5-hvt` built this way is
+Similarly to [QEMU](#install-qemu), the `solo5-hvt` built this way is
 dynamically linked, so its shared libraries need to be listed in the `host_libs`
 field of `urunc`'s configuration:
 
@@ -338,7 +338,7 @@ host_libs = ["/lib", "/lib64", "/usr/lib"]
 EOF
 ```
 
-As with Qemu, leave out `/lib64` on arm64.
+As with QEMU, leave out `/lib64` on arm64.
 
 If `/etc/urunc/config.toml` already has a `[monitors.hvt]` table, add
 `host_libs` to it instead of appending a second one, since a table cannot be

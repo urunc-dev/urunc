@@ -627,7 +627,7 @@ Then, we create the `urunc-deploy` daemonset:
 kubectl apply -f deployment/urunc-deploy/urunc-deploy/base/urunc-deploy.yaml
 ```
 
-Finally, we need to create the appropriate k8s runtime class:
+Finally, we need to create the appropriate Kubernetes runtime class:
 
 ```bash
 kubectl apply -f deployment/urunc-deploy/runtimeclasses/runtimeclass.yaml

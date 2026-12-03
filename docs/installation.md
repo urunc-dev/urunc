@@ -28,7 +28,7 @@ with virtiofsd. Specifically:
 - [solo5-{hvt|spt}](https://github.com/Solo5/solo5)
 - [qemu](https://www.qemu.org/)
 - [firecracker](https://github.com/firecracker-microvm/firecracker)
-- [Cloud-Hypervisor](https://github.com/cloud-hypervisor/cloud-hypervisor)
+- [Cloud Hypervisor](https://github.com/cloud-hypervisor/cloud-hypervisor)
 - [Hyperlight-unikraft](https://github.com/hyperlight-dev/hyperlight-unikraft)
 - [virtiofsd](https://virtio-fs.gitlab.io/)
 
@@ -405,11 +405,11 @@ Therefore, three fields need to be updated in [`urunc`'s
 configuration](configuration.md):
 
 1. the `path` field of each monitor,
-2. the `data_files` field of Qemu,
+2. the `data_files` field of QEMU,
 3. the `path` field of virtiofsd.
 
 Change or append the following lines in `urunc`'s configuration
-(on arm64, Qemu's binary is `qemu-system-aarch64`):
+(on arm64, QEMU's binary is `qemu-system-aarch64`):
 
 ```toml title="/etc/urunc/config.toml"
 [monitors.qemu]
@@ -439,10 +439,10 @@ path = "/opt/urunc/bin/virtiofsd"
 
 Alternatively, each monitor can be simply downloaded or built from source.
 
-A monitor that is dynamically linked, like the Qemu package of a distribution or
+A monitor that is dynamically linked, like the QEMU package of a distribution or
 Solo5 built from source, needs its shared libraries listed in the `host_libs`
 field of [`urunc`'s configuration](configuration.md#monitor-fields). In
-addition, Qemu needs its data files, or a single directory with all of them,
+addition, QEMU needs its data files, or a single directory with all of them,
 listed in the `data_files` field.
 
 #### Solo5
@@ -462,9 +462,9 @@ sudo cp tenders/spt/solo5-spt /usr/local/bin
 
     Building both `solo5-hvt` and `solo5-spt` requires `libseccomp-dev` and `pkg-config`.
 
-#### Qemu
+#### QEMU
 
-[Qemu](https://www.qemu.org/) is a popular VMM and emulator which is available
+[QEMU](https://www.qemu.org/) is a popular VMM and emulator which is available
 as a package from the vast majority of Linux distributions. In apt-based
 distributions:
 
@@ -490,9 +490,9 @@ sudo mv release-${VERSION}-${ARCH}/firecracker-${VERSION}-${ARCH} /usr/local/bin
 rm -fr release-${VERSION}-${ARCH}
 ```
 
-#### Cloud-Hypervisor
+#### Cloud Hypervisor
 
-[Cloud-Hypervisor](https://github.com/cloud-hypervisor/cloud-hypervisor)
+[Cloud Hypervisor](https://github.com/cloud-hypervisor/cloud-hypervisor)
 provides releases with statically-built binaries. To get a specific version
 (e.g. v[[ versions.clh ]]):
 
@@ -533,7 +533,7 @@ Alternatively, `hluk` can be installed from
 
 #### Virtiofsd
 
-As an alternative to 9pfs, `urunc` can configure Qemu to use
+As an alternative to 9pfs, `urunc` can configure QEMU to use
 [virtiofs](https://virtio-fs.gitlab.io/). To do that, `virtiofsd` is necessary.
 By default `urunc` searches for the `virtiofsd` binary under `/usr/libexec`.
 However, the path for virtiofsd can be set in the respective section of
@@ -716,7 +716,7 @@ sudo nerdctl run --rm -ti --snapshotter devmapper --runtime io.containerd.urunc.
     2:M 02 Dec 22:44:14.451 * The server is now ready to accept connections on port 6379
     ```
 
-### Run an Nginx Unikraft unikernel over Qemu { #run-a-nginx-unikraft-unikernel-over-qemu }
+### Run an NGINX Unikraft unikernel over QEMU { #run-a-nginx-unikraft-unikernel-over-qemu }
 
 ```bash
 sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/nginx-qemu-unikraft-initrd:latest
@@ -734,7 +734,7 @@ sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubifi
           Epimetheus 0.12.0~4c7352c0-custom
     ```
 
-### Run an Nginx Unikraft unikernel over Firecracker { #run-a-nginx-unikraft-unikernel-over-firecracker }
+### Run an NGINX Unikraft unikernel over Firecracker { #run-a-nginx-unikraft-unikernel-over-firecracker }
 
 ```bash
 sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/nginx-firecracker-unikraft-initrd:latest

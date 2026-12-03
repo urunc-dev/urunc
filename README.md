@@ -18,7 +18,7 @@ instead of spawning a simple process, it uses a Virtual Machine Monitor (VMM) or
 a sandbox monitor to run the guest. The monitor becomes the process of the
 container and `urunc` does not require any agent inside the guest.
 
-![Running Nginx as a Unikraft unikernel with Docker and urunc](docs/assets/images/urunc-docker.gif)
+![Running NGINX as a Unikraft unikernel with Docker and urunc](docs/assets/images/urunc-docker.gif)
 
 ## Quick start
 
@@ -38,7 +38,7 @@ for bin in urunc containerd-shim-urunc-v2; do
 done
 ```
 
-Then, run Nginx as a Unikraft unikernel (the image is available for x86_64):
+Then, run NGINX as a Unikraft unikernel (the image is available for x86_64):
 
 ```console
 $ docker run -d --name nginx --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/nginx-firecracker-unikraft-initrd:latest
@@ -59,7 +59,7 @@ $ curl 172.17.0.2
 ```
 
 The [quickstart guide](https://urunc.io/quickstart/) describes the setup with
-Qemu, as well as with containerd and nerdctl. For all the monitors, please follow
+QEMU, as well as with containerd and nerdctl. For all the monitors, please follow
 the [installation guide](https://urunc.io/installation/) and for an existing
 Kubernetes cluster the [k8s
 guide](https://urunc.io/tutorials/How-to-urunc-on-k8s/).
@@ -72,12 +72,12 @@ and monitors are supported:
 | Guest    | VM/Sandbox Monitor                  | Arch        | Storage                                                                 |
 | -------- | ----------------------------------- | ----------- | ----------------------------------------------------------------------- |
 | Rumprun  | Solo5-hvt, Solo5-spt                | x86,aarch64 | Block/Devmapper                                                         |
-| Unikraft | Qemu, Firecracker, Hyperlight       | x86         | Initrd, 9pfs (Qemu)                                                     |
-| MirageOS | Qemu, Solo5-hvt, Solo5-spt          | x86,aarch64 | Block (Solo5)                                                           |
-| Mewz     | Qemu                                | x86         | In-memory                                                               |
-| Linux    | Qemu, Firecracker, Cloud-Hypervisor | x86,aarch64 | Initrd, Block/Devmapper, 9pfs (Qemu), Virtiofs (Qemu, Cloud-Hypervisor) |
-| Hermit   | Qemu                                | x86         | Initrd                                                                  |
-| FreeBSD  | Qemu, Firecracker                   | x86         | Block/Devmapper, 9pfs (Qemu)                                            |
+| Unikraft | QEMU, Firecracker, Hyperlight       | x86         | Initrd, 9pfs (QEMU)                                                     |
+| MirageOS | QEMU, Solo5-hvt, Solo5-spt          | x86,aarch64 | Block (Solo5)                                                           |
+| Mewz     | QEMU                                | x86         | In-memory                                                               |
+| Linux    | QEMU, Firecracker, Cloud Hypervisor | x86,aarch64 | Initrd, Block/Devmapper, 9pfs (QEMU), Virtiofs (QEMU, Cloud Hypervisor) |
+| Hermit   | QEMU                                | x86         | Initrd                                                                  |
+| FreeBSD  | QEMU, Firecracker                   | x86         | Block/Devmapper, 9pfs (QEMU)                                            |
 
 Feel free to [contact](#contact) us for a specific unikernel framework or similar
 technologies that you would like to see in `urunc`.

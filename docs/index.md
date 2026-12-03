@@ -28,7 +28,7 @@ workload, and keep the OCI images, Docker and Kubernetes.
 <p class="flex-label">Guests</p>
 <p class="pills"><a class="pill" href="unikernel-support/#unikraft">Unikraft</a><a class="pill" href="unikernel-support/#mirage">MirageOS</a><a class="pill" href="unikernel-support/#rumprun">Rumprun</a><a class="pill" href="unikernel-support/#hermit">Hermit</a><a class="pill" href="unikernel-support/#mewz">Mewz</a><a class="pill" href="unikernel-support/#linux">Linux</a><a class="pill" href="unikernel-support/#freebsd">FreeBSD</a></p>
 <p class="flex-label">Monitors</p>
-<p class="pills"><a class="pill" href="hypervisor-support/#qemu">Qemu</a><a class="pill" href="hypervisor-support/#aws-firecracker">Firecracker</a><a class="pill" href="hypervisor-support/#cloud-hypervisor">Cloud Hypervisor</a><a class="pill" href="hypervisor-support/#hyperlight">Hyperlight</a><a class="pill" href="hypervisor-support/#solo5-hvt">Solo5-hvt</a><a class="pill" href="hypervisor-support/#solo5-spt">Solo5-spt</a></p>
+<p class="pills"><a class="pill" href="hypervisor-support/#qemu">QEMU</a><a class="pill" href="hypervisor-support/#aws-firecracker">Firecracker</a><a class="pill" href="hypervisor-support/#cloud-hypervisor">Cloud Hypervisor</a><a class="pill" href="hypervisor-support/#hyperlight">Hyperlight</a><a class="pill" href="hypervisor-support/#solo5-hvt">Solo5-hvt</a><a class="pill" href="hypervisor-support/#solo5-spt">Solo5-spt</a></p>
 <p class="flex-note">On x86_64 and aarch64, next to <code>runc</code> and the other runtimes of the cluster. See the <a href="supported-platforms/">supported platforms</a> and <a href="similar-projects/">similar projects</a>.</p>
 </div>
 

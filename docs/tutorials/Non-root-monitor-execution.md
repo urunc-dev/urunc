@@ -35,7 +35,7 @@ sudo nerdctl run --user 65534:65534 --runtime "io.containerd.urunc.v2" --rm -it 
 
 ///
 
-### In a k8s deployment
+### In a Kubernetes deployment { #in-a-k8s-deployment }
 
 Similarly, in the case of Kubernetes, we can specify the user
 and the groups of the monitor process by defining the container's user and groups. We can do that in
