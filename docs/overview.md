@@ -83,21 +83,13 @@ On hosts without KVM, the [Solo5-spt](hypervisor-support.md#solo5-spt) monitor
 runs MirageOS and Rumprun unikernels as processes that are restricted to a few
 system calls with seccomp.
 
-## How it compares
+## Similar projects { #how-it-compares }
 
-The following table summarizes the main differences between `urunc` and other
-container runtimes:
-
-<div class="table-compare" markdown>
-
-| | runc | [gVisor](https://gvisor.dev/docs/architecture_guide/intro/) | [Kata Containers](https://github.com/kata-containers/kata-containers/blob/main/docs/design/architecture/README.md) | urunc |
-|---|---|---|---|---|
-| The application runs on | the host kernel | a user-space kernel (Sentry) | a Linux guest kernel | a unikernel, or a Linux or FreeBSD guest kernel |
-| Isolation unit | container | sandbox | VM per pod | VM or sandbox per container |
-| Agent inside the guest | no guest | no guest | yes | not required |
-| Host processes, besides the shim | the application | Sentry, Gofer | VMM, `virtiofsd` | the monitor (and `virtiofsd` for virtiofs) |
-
-</div>
+`urunc` is one of several open source projects that isolate containers from the
+host, such as Kata Containers, gVisor and Hyperlight. They take different
+approaches, they can run side by side in the same cluster, and some of them
+share building blocks. The [similar projects](similar-projects.md) page
+describes each one and how it relates to `urunc`.
 
 ## When not to use urunc
 
@@ -120,7 +112,7 @@ Unikernels and minimal VMs are a good fit for a variety of use cases, such as:
 
 - **Sandboxing**: The strong VM-based isolation, along with the minimized
   attack surface of unikernels, suits untrusted, multi-tenant or sensitive
-  applications.
+  applications, such as [AI agents](tutorials/ai-agent.md).
 - **CI/CD**: Every build or test job can run in a throwaway VM, while the job
   remains a container image in the existing pipelines and registries.
 - **Serverless and FaaS**: The fast instantiation of unikernels satisfies the
@@ -129,8 +121,7 @@ Unikernels and minimal VMs are a good fit for a variety of use cases, such as:
 - **Edge and low-resource devices**: Small guests fit the resource constraints
   of edge devices. In a [small
   experiment](https://nubificus.co.uk/blog/runtime_benchmarking_rpi/), a
-  Raspberry Pi 5 with 8 GB of RAM ran up to 430 pods with `urunc`, 176 with
-  gVisor and 65 with Kata Containers, while `runc` without a sandbox ran 487.
+  Raspberry Pi 5 with 8 GB of RAM ran up to 430 pods with `urunc`.
 - **Microservices**: The almost diminished *OS noise* of unikernels can improve
   the execution of applications, making them an attractive fit for
   microservices.

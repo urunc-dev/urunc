@@ -9,10 +9,12 @@ In this section we include some end-to-end guides on deploying
 - [Running `urunc` with kind](Running-urunc-with-kind.md)
 - [`urunc` in EKS](eks-tutorial.md)
 - [Knative integration](knative.md)
+- [Agent Sandbox with `urunc`](agent-sandbox.md)
 
 ## Workloads
 
 - [Running existing containers over Linux](existing-container-linux.md)
+- [Sandboxing an AI agent](ai-agent.md)
 - [Running FreeBSD workloads in `urunc`](freebsd-workloads.md)
 - [Running vAccel-enabled Containers with `urunc`](Running-vaccel-with-urunc.md)
 

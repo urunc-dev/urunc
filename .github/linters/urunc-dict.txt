@@ -531,3 +531,7 @@ setuptools
 defconfig
 longterm
 netfilter
+kindnet
+MSHV
+opencode
+systrap

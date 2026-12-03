@@ -2,6 +2,7 @@ nav:
   - Overview:
       - overview.md
       - supported-platforms.md
+      - similar-projects.md
       - Monitors: hypervisor-support.md
       - Unikernels and other guests: unikernel-support.md
   - Get started:
@@ -17,8 +18,10 @@ nav:
           - kind: tutorials/Running-urunc-with-kind.md
           - Amazon EKS: tutorials/eks-tutorial.md
           - Knative: tutorials/knative.md
+          - Agent Sandbox: tutorials/agent-sandbox.md
       - Workloads:
           - Existing containers over Linux: tutorials/existing-container-linux.md
+          - AI agents: tutorials/ai-agent.md
           - FreeBSD: tutorials/freebsd-workloads.md
           - vAccel: tutorials/Running-vaccel-with-urunc.md
       - Building and packaging:

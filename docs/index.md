@@ -11,10 +11,11 @@ hide:
 
 <p class="hero-badge"><a href="https://cncf.io">CNCF Sandbox project</a></p>
 
-# VM isolation at container density
+# Unikernels and minimal VMs, as containers
 
-`urunc` runs every container in its own unikernel or minimal VM. Same OCI
-images, same Docker and Kubernetes, with a per-pod overhead close to `runc`.
+`urunc` is an open container runtime that runs every container in its own
+unikernel or minimal VM. Pick the guest and the monitor that fit each
+workload, and keep the OCI images, Docker and Kubernetes.
 { .hero-text }
 
 [Get started](getting-started/index.md){ .md-button .md-button--primary }
@@ -22,22 +23,13 @@ images, same Docker and Kubernetes, with a per-pod overhead close to `runc`.
 
 </div>
 
-<div class="bench" markdown>
-
-<p class="bench-title">Sandboxed pods on one Raspberry Pi 5</p>
-<p class="bench-sub">8 GB of RAM, K3s, a small HTTP server per pod. <code>runc</code>, with no sandbox, fits 487.</p>
-
-<div class="bench-rows">
-<div class="bench-row bench-row--urunc"><span class="bench-label"><b>urunc</b> Rumprun on Solo5-spt</span><span class="bench-bar" style="--v:0.883"></span><span class="bench-num">430</span></div>
-<div class="bench-row bench-row--urunc"><span class="bench-label"><b>urunc</b> Unikraft on Qemu</span><span class="bench-bar" style="--v:0.544"></span><span class="bench-num">265</span></div>
-<div class="bench-row bench-row--urunc"><span class="bench-label"><b>urunc</b> Linux on Firecracker</span><span class="bench-bar" style="--v:0.431"></span><span class="bench-num">210</span></div>
-<div class="bench-row"><span class="bench-label"><b>gVisor</b> </span><span class="bench-bar" style="--v:0.361"></span><span class="bench-num">176</span></div>
-<div class="bench-row"><span class="bench-label"><b>Kata</b> Firecracker</span><span class="bench-bar" style="--v:0.133"></span><span class="bench-num">65</span></div>
-<div class="bench-row"><span class="bench-label"><b>Kata</b> Qemu</span><span class="bench-bar" style="--v:0.043"></span><span class="bench-num">21</span></div>
-</div>
-
-<p class="bench-note">Maximum pods that the node runs reliably. From our <a href="https://nubificus.co.uk/blog/runtime_benchmarking_rpi/">May 2026 experiment</a>; new numbers are on the way.</p>
-
+<div class="flex-card">
+<p class="flex-title">Pick per container</p>
+<p class="flex-label">Guests</p>
+<p class="pills"><a class="pill" href="unikernel-support/#unikraft">Unikraft</a><a class="pill" href="unikernel-support/#mirage">MirageOS</a><a class="pill" href="unikernel-support/#rumprun">Rumprun</a><a class="pill" href="unikernel-support/#hermit">Hermit</a><a class="pill" href="unikernel-support/#mewz">Mewz</a><a class="pill" href="unikernel-support/#linux">Linux</a><a class="pill" href="unikernel-support/#freebsd">FreeBSD</a></p>
+<p class="flex-label">Monitors</p>
+<p class="pills"><a class="pill" href="hypervisor-support/#qemu">Qemu</a><a class="pill" href="hypervisor-support/#aws-firecracker">Firecracker</a><a class="pill" href="hypervisor-support/#cloud-hypervisor">Cloud Hypervisor</a><a class="pill" href="hypervisor-support/#hyperlight">Hyperlight</a><a class="pill" href="hypervisor-support/#solo5-hvt">Solo5-hvt</a><a class="pill" href="hypervisor-support/#solo5-spt">Solo5-spt</a></p>
+<p class="flex-note">On x86_64 and aarch64, next to <code>runc</code> and the other runtimes of the cluster. See the <a href="supported-platforms/">supported platforms</a> and <a href="similar-projects/">similar projects</a>.</p>
 </div>
 
 </div>
@@ -87,10 +79,10 @@ spec:
 
     ---
 
-    Run untrusted or multi-tenant code behind a VM boundary, with its own
-    guest kernel per container and a confined monitor on the host.
+    Run untrusted code, such as AI agents, behind a VM boundary, with a guest
+    kernel per container and a confined monitor on the host.
 
-    [:octicons-arrow-right-24: How it isolates](overview.md#a-confined-monitor)
+    [:octicons-arrow-right-24: Sandbox an AI agent](tutorials/ai-agent.md)
 
 -   :material-source-branch-check:{ .lg .middle } **CI/CD**
 
@@ -114,8 +106,8 @@ spec:
 
     ---
 
-    Up to 430 sandboxed pods on a Raspberry Pi 5 with 8 GB of RAM. `urunc`
-    runs on x86_64 and aarch64.
+    Small guests leave room for many sandboxes on small devices, e.g. up to
+    430 pods on a Raspberry Pi 5 with 8 GB of RAM.
 
     [:octicons-arrow-right-24: The benchmark](https://nubificus.co.uk/blog/runtime_benchmarking_rpi/)
 
@@ -133,6 +125,22 @@ spec:
 
     [:octicons-arrow-right-24: Learn more](overview.md#the-vm-is-the-container)
 
+-   :material-timer-outline:{ .lg .middle } **Fast**
+
+    ---
+
+    A `urunc` microVM spawns in near-container time
+
+    [:octicons-arrow-right-24: Read the paper](https://dl.acm.org/doi/10.1145/3642977.3652096)
+
+-   :material-feather:{ .lg .middle } **Lightweight**
+
+    ---
+
+    Over 250 microVMs or over 400 unikernels on a single Raspberry Pi 5
+
+    [:octicons-arrow-right-24: See the numbers](https://nubificus.co.uk/blog/runtime_benchmarking_rpi/)
+
 -   :material-docker:{ .lg .middle } **The same tools**
 
     ---
@@ -141,21 +149,13 @@ spec:
 
     [:octicons-arrow-right-24: Learn more](overview.md#the-same-tools-and-workflows)
 
--   :material-tune-variant:{ .lg .middle } **Choice of guest and monitor**
+-   :material-puzzle-outline:{ .lg .middle } **Flexible and extensible**
 
     ---
 
-    From MirageOS over Solo5 to Linux over Cloud-Hypervisor, per container
+    Pick the guest and the monitor per container, and add new ones as they come
 
     [:octicons-arrow-right-24: See the platforms](supported-platforms.md)
-
--   :material-linux:{ .lg .middle } **Existing containers**
-
-    ---
-
-    Boot an existing container image on top of a minimal Linux kernel
-
-    [:octicons-arrow-right-24: Try it](tutorials/existing-container-linux.md)
 
 -   :material-shield-lock-outline:{ .lg .middle } **A confined monitor**
 
@@ -165,19 +165,10 @@ spec:
 
     [:octicons-arrow-right-24: Learn more](overview.md#a-confined-monitor)
 
--   :material-database-outline:{ .lg .middle } **Snapshots as guest storage**
-
-    ---
-
-    Attach the snapshot of the container directly to the guest
-
-    [:octicons-arrow-right-24: Learn more](overview.md#the-containers-snapshot-as-the-rootfs-of-the-guest)
-
 </div>
 
-Not sure if it fits? Check [how it compares](overview.md#how-it-compares) with
-other container runtimes and [when not to use
-it](overview.md#when-not-to-use-urunc).
+Not sure if it fits? Check the [similar projects](similar-projects.md) and
+[when not to use it](overview.md#when-not-to-use-urunc).
 
 ## Explore the documentation
 
