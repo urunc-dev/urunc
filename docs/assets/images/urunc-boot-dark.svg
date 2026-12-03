@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 320" width="720" height="320" role="img" aria-labelledby="t d">
+<title id="t">Time from nerdctl run to the first HTTP answer</title>
+<desc id="d">Median time until NGINX answers. runc: 406 ms. urunc with a Linux guest on Firecracker: 431 ms. urunc with a Unikraft guest on Firecracker: 458 ms. urunc with a Linux guest on Cloud Hypervisor: 485 ms. Each bar is split into the time in containerd, CNI and the shim, the create and start commands of the runtime, and the boot until the first answer.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1.2L9 5L1 8.8z" fill="#a3afb8"/></marker><marker id="b" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1.2L9 5L1 8.8z" fill="#76838d"/></marker>
+<filter id="sh" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="1.5" stdDeviation="2" flood-color="#000000" flood-opacity="0.30"/></filter>
+<linearGradient id="hg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9a3d"/><stop offset="1" stop-color="#ff7d00"/></linearGradient>
+</defs>
+<rect x="73.30000000000001" y="22" width="14" height="14" rx="3" fill="#4a5668" stroke="none" stroke-width="1"/>
+<text x="95.30000000000001" y="34" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="400" fill="#9eaab3" text-anchor="start">containerd, CNI and shim</text>
+<rect x="300.90000000000003" y="22" width="14" height="14" rx="3" fill="#4fa3b0" stroke="none" stroke-width="1"/>
+<text x="322.90000000000003" y="34" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="400" fill="#9eaab3" text-anchor="start">create and start</text>
+<rect x="469.30000000000007" y="22" width="14" height="14" rx="3" fill="#ff7d00" stroke="none" stroke-width="1"/>
+<text x="491.30000000000007" y="34" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="400" fill="#9eaab3" text-anchor="start">boot and first answer</text>
+<line x1="262.0" y1="64" x2="262.0" y2="296" stroke="#414b5c" stroke-width="1"/>
+<text x="262.0" y="318" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="400" fill="#9eaab3" text-anchor="middle">0</text>
+<line x1="332.0" y1="64" x2="332.0" y2="296" stroke="#414b5c" stroke-width="1"/>
+<text x="332.0" y="318" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="400" fill="#9eaab3" text-anchor="middle">100 ms</text>
+<line x1="402.0" y1="64" x2="402.0" y2="296" stroke="#414b5c" stroke-width="1"/>
+<text x="402.0" y="318" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="400" fill="#9eaab3" text-anchor="middle">200 ms</text>
+<line x1="472.0" y1="64" x2="472.0" y2="296" stroke="#414b5c" stroke-width="1"/>
+<text x="472.0" y="318" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="400" fill="#9eaab3" text-anchor="middle">300 ms</text>
+<line x1="542.0" y1="64" x2="542.0" y2="296" stroke="#414b5c" stroke-width="1"/>
+<text x="542.0" y="318" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="400" fill="#9eaab3" text-anchor="middle">400 ms</text>
+<line x1="612.0" y1="64" x2="612.0" y2="296" stroke="#414b5c" stroke-width="1"/>
+<text x="612.0" y="318" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="400" fill="#9eaab3" text-anchor="middle">500 ms</text>
+<text x="248" y="95" font-family="'Roboto Mono',Menlo,Consolas,monospace" font-size="16" font-weight="700" fill="#e8edf0" text-anchor="end">runc</text>
+<text x="248" y="114" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13.5" font-weight="400" fill="#9eaab3" text-anchor="end">nginx:alpine</text>
+<rect x="262" y="84" width="123.65432692307691" height="30" rx="0" fill="#4a5668" stroke="none" stroke-width="1"/>
+<rect x="385.6543269230769" y="84" width="140.05048076923077" height="30" rx="0" fill="#4fa3b0" stroke="none" stroke-width="1"/>
+<rect x="525.7048076923077" y="84" width="20.495192307692307" height="30" rx="0" fill="#ff7d00" stroke="none" stroke-width="1"/>
+<rect x="262" y="84" width="284.19999999999993" height="30" rx="4" fill="none" stroke="#262d3a" stroke-width="2"/>
+<text x="556.1999999999999" y="105" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="15" font-weight="700" fill="#e8edf0" text-anchor="start">406 ms</text>
+<text x="248" y="151" font-family="'Roboto Mono',Menlo,Consolas,monospace" font-size="16" font-weight="700" fill="#e8edf0" text-anchor="end">urunc</text>
+<text x="248" y="170" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13.5" font-weight="400" fill="#9eaab3" text-anchor="end">Linux on Firecracker, initrd (slim)</text>
+<rect x="262" y="140" width="118.6781990521327" height="30" rx="0" fill="#4a5668" stroke="none" stroke-width="1"/>
+<rect x="380.6781990521327" y="140" width="108.66919431279621" height="30" rx="0" fill="#4fa3b0" stroke="none" stroke-width="1"/>
+<rect x="489.3473933649289" y="140" width="74.3526066350711" height="30" rx="0" fill="#ff7d00" stroke="none" stroke-width="1"/>
+<rect x="262" y="140" width="301.70000000000005" height="30" rx="4" fill="none" stroke="#262d3a" stroke-width="2"/>
+<text x="573.7" y="161" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="15" font-weight="700" fill="#e8edf0" text-anchor="start">431 ms</text>
+<text x="248" y="207" font-family="'Roboto Mono',Menlo,Consolas,monospace" font-size="16" font-weight="700" fill="#e8edf0" text-anchor="end">urunc</text>
+<text x="248" y="226" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13.5" font-weight="400" fill="#9eaab3" text-anchor="end">Unikraft on Firecracker</text>
+<rect x="262" y="196" width="117.48256070640177" height="30" rx="0" fill="#4a5668" stroke="none" stroke-width="1"/>
+<rect x="379.4825607064018" y="196" width="99.78940397350993" height="30" rx="0" fill="#4fa3b0" stroke="none" stroke-width="1"/>
+<rect x="479.2719646799117" y="196" width="103.32803532008829" height="30" rx="0" fill="#ff7d00" stroke="none" stroke-width="1"/>
+<rect x="262" y="196" width="320.6" height="30" rx="4" fill="none" stroke="#262d3a" stroke-width="2"/>
+<text x="592.6" y="217" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="15" font-weight="700" fill="#e8edf0" text-anchor="start">458 ms</text>
+<text x="248" y="263" font-family="'Roboto Mono',Menlo,Consolas,monospace" font-size="16" font-weight="700" fill="#e8edf0" text-anchor="end">urunc</text>
+<text x="248" y="282" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13.5" font-weight="400" fill="#9eaab3" text-anchor="end">Linux on Cloud Hypervisor, virtiofs</text>
+<rect x="262" y="252" width="128.207805907173" height="30" rx="0" fill="#4a5668" stroke="none" stroke-width="1"/>
+<rect x="390.207805907173" y="252" width="100.27426160337554" height="30" rx="0" fill="#4fa3b0" stroke="none" stroke-width="1"/>
+<rect x="490.4820675105485" y="252" width="111.01793248945147" height="30" rx="0" fill="#ff7d00" stroke="none" stroke-width="1"/>
+<rect x="262" y="252" width="339.5" height="30" rx="4" fill="none" stroke="#262d3a" stroke-width="2"/>
+<text x="611.5" y="273" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="15" font-weight="700" fill="#e8edf0" text-anchor="start">485 ms</text>
+</svg>

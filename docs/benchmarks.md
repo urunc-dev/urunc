@@ -10,6 +10,16 @@ How long does it take from `nerdctl run` until the application answers? We
 measured that for the same applications with `runc` and with `urunc`, over
 several guests and sandbox monitors.
 
+<figure markdown>
+![Median time until NGINX answers: runc 406 ms, urunc with Linux on Firecracker 431 ms, urunc with Unikraft on Firecracker 458 ms, urunc with Linux on Cloud Hypervisor 485 ms. Each bar is split into containerd, CNI and the shim, the create and start commands of the runtime, and the boot until the first answer.](assets/images/urunc-boot-light.svg#only-light)
+![Median time until NGINX answers: runc 406 ms, urunc with Linux on Firecracker 431 ms, urunc with Unikraft on Firecracker 458 ms, urunc with Linux on Cloud Hypervisor 485 ms. Each bar is split into containerd, CNI and the shim, the create and start commands of the runtime, and the boot until the first answer.](assets/images/urunc-boot-dark.svg#only-dark)
+<figcaption>Time from nerdctl run to the first HTTP answer, for runc and the fastest urunc setups</figcaption>
+</figure>
+
+The fastest `urunc` setups answer 25 ms to 80 ms later than `runc`. They spend
+less time than `runc` to create the container, and more to boot the guest. The
+rest of this section has the details.
+
 ### Setup
 
 | | |
@@ -45,23 +55,36 @@ The only exception is the Cloud Hypervisor row, which uses the image and the
 
 ### Results
 
-Median of 10 runs, along with the fastest and the slowest one:
+Median of 10 runs, along with the range from the fastest to the slowest run.
+For `urunc`, the setup lists the guest, the sandbox monitor and the root
+filesystem. The images pack `nginx:alpine`, or `nginx:alpine-slim` for the slim image.
 
-| Application | Runtime | Guest | Sandbox monitor | Root filesystem | Median | Min | Max | vs `runc` |
-|---|---|---|---|---|---:|---:|---:|---:|
-| NGINX | `runc` | | | overlayfs | 406 ms | 388 ms | 3901 ms | 1.00 |
-| NGINX (slim) | `runc` | | | overlayfs | 413 ms | 385 ms | 2829 ms | 1.02 |
-| NGINX (slim) | `urunc` | Linux | Firecracker | initrd | 431 ms | 408 ms | 525 ms | 1.06 |
-| NGINX | `urunc` | Unikraft | Firecracker | initrd | 458 ms | 441 ms | 471 ms | 1.13 |
-| NGINX | `urunc` | Linux | Cloud Hypervisor | virtiofs | 485 ms | 451 ms | 525 ms | 1.19 |
-| NGINX | `urunc` | Linux | QEMU | virtiofs | 509 ms | 494 ms | 562 ms | 1.25 |
-| NGINX | `urunc` | Linux | QEMU | initrd | 530 ms | 499 ms | 553 ms | 1.31 |
-| NGINX | `urunc` | Linux | Firecracker | initrd | 534 ms | 529 ms | 630 ms | 1.32 |
-| NGINX | `urunc` | Linux | Firecracker | block (devmapper) | 605 ms | 581 ms | 700 ms | 1.49 |
-| NGINX | `urunc` | Unikraft | QEMU | initrd | 981 ms | 954 ms | 1013 ms | 2.42 |
-| Redis | `runc` | | | overlayfs | 428 ms | 388 ms | 530 ms | 1.00 |
-| Redis | `urunc` | Rumprun | Solo5-spt | block (devmapper) | 605 ms | 577 ms | 644 ms | 1.41 |
-| Redis | `urunc` | Rumprun | Solo5-hvt | block (devmapper) | 633 ms | 574 ms | 700 ms | 1.48 |
+<div class="table-nowrap" markdown>
+
+**NGINX**
+
+| Runtime | Setup | Median | Range | vs `runc` |
+|---|---|---:|---:|---:|
+| `runc` | `nginx:alpine` | 406 ms | 388–3901 ms | 1.00 |
+| `runc` | `nginx:alpine-slim` | 413 ms | 385–2829 ms | 1.02 |
+| `urunc` | Linux on Firecracker, initrd (slim image) | 431 ms | 408–525 ms | 1.06 |
+| `urunc` | Unikraft on Firecracker, initrd | 458 ms | 441–471 ms | 1.13 |
+| `urunc` | Linux on Cloud Hypervisor, virtiofs | 485 ms | 451–525 ms | 1.19 |
+| `urunc` | Linux on QEMU, virtiofs | 509 ms | 494–562 ms | 1.25 |
+| `urunc` | Linux on QEMU, initrd | 530 ms | 499–553 ms | 1.31 |
+| `urunc` | Linux on Firecracker, initrd | 534 ms | 529–630 ms | 1.32 |
+| `urunc` | Linux on Firecracker, devmapper | 605 ms | 581–700 ms | 1.49 |
+| `urunc` | Unikraft on QEMU, initrd | 981 ms | 954–1013 ms | 2.42 |
+
+**Redis**
+
+| Runtime | Setup | Median | Range | vs `runc` |
+|---|---|---:|---:|---:|
+| `runc` | `redis:alpine` | 428 ms | 388–530 ms | 1.00 |
+| `urunc` | Rumprun on Solo5-spt, devmapper | 605 ms | 577–644 ms | 1.41 |
+| `urunc` | Rumprun on Solo5-hvt, devmapper | 633 ms | 574–700 ms | 1.48 |
+
+</div>
 
 A Linux guest with NGINX answers over Firecracker 25 ms later than the same
 image with `runc`. A Unikraft guest over Firecracker takes 52 ms more. Four
@@ -84,21 +107,26 @@ logged its calls, and `urunc` recorded its
 - **To answer:** from there until the application answers. For `urunc`, this
   includes the boot of the guest.
 
-| Runtime | Guest | Sandbox monitor | Root filesystem | To create | Create | Start | To answer |
-|---|---|---|---|---:|---:|---:|---:|
-| `runc` | | | overlayfs | 181 ms | 199 ms | 6 ms | 30 ms |
-| `urunc` | Linux (slim) | Firecracker | initrd | 166 ms | 149 ms | 3 ms | 104 ms |
-| `urunc` | Linux | Firecracker | initrd | 160 ms | 173 ms | 3 ms | 200 ms |
-| `urunc` | Linux | Firecracker | block (devmapper) | 299 ms | 186 ms | 3 ms | 115 ms |
-| `urunc` | Unikraft | Firecracker | initrd | 166 ms | 138 ms | 3 ms | 146 ms |
-| `urunc` | Linux | QEMU | virtiofs | 171 ms | 135 ms | 4 ms | 202 ms |
-| `urunc` | Unikraft | QEMU | initrd | 163 ms | 144 ms | 3 ms | 667 ms |
+<div class="table-nowrap" markdown>
+
+| Runtime | Setup | To create | Create | Start | To answer |
+|---|---|---:|---:|---:|---:|
+| `runc` | `nginx:alpine` | 181 ms | 199 ms | 6 ms | 30 ms |
+| `urunc` | Linux on Firecracker, initrd (slim image) | 166 ms | 149 ms | 3 ms | 104 ms |
+| `urunc` | Linux on Firecracker, initrd | 160 ms | 173 ms | 3 ms | 200 ms |
+| `urunc` | Linux on Firecracker, devmapper | 299 ms | 186 ms | 3 ms | 115 ms |
+| `urunc` | Unikraft on Firecracker, initrd | 166 ms | 138 ms | 3 ms | 146 ms |
+| `urunc` | Linux on Cloud Hypervisor, virtiofs | 179 ms | 136 ms | 4 ms | 155 ms |
+| `urunc` | Linux on QEMU, virtiofs | 171 ms | 135 ms | 4 ms | 202 ms |
+| `urunc` | Unikraft on QEMU, initrd | 163 ms | 144 ms | 3 ms | 667 ms |
+
+</div>
 
 Every row is the median of each phase, so the phases do not add up exactly to
 the totals above. A few things stand out:
 
-- `urunc` creates a container faster than `runc`, since it does not set up the
-  namespaces and the cgroups for a process on the host.
+- `urunc` spends less time than `runc` in the `create` command, about 150 ms
+  instead of 200 ms.
 - The boot of a guest is what makes `urunc` slower. With the slim image, the
   minimal kernel and an initrd, it takes about 100 ms on Firecracker.
 - The size of the initrd matters. The slim image packs an initrd of about
