@@ -3,19 +3,15 @@
 <desc id="d">A client runs a container with Docker, nerdctl or Kubernetes. On the host, containerd pulls the image from a registry and starts the urunc shim, which invokes urunc. For every container, urunc executes a monitor that runs the guest with the application. The other containers of a pod, such as the pause container, are handed over to runc.</desc>
 <defs><marker id="a" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1.2L9 5L1 8.8z" fill="#a3afb8"/></marker><marker id="b" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1.2L9 5L1 8.8z" fill="#76838d"/></marker>
 <filter id="sh" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="1.5" stdDeviation="2" flood-color="#000000" flood-opacity="0.30"/></filter>
-<pattern id="dots" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="0.9" fill="#3a4454" opacity="0.7"/></pattern>
 <linearGradient id="hg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9a3d"/><stop offset="1" stop-color="#ff7d00"/></linearGradient>
 </defs>
 <rect x="16" y="16" width="168" height="214" rx="10" fill="#262d3a" stroke="#414b5c" stroke-width="1" filter="url(#sh)"/>
-<rect x="16" y="16" width="168" height="214" rx="10" fill="url(#dots)" stroke="none" stroke-width="1"/>
 <g transform="translate(32 27) scale(1.125)" fill="none" stroke="#6fc0cc" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="2.5" width="13" height="11" rx="2"/><path d="M4.5 6l2 2-2 2M8.5 10.5h3"/></g>
 <text x="58" y="42" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="700" fill="#6fc0cc" text-anchor="start" letter-spacing="0.07em">CLIENT</text>
 <rect x="236" y="16" width="508" height="408" rx="10" fill="#262d3a" stroke="#414b5c" stroke-width="1" filter="url(#sh)"/>
-<rect x="236" y="16" width="508" height="408" rx="10" fill="url(#dots)" stroke="none" stroke-width="1"/>
 <g transform="translate(252 27) scale(1.125)" fill="none" stroke="#6fc0cc" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="12" height="5" rx="1.5"/><rect x="2" y="9" width="12" height="5" rx="1.5"/><path d="M4.5 4.5h.01M4.5 11.5h.01"/></g>
 <text x="278" y="42" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="700" fill="#6fc0cc" text-anchor="start" letter-spacing="0.07em">HOST</text>
 <rect x="796" y="16" width="148" height="214" rx="10" fill="#262d3a" stroke="#414b5c" stroke-width="1" filter="url(#sh)"/>
-<rect x="796" y="16" width="148" height="214" rx="10" fill="url(#dots)" stroke="none" stroke-width="1"/>
 <g transform="translate(812 27) scale(1.125)" fill="none" stroke="#6fc0cc" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="8" cy="3.8" rx="5.5" ry="2"/><path d="M2.5 3.8v8.4c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2V3.8M2.5 8c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2"/></g>
 <text x="838" y="42" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="700" fill="#6fc0cc" text-anchor="start" letter-spacing="0.07em">REGISTRY</text>
 <rect x="26" y="64" width="148" height="34" rx="17.0" fill="#34404f" stroke="#4a5668" stroke-width="1" filter="url(#sh)"/>

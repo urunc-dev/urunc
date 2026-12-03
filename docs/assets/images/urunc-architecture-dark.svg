@@ -3,11 +3,9 @@
 <desc id="d">urunc runs the monitor inside the namespaces of the container, with a dedicated rootfs that contains the monitor binary, the devices that it needs and the rootfs of the container. The traffic of the network interface of the container is redirected with tc to a tap device of the guest. The snapshot of the container reaches the guest as a block device, through virtiofs or 9pfs, or the guest uses an initrd from the image.</desc>
 <defs><marker id="a" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1.2L9 5L1 8.8z" fill="#a3afb8"/></marker><marker id="b" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1.2L9 5L1 8.8z" fill="#76838d"/></marker>
 <filter id="sh" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="1.5" stdDeviation="2" flood-color="#000000" flood-opacity="0.30"/></filter>
-<pattern id="dots" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="0.9" fill="#3a4454" opacity="0.7"/></pattern>
 <linearGradient id="hg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9a3d"/><stop offset="1" stop-color="#ff7d00"/></linearGradient>
 </defs>
 <rect x="16" y="16" width="928" height="528" rx="10" fill="#262d3a" stroke="#414b5c" stroke-width="1" filter="url(#sh)"/>
-<rect x="16" y="16" width="928" height="528" rx="10" fill="url(#dots)" stroke="none" stroke-width="1"/>
 <g transform="translate(32 27) scale(1.125)" fill="none" stroke="#6fc0cc" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.5l6 3.2v6.6l-6 3.2-6-3.2V4.7z"/><path d="M2 4.7l6 3.2 6-3.2M8 7.9v6.6"/></g>
 <text x="58" y="42" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="700" fill="#6fc0cc" text-anchor="start" letter-spacing="0.07em">CONTAINER (NAMESPACES OF THE CONTAINER)</text>
 <rect x="36" y="66" width="580" height="382" rx="10" fill="none" stroke="#414b5c" stroke-width="1"/>
