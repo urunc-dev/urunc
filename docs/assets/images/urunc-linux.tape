@@ -18,29 +18,31 @@ Type "ssh -t $URUNC_DEMO_SSH" Enter
 Sleep 6s
 Type `export PS1='\[\e[38;2;255;125;0m\]$\[\e[0m\] ' PS2='  '; clear` Enter
 Sleep 1s
-Show
-
-Hide
-Type "cd redis; docker rmi -f redis-urunc >/dev/null 2>&1; clear" Enter
+Type "cd ~/redis; docker rm -f redis >/dev/null 2>&1; docker rmi -f redis-urunc >/dev/null 2>&1" Enter
+Sleep 2s
+Type "clear" Enter
 Sleep 2s
 Show
 Sleep 500ms
-Type "cat Containerfile" Enter
+Type `cat Containerfile` Enter
+Wait+Screen@90s /FROM/
 Sleep 2s
-Type "docker build -q -f Containerfile -t redis-urunc ." Enter
-Wait+Screen@30s /sha256:/
-Sleep 1s
-Type "docker run -d --name redis --runtime io.containerd.urunc.v2 redis-urunc" Enter
+Type `docker build -q -f Containerfile -t redis-urunc .` Enter
+Wait+Screen@90s /sha256/
+Sleep 2s
+Type `docker run -d --name redis --runtime io.containerd.urunc.v2 redis-urunc` Enter
+Wait+Screen@90s /[0-9a-f]{64}/
 Sleep 7s
-Type "docker logs redis 2>&1 | grep --color=never 'Ready to accept'" Enter
-Wait+Screen /connections tcp/
-Sleep 1s
-Type "redis-cli -h $(docker inspect -f '{{.NetworkSettings.Networks.bridge.IPAddress}}' redis) ping" Enter
-Wait+Screen /PONG/
-Sleep 1s
-Type "ps -o pid,comm -p $(docker inspect -f '{{.State.Pid}}' redis)" Enter
-Wait+Screen /qemu/
+Type `docker inspect redis | grep IPAddress` Enter
+Wait+Screen@90s /172.17/
+Sleep 2s
+Type `redis-cli -h 172.17.0.2 ping` Enter
+Wait+Screen@90s /PONG/
+Sleep 2s
+Type `ps -C qemu-system-x86_64 -o pid,comm` Enter
+Wait+Screen@90s /qemu/
 Sleep 4s
+Sleep 2s
 Hide
 Type "docker rm -f redis >/dev/null" Enter
 Sleep 2s
