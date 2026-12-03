@@ -1,4 +1,4 @@
-# Running urunc with kind (Kubernetes in Docker)
+# urunc with kind
 
 This tutorial sets up `urunc` in a `kind` (Kubernetes in Docker) cluster and
 deploys a test NGINX unikernel.

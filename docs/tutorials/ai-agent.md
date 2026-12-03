@@ -94,6 +94,6 @@ The kernel version differs from the output of `uname -r` on the host.
 - For more control over the kernel and the init of the guest, use a bunnyfile,
   as in [Running existing containers over
   Linux](existing-container-linux.md#preparing-the-image).
-- To run agents as Kubernetes workloads, see [Agent Sandbox with
-  urunc](agent-sandbox.md).
+- To run agents as Kubernetes workloads, see [urunc with Agent
+  Sandbox](agent-sandbox.md).
 - To stop the agent, run `docker rm -f opencode`.

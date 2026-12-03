@@ -1,4 +1,4 @@
-# Sample Unikernel OCI images
+# Sample images
 
 In this document, you can find sample images of unikernels and other guests,
 most of which are used in `urunc`'s end-to-end tests. This might be helpful for

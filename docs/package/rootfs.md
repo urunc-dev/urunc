@@ -1,10 +1,10 @@
 ---
 layout: default
-title: "Creating rootfs for unikernels"
-description: "Packaging and creating unikernel's rootfs"
+title: "Packaging the root filesystem of a unikernel"
+description: "Packaging the root filesystem of a unikernel"
 ---
 
-# Packaging and creating unikernel's rootfs for `urunc`
+# Packaging the root filesystem of a unikernel
 
 The unikernel and libOS ecosystem is highly diverse, with each framework
 offering its own approach to storage. The users can easily get lost on the

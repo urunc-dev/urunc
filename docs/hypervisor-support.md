@@ -1,4 +1,4 @@
-# Supported VMMs and software-based monitors
+# Monitors
 
 One of the main goals of `urunc` is to be a generic OCI unikernel runtime for
 various unikernel frameworks and similar technologies. In order to achieve

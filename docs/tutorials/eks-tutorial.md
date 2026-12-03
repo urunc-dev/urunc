@@ -1,4 +1,4 @@
-# EKS Setup for `urunc`
+# urunc on Amazon EKS
 
 In this tutorial, we’ll walk through the complete process of provisioning an Amazon EKS (Elastic Kubernetes Service) cluster from scratch using the AWS CLI, `eksctl`, and a few supporting tools.
 

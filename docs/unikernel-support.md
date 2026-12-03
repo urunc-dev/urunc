@@ -1,4 +1,4 @@
-# Unikernel support
+# Unikernels and other guests
 
 Unikernels are specialized, minimalistic operating systems constructed to run a
 single application. By compiling only the necessary components of an OS into

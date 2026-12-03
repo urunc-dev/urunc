@@ -1,4 +1,4 @@
-# How to use urunc with k8s
+# urunc on Kubernetes
 
 This guide assumes you have a working Kubernetes cluster.
 

@@ -30,8 +30,8 @@ unikernels as OCI images using the aforementioned tools.
 **Quick links:**
 
 - [Packaging pre-built unikernels](pre-built.md)
-- [Using unikernels from existing OCI images](reuse.md)
-- [Packaging and creating unikernel's rootfs](rootfs.md)
+- [Reusing OCI images that contain unikernels](reuse.md)
+- [Packaging the root filesystem of a unikernel](rootfs.md)
 
 ## Annotations
 

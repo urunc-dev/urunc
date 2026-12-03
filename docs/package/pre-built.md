@@ -1,10 +1,10 @@
 ---
 layout: default
-title: "Pre-built unikernels"
+title: "Packaging pre-built unikernels"
 description: "Packaging pre-built unikernels"
 ---
 
-# Packaging pre-built unikernels for `urunc`
+# Packaging pre-built unikernels
 
 On this page, we will explain the process of packaging an existing / pre-built
 unikernel as an OCI image with the necessary annotations for `urunc`. As an

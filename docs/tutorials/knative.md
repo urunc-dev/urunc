@@ -1,4 +1,4 @@
-# Knative + urunc: Deploying Serverless Unikernels
+# urunc with Knative
 
 This guide walks you through deploying [Knative Serving](https://knative.dev/)
 with `urunc` support on Kubernetes. We provide pre-built binaries for quick setup,

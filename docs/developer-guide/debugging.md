@@ -1,9 +1,9 @@
 ---
-title: Debugging urunc Containers
+title: Debugging urunc containers
 description: "Guide for debugging urunc"
 ---
 
-# Debugging urunc Containers
+# Debugging urunc containers
 
 ## Debugging urunc Containers with cntr
 

@@ -1,6 +1,6 @@
 ---
 layout: default
-title: "Reusing unikernels from OCI images"
+title: "Reusing OCI images that contain unikernels"
 description: "Reusing OCI images that contain unikernels"
 ---
 

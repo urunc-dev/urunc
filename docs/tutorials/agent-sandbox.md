@@ -1,4 +1,4 @@
-# Agent Sandbox with urunc
+# urunc with Agent Sandbox
 
 [Agent Sandbox](https://agent-sandbox.sigs.k8s.io) is a Kubernetes SIG Apps
 project that manages isolated, stateful, singleton workloads, such as the

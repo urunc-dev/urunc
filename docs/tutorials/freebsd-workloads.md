@@ -1,4 +1,4 @@
-# Running FreeBSD workloads in urunc
+# Running FreeBSD workloads
 
 While FreeBSD is not a unikernel framework, it can boot as a lightweight guest
 and run a single application. This guide walks through how to deploy FreeBSD

@@ -1,4 +1,4 @@
-# Running existing containers in `urunc` with Linux
+# Running existing containers over Linux
 
 While Linux is not a unikernel framework, it remains the most widely used kernel
 in cloud infrastructure. As a result, the majority of applications and services

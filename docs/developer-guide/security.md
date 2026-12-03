@@ -1,10 +1,10 @@
 ---
 layout: default
-title: "Security Policy"
+title: "Security policy"
 description: "Security and Vulnerability Reporting"
 ---
 
-# Security Policy
+# Security policy
 
 Security is one of the main goals of `urunc`. If you discover a security issue,
 we ask that you report it promptly and privately to the maintainers. This page
