@@ -93,12 +93,16 @@ example](https://github.com/kubernetes-sigs/agent-sandbox/tree/main/examples/uru
 
 The following table summarizes where the application runs with each runtime:
 
+<div class="table-compare" markdown>
+
 | | runc | [gVisor](https://gvisor.dev/docs/architecture_guide/intro/) | [Kata Containers](https://github.com/kata-containers/kata-containers/blob/main/docs/design/architecture/README.md) | urunc |
 |---|---|---|---|---|
 | The application runs on | the host kernel | an application kernel in user space (Sentry) | a Linux guest kernel | a unikernel, or a Linux or FreeBSD guest kernel |
 | Isolation unit | container | sandbox | VM per pod | VM or sandbox per container |
 | Component inside the guest | no guest | no guest | `kata-agent` | none required |
 | Host processes, besides the shim | the application | Sentry, Gofer | VMM, `virtiofsd` | the monitor (and `virtiofsd` for virtiofs) |
+
+</div>
 
 If something on this page is out of date, please [let us
 know](https://github.com/urunc-dev/urunc/issues) or open a pull request.
