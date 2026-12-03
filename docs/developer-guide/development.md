@@ -26,9 +26,10 @@ version that the CI of `urunc` uses:
 ```bash
 VERSION="v[[ versions.crictl ]]"
 ARCH="$(dpkg --print-architecture)"
-wget https://github.com/kubernetes-sigs/cri-tools/releases/download/$VERSION/crictl-$VERSION-linux-$ARCH.tar.gz
-sudo tar --no-same-owner -zxvf crictl-$VERSION-linux-$ARCH.tar.gz -C /usr/local/bin
-rm -f crictl-$VERSION-linux-$ARCH.tar.gz
+CRICTL_ARCHIVE="crictl-${VERSION}-linux-${ARCH}.tar.gz"
+curl -fsSL -o "${CRICTL_ARCHIVE}" "https://github.com/kubernetes-sigs/cri-tools/releases/download/${VERSION}/${CRICTL_ARCHIVE}" &&
+  sudo tar --no-same-owner -zxvf "${CRICTL_ARCHIVE}" -C /usr/local/bin
+rm -f "${CRICTL_ARCHIVE}"
 ```
 
 Since default endpoints for `crictl` are now deprecated, we need to set them up:

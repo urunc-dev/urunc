@@ -24,9 +24,9 @@ following dependencies:
 First, we need [Docker](https://docs.docker.com/engine/install/ubuntu/).
 
 ```bash
-curl -fsSL https://get.docker.com -o get-docker.sh
-sudo sh get-docker.sh
-rm get-docker.sh
+curl -fsSL -o get-docker.sh https://get.docker.com &&
+  sudo sh get-docker.sh
+rm -f get-docker.sh
 sudo groupadd docker # The group might already exist
 sudo usermod -aG docker $USER
 ```
@@ -182,10 +182,11 @@ sudo systemctl restart containerd
 
 ```bash
 CNI_VERSION=[[ versions.cni_plugins ]]
-wget -q https://github.com/containernetworking/plugins/releases/download/v$CNI_VERSION/cni-plugins-linux-$(dpkg --print-architecture)-v$CNI_VERSION.tgz
+CNI_ARCHIVE="cni-plugins-linux-$(dpkg --print-architecture)-v${CNI_VERSION}.tgz"
 sudo mkdir -p /opt/cni/bin
-sudo tar Cxzvf /opt/cni/bin cni-plugins-linux-$(dpkg --print-architecture)-v$CNI_VERSION.tgz
-rm -f cni-plugins-linux-$(dpkg --print-architecture)-v$CNI_VERSION.tgz
+curl -fsSL -o "${CNI_ARCHIVE}" "https://github.com/containernetworking/plugins/releases/download/v${CNI_VERSION}/${CNI_ARCHIVE}" &&
+  sudo tar Cxzvf /opt/cni/bin "${CNI_ARCHIVE}"
+rm -f "${CNI_ARCHIVE}"
 ```
 
 #### Set up the devmapper thinpool { #setup-thinpool-devmapper }
@@ -198,11 +199,11 @@ The scripts use the `bc` and `dmsetup` tools:
 
 ```bash
 sudo apt install -y bc dmsetup
-wget -q https://raw.githubusercontent.com/urunc-dev/urunc/refs/heads/main/script/dm_create.sh
-wget -q https://raw.githubusercontent.com/urunc-dev/urunc/refs/heads/main/script/dm_reload.sh
 sudo mkdir -p /usr/local/bin/scripts
-sudo install -m 0755 dm_create.sh /usr/local/bin/scripts/dm_create.sh
-sudo install -m 0755 dm_reload.sh /usr/local/bin/scripts/dm_reload.sh
+curl -fsSL -o dm_create.sh https://raw.githubusercontent.com/urunc-dev/urunc/refs/heads/main/script/dm_create.sh &&
+  sudo install -m 0755 dm_create.sh /usr/local/bin/scripts/dm_create.sh
+curl -fsSL -o dm_reload.sh https://raw.githubusercontent.com/urunc-dev/urunc/refs/heads/main/script/dm_reload.sh &&
+  sudo install -m 0755 dm_reload.sh /usr/local/bin/scripts/dm_reload.sh
 rm -f dm_create.sh dm_reload.sh
 sudo /usr/local/bin/scripts/dm_create.sh
 ```
@@ -283,9 +284,10 @@ After installing [containerd](https://github.com/containerd/containerd) a nifty 
 
 ```bash
 NERDCTL_VERSION=[[ versions.nerdctl ]]
-wget -q https://github.com/containerd/nerdctl/releases/download/v$NERDCTL_VERSION/nerdctl-$NERDCTL_VERSION-linux-$(dpkg --print-architecture).tar.gz
-sudo tar Cxzvf /usr/local/bin nerdctl-$NERDCTL_VERSION-linux-$(dpkg --print-architecture).tar.gz
-rm -f nerdctl-$NERDCTL_VERSION-linux-$(dpkg --print-architecture).tar.gz
+NERDCTL_ARCHIVE="nerdctl-${NERDCTL_VERSION}-linux-$(dpkg --print-architecture).tar.gz"
+curl -fsSL -o "${NERDCTL_ARCHIVE}" "https://github.com/containerd/nerdctl/releases/download/v${NERDCTL_VERSION}/${NERDCTL_ARCHIVE}" &&
+  sudo tar Cxzvf /usr/local/bin "${NERDCTL_ARCHIVE}"
+rm -f "${NERDCTL_ARCHIVE}"
 ```
 
 ### Install `urunc` from its nightly release { #install-urunc-from-its-latest-release }
@@ -298,16 +300,16 @@ guide, are not part of the latest release (v0.8.1). First, we will install the
 
 ```bash
 URUNC_VERSION=nightly
-wget -q https://github.com/urunc-dev/urunc/releases/download/$URUNC_VERSION/urunc_static_$(dpkg --print-architecture)
-sudo install -m 0755 urunc_static_$(dpkg --print-architecture) /usr/local/bin/urunc
+curl -fsSL -o urunc_static_$(dpkg --print-architecture) https://github.com/urunc-dev/urunc/releases/download/$URUNC_VERSION/urunc_static_$(dpkg --print-architecture) &&
+  sudo install -m 0755 urunc_static_$(dpkg --print-architecture) /usr/local/bin/urunc
 rm -f urunc_static_$(dpkg --print-architecture)
 ```
 
 Then, we will install the `containerd-shim-urunc-v2` binary:
 
 ```bash
-wget -q https://github.com/urunc-dev/urunc/releases/download/$URUNC_VERSION/containerd-shim-urunc-v2_static_$(dpkg --print-architecture)
-sudo install -m 0755 containerd-shim-urunc-v2_static_$(dpkg --print-architecture) /usr/local/bin/containerd-shim-urunc-v2
+curl -fsSL -o containerd-shim-urunc-v2_static_$(dpkg --print-architecture) https://github.com/urunc-dev/urunc/releases/download/$URUNC_VERSION/containerd-shim-urunc-v2_static_$(dpkg --print-architecture) &&
+  sudo install -m 0755 containerd-shim-urunc-v2_static_$(dpkg --print-architecture) /usr/local/bin/containerd-shim-urunc-v2
 rm -f containerd-shim-urunc-v2_static_$(dpkg --print-architecture)
 ```
 

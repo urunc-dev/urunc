@@ -126,10 +126,10 @@ commands:
 ARCH="$(uname -m)"
 VERSION="v[[ versions.firecracker ]]"
 release_url="https://github.com/firecracker-microvm/firecracker/releases"
-curl -L ${release_url}/download/${VERSION}/firecracker-${VERSION}-${ARCH}.tgz | tar -xz
-# Rename the binary to "firecracker"
-sudo install -m 0755 release-${VERSION}-$(uname -m)/firecracker-${VERSION}-${ARCH} /usr/local/bin/firecracker
-rm -fr release-${VERSION}-$(uname -m)
+curl -fsSL ${release_url}/download/${VERSION}/firecracker-${VERSION}-${ARCH}.tgz | tar -xz &&
+  # Rename the binary to "firecracker"
+  sudo install -m 0755 release-${VERSION}-${ARCH}/firecracker-${VERSION}-${ARCH} /usr/local/bin/firecracker
+rm -fr release-${VERSION}-${ARCH}
 ```
 
 It is important to note that `urunc` expects to find the `firecracker` binary
@@ -189,8 +189,8 @@ Cloud Hypervisor can be installed by downloading a pre-built binary from the
 ```bash
 VERSION="v[[ versions.clh ]]"
 release_url="https://github.com/cloud-hypervisor/cloud-hypervisor/releases"
-curl -L ${release_url}/download/${VERSION}/cloud-hypervisor-static -o cloud-hypervisor
-sudo install -m 0755 cloud-hypervisor /usr/local/bin/
+curl -fsSL -o cloud-hypervisor ${release_url}/download/${VERSION}/cloud-hypervisor-static &&
+  sudo install -m 0755 cloud-hypervisor /usr/local/bin/
 rm -f cloud-hypervisor
 ```
 
@@ -201,8 +201,8 @@ rm -f cloud-hypervisor
 ```bash
 VERSION="v[[ versions.clh ]]"
 release_url="https://github.com/cloud-hypervisor/cloud-hypervisor/releases"
-curl -L ${release_url}/download/${VERSION}/cloud-hypervisor-static-aarch64 -o cloud-hypervisor
-sudo install -m 0755 cloud-hypervisor /usr/local/bin/
+curl -fsSL -o cloud-hypervisor ${release_url}/download/${VERSION}/cloud-hypervisor-static-aarch64 &&
+  sudo install -m 0755 cloud-hypervisor /usr/local/bin/
 rm -f cloud-hypervisor
 ```
 
@@ -328,7 +328,9 @@ x86_64 and aarch64 Linux:
 ARCH="$(uname -m)"
 VERSION="v[[ versions["hyperlight-unikraft"] ]]"
 release_url="https://github.com/hyperlight-dev/hyperlight-unikraft/releases"
-curl -fsSL "${release_url}/download/${VERSION}/hluk-${VERSION}-${ARCH}-unknown-linux-musl.tar.gz" | tar -xz
+curl -fsSL "${release_url}/download/${VERSION}/hluk-${VERSION}-${ARCH}-unknown-linux-musl.tar.gz" | tar -xz &&
+  sudo install -m 0755 hluk /usr/local/bin/hluk
+rm -f hluk
 ```
 
 We recommend this static (musl) build of `hluk` for use with `urunc`.
@@ -340,13 +342,8 @@ Alternatively, `hluk` can be installed from
 [Rust](https://rustup.rs/) toolchain it requires.
 
 It is important to note that `urunc` expects to find the `hluk` binary located
-in the `$PATH` and named `hluk`. Otherwise, the path should be declared in the
-[urunc configuration](configuration.md#monitor-configuration). Therefore, to
-install it:
-
-```bash
-sudo install -m0755 hluk /usr/local/bin/hluk
-```
+in the `$PATH`. Otherwise, the path should be declared in the
+[urunc configuration](configuration.md#monitor-configuration).
 
 On Kubernetes, [`urunc-deploy`](tutorials/How-to-urunc-on-k8s.md#urunc-deploy)
 ships `hluk` and, with `hluk` in its `HYPERVISORS` list as it is by default,
