@@ -32,7 +32,7 @@ support for various programming languages and environments,
 [Unikraft](https://unikraft.org/) is ideal for building unikernels across a
 wide range of use cases.
 
-### VMMs and other sandbox monitors
+### Sandbox monitors { #vmms-and-other-sandbox-monitors }
 
 [Unikraft](https://unikraft.org/) can boot on top of both Xen and KVM
 hypervisors. Especially in the case of KVM, [Unikraft](https://unikraft.org/)
@@ -103,7 +103,7 @@ fast start up times (just a few milliseconds), small binaries (usually a few
 megabytes), small footprint (requires a few megabytes of memory) and safe logic,
 as it is completely written in OCaml.
 
-### VMMs and other sandbox monitors
+### Sandbox monitors { #vmms-and-other-sandbox-monitors_1 }
 
 [MirageOS](https://github.com/mirage/mirage), as one of the first unikernel
 frameworks, provides support for a variety of hypervisors and platforms. In
@@ -203,7 +203,7 @@ In addition, [Rumprun](https://github.com/cloudkernels/rumprun) maintains a
 applications that can be easily used on top of
 [Rumprun](https://github.com/cloudkernels/rumprun).
 
-### VMMs and other sandbox monitors
+### Sandbox monitors { #vmms-and-other-sandbox-monitors_2 }
 
 [Rumprun](https://github.com/cloudkernels/rumprun), as one of the oldest
 unikernel frameworks, provides support for both Xen and KVM hypervisors.
@@ -301,7 +301,7 @@ A few examples of [Mewz](https://github.com/Mewz-project/Mewz) unikernels can
 be found in the [examples directory of Mewz's
 repository](https://github.com/mewz-project/mewz/tree/main/examples).
 
-### VMMs and other sandbox monitors
+### Sandbox monitors { #vmms-and-other-sandbox-monitors_3 }
 
 [Mewz](https://github.com/Mewz-project/Mewz) can execute only on top of
 [QEMU](https://www.qemu.org/).  It can access the network through a virtio-net
@@ -355,7 +355,7 @@ components for a specific application. Such a design allows the creation of
 minimal and fast single-application kernels that we can execute on top of
 `urunc`.
 
-### VMMs and other sandbox monitors
+### Sandbox monitors { #vmms-and-other-sandbox-monitors_4 }
 
 [Linux](https://github.com/torvalds/linux) has wide support for different
 hardware and virtualization targets. It can execute on top of
@@ -442,7 +442,7 @@ Hermit provides support for multithreading, networking, and basic system
 interfaces. It is particularly well-suited for cloud and microservice
 environments where lightweight isolation is required.
 
-### VMMs and other sandbox monitors
+### Sandbox monitors { #vmms-and-other-sandbox-monitors_5 }
 
 Hermit runs on top of the [QEMU](https://www.qemu.org/) virtual machine monitor.
 It supports standard virtualization interfaces such as virtio devices for networking.
@@ -488,7 +488,7 @@ resulted in the creation and distribution of FreeBSD based OCI images.
 Therefore, these images can be easily executed on top of `urunc` with a focus on
 single application containers.
 
-### VMMs and other sandbox monitors
+### Sandbox monitors { #vmms-and-other-sandbox-monitors_6 }
 
 While [FreeBSD](https://www.freebsd.org/) has a wide support for various
 hypervisors, it assumes a full VM and not a microVM. However, in 2022 support

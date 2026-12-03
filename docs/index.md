@@ -11,11 +11,11 @@ hide:
 
 <p class="hero-badge"><a href="https://cncf.io">CNCF Sandbox project</a></p>
 
-# Unikernels and minimal VMs, as containers
+# Every container in its own sandbox
 
-`urunc` is an open container runtime that runs every container in its own
-unikernel or minimal VM. Pick the guest and the monitor that fit each
-workload, and keep the OCI images, Docker and Kubernetes.
+`urunc` is an open container runtime that runs every container as a guest,
+such as a unikernel or a minimal Linux kernel, on the sandbox monitor of your
+choice. Keep the OCI images, Docker and Kubernetes.
 { .hero-text }
 
 [Get started](getting-started/index.md){ .md-button .md-button--primary }
@@ -133,7 +133,7 @@ spec:
 
     A `urunc` microVM spawns in near-container time.
 
-    [:octicons-arrow-right-24: Read the paper](https://dl.acm.org/doi/10.1145/3642977.3652096)
+    [:octicons-arrow-right-24: See the benchmarks](benchmarks.md)
 
 -   :material-feather:{ .lg .middle } **Lightweight**
 
@@ -141,7 +141,7 @@ spec:
 
     Over 250 microVMs or over 400 unikernels on a single Raspberry Pi 5.
 
-    [:octicons-arrow-right-24: See the numbers](https://nubificus.co.uk/blog/runtime_benchmarking_rpi/)
+    [:octicons-arrow-right-24: See the numbers](benchmarks.md#density-on-a-raspberry-pi)
 
 -   :material-docker:{ .lg .middle } **The same tools**
 
@@ -172,21 +172,21 @@ spec:
 Not sure if it fits? Check the [similar projects](similar-projects.md) and
 [when not to use it](overview.md#when-not-to-use-urunc).
 
-## Explore the documentation
+## Join the community
 
 <div class="grid cards links" markdown>
 
--   :material-kubernetes:{ .lg .middle } [**Kubernetes**](tutorials/How-to-urunc-on-k8s.md)
+-   :material-slack:{ .lg .middle } [**Slack**](https://cloud-native.slack.com/archives/C08V201G35J)
 
--   :material-package-variant:{ .lg .middle } [**Build an image**](package/index.md)
+-   :material-calendar-month-outline:{ .lg .middle } [**Monthly meeting**](community.md#community-and-meetings)
 
--   :material-cog-outline:{ .lg .middle } [**Configuration**](configuration.md)
+-   :material-github:{ .lg .middle } [**GitHub**](https://github.com/urunc-dev/urunc)
 
--   :material-sitemap-outline:{ .lg .middle } [**How it works**](design/index.md)
+-   :material-source-pull:{ .lg .middle } [**Contribute**](developer-guide/contribute.md)
 
--   :material-code-tags:{ .lg .middle } [**Developer guide**](developer-guide/index.md)
+-   :material-map-marker-path:{ .lg .middle } [**Roadmap**](https://github.com/orgs/urunc-dev/projects/2)
 
--   :material-account-group-outline:{ .lg .middle } [**Community**](community.md)
+-   :material-presentation:{ .lg .middle } [**Talks and papers**](community.md#publications-and-talks)
 
 </div>
 

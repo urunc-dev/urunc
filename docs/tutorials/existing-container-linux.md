@@ -252,7 +252,7 @@ You can obtain [urunit](https://github.com/nubificus/urunit) in two ways:
 
 ## Preparing the image
 
-To differentiate traditional containers from unikernels, `urunc` uses specific
+To differentiate traditional containers from guests, `urunc` uses specific
 [annotations](../package/index.md#annotations). Therefore, to run a container with
 a Linux kernel on `urunc`, these annotations must be configured, and the Linux
 kernel must be included in the container image's root filesystem. To simplify

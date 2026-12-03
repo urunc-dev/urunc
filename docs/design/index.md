@@ -13,19 +13,19 @@ compatible with the Container Runtime Interface (CRI), `urunc` allows unikernels
 to be managed like containers, opening up possibilities for lightweight,
 secure, and high-performance application deployment.
 
-In `urunc`, the user code runs inside a unikernel on top of a Virtual Machine
-Monitor (VMM) or a sandbox monitor. As a result, `urunc` guarantees strong
+In `urunc`, the user code runs inside a guest on top of a sandbox monitor. As
+a result, `urunc` guarantees strong
 isolation among the containers and inherits the enhanced security features of
 unikernels, such as their small attack surface.
 
 In the unikernel context a single-process application runs directly on top of a
 Virtual Machine (VM) or a sandbox. At the same time, in the VM context, every
 VM runs as a process. `urunc` combines these two characteristics
-and treats the VM's process, which executes the unikernel that runs the
+and treats the VM's process, which executes the guest that runs the
 application, as the container's process. This way, `urunc` does not require any
-auxiliary process running alongside the unikernel, maintaining as little overhead
+auxiliary process running alongside the guest, maintaining as little overhead
 as possible. Instead `urunc` directly manages the application running in the
-unikernel through the VMM or the sandbox monitor. Moreover, `urunc` does not
+guest through the sandbox monitor. Moreover, `urunc` does not
 require any modifications in the unikernel framework and hence all unikernel
 frameworks and similar technologies can easily integrate with `urunc`.
 
@@ -36,7 +36,7 @@ frameworks and similar technologies can easily integrate with `urunc`.
 
 ## Execution flow
 
-The process of starting a new unikernel container with `urunc` starts at the
+The process of starting a new container with `urunc` starts at the
 high-level runtime (`containerd`):
 
 - `containerd` unpacks the image into a supported snapshotter (e.g. `devmapper`)
@@ -54,7 +54,7 @@ high-level runtime (`containerd`):
   unikernel. The unikernel runs inside its own isolated environment, interacting
   with external systems through the namespaces and devices configured by
   `urunc`.
-- Finally, `urunc` invokes the `poststart` hooks and the unikernel is up and
+- Finally, `urunc` invokes the `poststart` hooks and the guest is up and
   running as a container. We can manage its lifecycle like any other container
   through `urunc` (e.g. stopping, restarting, or deleting the container).
 
@@ -105,17 +105,17 @@ monitor. In this mode:
 
 ## Image format and annotations
 
-To support unikernels in a containerized environment, `urunc` requires specific
+To support guests in a containerized environment, `urunc` requires specific
 metadata embedded in OCI container images. These images must include the
-unikernel binary, configuration and any other files required by the application
-or the unikernel and the aforementioned metadata which dictate how the unikernel
+guest binary, configuration and any other files required by the application
+or the guest and the aforementioned metadata which dictate how the guest
 should be run. The metadata can be passed to `urunc` either in the form of
 [annotations](https://github.com/opencontainers/runtime-spec/blob/main/config.md#annotations)
 or as a specific file in the container's rootfs. For a detailed explanation and
 an up-to-date list of the currently supported annotations, take a look at the
 [packaging unikernels page](../package/index.md#annotations).
 
-Although `urunc`-formatted unikernel images are not designed to be executed by
+Although `urunc`-formatted guest images are not designed to be executed by
 other container runtimes, they can still be stored and distributed via generic
 container registries, such as Docker Hub or Harbor. This ensures compatibility
 with standard cloud-native workflows for building, shipping, and deploying

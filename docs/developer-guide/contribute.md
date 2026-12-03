@@ -31,7 +31,7 @@ Urunc is written in Go and we structure the code and other files as follows:
 - `/docs`: This directory contains all the documentation related to `urunc`, such as the installation guide, timestamping and more.
 - `/cmd`: This directory contains handlers for the various command line options of `urunc` and the entry point of the containerd shim.
 - `/internal/metrics`: This directory contains the implementation of the metrics logger, which is used for the internal measuring of `urunc`'s setup steps.
-- `/pkg`: This directory contains the majority of the code for `urunc`. In particular, the subdirectory `/pkg/network/` contains network related code as expected, the `/pkg/containerd-shim/` subdirectory contains the implementation of the containerd shim, while the `/pkg/unikontainers/` subdirectory contains the main logic of `urunc`, along with the VMM/unikernel related logic.
+- `/pkg`: This directory contains the majority of the code for `urunc`. In particular, the subdirectory `/pkg/network/` contains network related code as expected, the `/pkg/containerd-shim/` subdirectory contains the implementation of the containerd shim, while the `/pkg/unikontainers/` subdirectory contains the main logic of `urunc`, along with the monitor/guest related logic.
 - `/deployment`: This directory contains `urunc-deploy`, which installs `urunc` in a Kubernetes cluster.
 - `/script`: This directory contains helper scripts, such as the ones for devmapper and for the performance measurements.
 - `/tests`: This directory contains the end-to-end tests.
@@ -90,7 +90,7 @@ In that context, when opening a new issue regarding a bug, we kindly ask you to:
     1. A short description of the bug.
     2. The respective logs both from the output and containerd.
     3. Urunc's version (either the commit's hash or the version).
-    4. The CPU architecture, VMM and the Unikernel framework used.
+    4. The CPU architecture, sandbox monitor and guest used.
     5. Any particular steps to reproduce the issue.
 - Keep an eye on the issue for possible questions from the maintainers.
 

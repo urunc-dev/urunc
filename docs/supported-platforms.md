@@ -4,8 +4,8 @@
 
 ## Guests and monitors
 
-The following table shows the unikernels and other guests that can run on top of
-each VMM or sandbox monitor.
+The following table shows the guests that can run on top of each sandbox
+monitor.
 
 <div class="table-matrix" markdown>
 
@@ -40,9 +40,9 @@ options are available only over specific monitors, as noted in the table.
 
 For more information, please check the pages about:
 
-- [Monitors](hypervisor-support.md): the VMMs and the sandbox monitors, along
-  with their installation.
-- [Unikernels and other guests](unikernel-support.md): the supported guests and
+- [Sandbox monitors](hypervisor-support.md): the supported monitors, along with
+  their installation.
+- [Guests](unikernel-support.md): the supported guests and
   how `urunc` runs them.
 - [Sample images](Sample-images.md): ready-to-run images for every guest.
 

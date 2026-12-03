@@ -254,7 +254,7 @@ During installation, the following steps take place:
 - The `urunc-deploy` Pod is deployed with privileges on the host, and the `containerd` configuration is mounted inside the Pod.
 - `urunc-deploy` performs the following tasks:
     * Copies `urunc` and `containerd-shim-urunc-v2` binaries to the host under `/usr/local/bin`.
-    * Copies the hypervisor binaries to the host under `/opt/urunc/bin`. The
+    * Copies the monitor binaries to the host under `/opt/urunc/bin`. The
       `HYPERVISORS` environment variable of the DaemonSet names the ones to
       install, all of them by default.
     * Copies QEMU data files to `/opt/urunc/share` and `virtiofsd` to
@@ -279,7 +279,7 @@ During installation, the following steps take place:
 During cleanup, these changes are reverted:
 
 - The `urunc` and `containerd-shim-urunc-v2` binaries are deleted from `/usr/local/bin`.
-- The `/opt/urunc` directory containing the hypervisor binaries, QEMU data files and `virtiofsd` is deleted.
+- The `/opt/urunc` directory containing the monitor binaries, QEMU data files and `virtiofsd` is deleted.
 - The `/etc/urunc` configuration directory is deleted.
 - The `urunc` changes are removed from the `containerd` configuration:
     * The `urunc-deploy` drop-in file is deleted.

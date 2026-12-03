@@ -2,18 +2,19 @@
 
 One of the main goals of `urunc` is to be a generic OCI unikernel runtime for
 various unikernel frameworks and similar technologies. In order to achieve
-that, we want to support as many Virtual Machine Monitors (VMMs) and other
+that, we want to support as many virtual machine monitors and other
 types of sandboxing mechanisms as possible, such as user-space monitors based on
 [seccomp](https://en.wikipedia.org/wiki/Seccomp).
 
 In this document, we will go through the current state of `urunc`'s support for
-VMMs and monitors that utilize software-based isolation technologies. We will
-provide a brief description about them, along with installation instructions
-and a few comments regarding their integration with `urunc`.
+virtual machine monitors and monitors that utilize software-based isolation
+technologies. We will provide a brief description about them, along with
+installation instructions and a few comments regarding their integration with
+`urunc`.
 
 !!! note
 
-    In general, `urunc` expects all supported VM/Sandbox monitors to be available
+    In general, `urunc` expects all supported sandbox monitors to be available
     somewhere in the `$PATH`. Otherwise, their path can be set in the `path` field
     of [`urunc`'s configuration](configuration.md#monitor-fields).
 
@@ -76,11 +77,11 @@ provide storage in VMs such as block devices through virtio-blk,
 shared-fs through 9pfs, virtiofs and initramfs.
 
 `urunc` supports all the above options, but the available ones depend on the
-unikernel framework. Block devices can be used with Linux and FreeBSD, 9pfs
+guest. Block devices can be used with Linux and FreeBSD, 9pfs
 with Unikraft, Linux and FreeBSD, and virtiofs only with Linux. The initramfs
 can be used with Unikraft, Linux and Hermit.
 
-Supported unikernel frameworks with `urunc`:
+Supported guests with `urunc`:
 
 - [Unikraft](unikernel-support.md#unikraft)
 - [MirageOS](unikernel-support.md#mirage)
@@ -144,18 +145,18 @@ located in the `$PATH` and named `firecracker`.
 
 In the case of [Firecracker](https://firecracker-microvm.github.io/), `urunc`
 makes use of its `virtio-net` device to provide network support for the
-unikernel through a tap device. In addition, `urunc` can leverage
+guest through a tap device. In addition, `urunc` can leverage
 [Firecracker](https://firecracker-microvm.github.io/)'s initrd option in order
-to provide the Unikernel with an initial RamFS (initramfs).
+to provide the guest with an initial RamFS (initramfs).
 [Firecracker](https://firecracker-microvm.github.io/) does not support
 shared-fs between the host and the guest. However, it does provide support for
 virtio-block.
 
-`urunc` supports both options, depending on the unikernel framework. The
+`urunc` supports both options, depending on the guest. The
 initramfs can be used with Unikraft and Linux, and virtio-block with Linux and
 FreeBSD.
 
-Supported unikernel frameworks with `urunc`:
+Supported guests with `urunc`:
 
 - [Unikraft](unikernel-support.md#unikraft)
 - [Linux](unikernel-support.md#linux)
@@ -170,11 +171,12 @@ sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 \
 
 ### Cloud Hypervisor
 
-[Cloud Hypervisor](https://www.cloudhypervisor.org/) is an open-source Virtual
-Machine Monitor (VMM) that runs on top of the KVM hypervisor. It is based on the
+[Cloud Hypervisor](https://www.cloudhypervisor.org/) is an open-source virtual
+machine monitor that runs on top of the KVM hypervisor. It is based on the
 rust-vmm project and works in a similar way to Firecracker. Cloud Hypervisor
-provides a modern, secure, and efficient VMM with a focus on cloud workloads.
-It supports virtio devices and offers fast boot times with minimal overhead.
+provides a modern, secure, and efficient virtual machine monitor with a focus on
+cloud workloads. It supports virtio devices and offers fast boot times with
+minimal overhead.
 
 #### Installing Cloud Hypervisor
 
@@ -228,15 +230,16 @@ sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 \
 ### Solo5-hvt
 
 [Solo5-hvt](https://github.com/Solo5/solo5) is a lightweight, high-performance
-VMM designed to run unikernels in a virtualized environment. As a part of the
-broader Solo5 project, [Solo5-hvt](https://github.com/Solo5/solo5) provides a
-minimal, efficient abstraction layer for running unikernels on modern hardware,
-leveraging hardware virtualization technologies. Some of the key benefits of
+virtual machine monitor designed to run unikernels in a virtualized environment.
+As a part of the broader Solo5 project,
+[Solo5-hvt](https://github.com/Solo5/solo5) provides a minimal, efficient
+abstraction layer for running unikernels on modern hardware, leveraging hardware
+virtualization technologies. Some of the key benefits of
 [Solo5-hvt](https://github.com/Solo5/solo5) are its simplicity and extremely
-fast boot times of unikernels. In contrast to the other VMMs,
-[Solo5-hvt](https://github.com/Solo5/solo5) does not provide support for virtIO
-devices. Instead, it defines its own interface, which can be used for network
-and block I/O.
+fast boot times of unikernels. In contrast to the other virtual machine
+monitors, [Solo5-hvt](https://github.com/Solo5/solo5) does not provide support
+for virtIO devices. Instead, it defines its own interface, which can be used for
+network and block I/O.
 
 #### Installing Solo5-hvt
 
@@ -353,7 +356,7 @@ it writes at it, so there is nothing to install by hand.
 
 In the case of [Hyperlight](https://github.com/hyperlight-dev/hyperlight),
 `urunc` boots the guest with `hluk run`. The `initrd` annotation keeps the
-same meaning as with the rest of the supported VMMs: it is the rootfs CPIO
+same meaning as with the rest of the supported monitors: it is the rootfs CPIO
 that `hluk` maps into the guest as its initial RamFS (initramfs). The `binary`
 annotation, on the other hand, is optional for this monitor, since `hluk`
 embeds the Unikraft kernel it boots. When an image sets it, `urunc` passes the
@@ -381,7 +384,7 @@ guest (`--env`).
 
 A memory limit of the container becomes the scratch memory of the guest
 (`--scratch-mb`). Without a limit, `urunc` does not apply the
-`default_memory_mb` of the monitor, as it does for the rest of the VMMs, and
+`default_memory_mb` of the monitor, as it does for the rest of the monitors, and
 leaves the size to `hluk`, which gives each guest runtime the memory it is
 tested with (e.g. 256 MiB for Python, 1536 MiB for the agent image).
 

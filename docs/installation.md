@@ -687,7 +687,7 @@ sudo systemctl restart containerd
 
 ## Run example unikernels
 
-Now, let's run some unikernels for every VM/Sandbox monitor, to make sure
+Now, let's run some unikernels for every sandbox monitor, to make sure
 everything was installed correctly.
 
 ### Run a Redis Rumprun unikernel over Solo5-hvt

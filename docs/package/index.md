@@ -6,13 +6,13 @@ specification for packaging and distributing containerized applications across
 different platforms and container runtimes. It defines a common structure for
 container images, including their metadata, layers, and filesystem content.
 
-Since `urunc` is an OCI-compatible container runtime, it expects the unikernel
+Since `urunc` is an OCI-compatible container runtime, it expects the guest
 to be placed inside an OCI container image. Nevertheless, in order to
-differentiate between traditional container images and unikernel OCI images,
+differentiate between traditional container images and guest OCI images,
 `urunc` makes use of annotations or a metadata file (`urunc.json`) inside the
 container's rootfs.
 
-To facilitate the process, we provide various tools that build and package a unikernel
+To facilitate the process, we provide various tools that build and package a guest
 binary, along with the application's necessary files in a container image and
 set the respective annotations. In particular, we can produce an OCI image with
 all `urunc`'s annotations using:
@@ -24,8 +24,8 @@ all `urunc`'s annotations using:
    packages](https://github.com/NixOS/nix) to package a unikernel as an OCI image.
 
 In this section, we will first explain all the annotations that `urunc`
-expects, in order to handle unikernels and describe how to build and package
-unikernels as OCI images using the aforementioned tools.
+expects, in order to handle guests and describe how to build and package
+guests as OCI images using the aforementioned tools.
 
 **Quick links:**
 
@@ -48,22 +48,22 @@ However, in the case of `urunc` we are interested in annotations that can
 reach the container runtime.
 
 Using these annotations `urunc` receives information regarding the type of the
-unikernel, the VMM or sandbox mechanism to use and more. For the time being, the
+guest, the sandbox monitor to use and more. For the time being, the
 required annotations are the following:
 
-- `com.urunc.unikernel.unikernelType`: The type of the unikernel. Currently
+- `com.urunc.unikernel.unikernelType`: The type of the guest. Currently
   supported values: a) `unikraft`, b) `rumprun`, c) `mirage`, d) `mewz`, e)
   `linux`, f) `hermit`, g) `freebsd`.
-- `com.urunc.unikernel.hypervisor`: The VMM or sandbox monitor to run the
-  unikernel. Currently supported values: a) `qemu`, b) `firecracker`, c)
+- `com.urunc.unikernel.hypervisor`: The sandbox monitor to run the
+  guest. Currently supported values: a) `qemu`, b) `firecracker`, c)
   `cloud-hypervisor`, d) `spt`, e) `hvt`, f) `hyperlight-unikraft`.
-- `com.urunc.unikernel.binary`: The path to the unikernel binary inside the
+- `com.urunc.unikernel.binary`: The path to the guest binary inside the
   container's rootfs. Optional for `hyperlight-unikraft`, whose `hluk` boots
   an embedded kernel when the image ships none.
 
 Apart from the above, `urunc` accepts the following optional annotations:
 
-- `com.urunc.unikernel.initrd`: The path to the initrd of the unikernel inside
+- `com.urunc.unikernel.initrd`: The path to the initrd of the guest inside
   the container's rootfs.
 - `com.urunc.unikernel.snapshot`: The path to a directory inside the
   container's rootfs holding a saved snapshot of the guest. Only supported by
@@ -71,12 +71,12 @@ Apart from the above, `urunc` accepts the following optional annotations:
 - `com.urunc.unikernel.unikernelVersion`: The version of the unikernel framework
   (e.g. 0.17.0).
 - `com.urunc.unikernel.block`: The path to a block image inside the container's
-  rootfs, which will get attached to the unikernel. It requires the
+  rootfs, which will get attached to the guest. It requires the
   `blkMntPoint` annotation too.
 - `com.urunc.unikernel.blkMntPoint`: The mount point of the block image to
-  attach in the unikernel.
+  attach in the guest.
 - `com.urunc.unikernel.mountRootfs`: A boolean value that if it is `true`,
-  requests from `urunc` to mount the container's image rootfs in the unikernel
+  requests from `urunc` to mount the container's image rootfs in the guest
   (either as a block device or through shared-fs).
 - `com.urunc.unikernel.hyperlightPorts`: The ports a `hyperlight-unikraft`
   guest may serve on, as a comma-separated list of ports and `LOW-HIGH` ranges
@@ -91,7 +91,7 @@ Apart from the above, `urunc` accepts the following optional annotations:
   information, please check the [vAccel
   tutorial](../tutorials/Running-vaccel-with-urunc.md).
 
-Not every unikernel can run on top of every monitor. The supported combinations
+Not every guest can run on top of every monitor. The supported combinations
 are listed in the [supported
 platforms](../supported-platforms.md).
 
@@ -107,7 +107,7 @@ vAccel annotations are an exception, since `urunc` never reads them from
 ## Tools to construct OCI images with `urunc`'s annotations
 
 As previously mentioned, we currently provide two different tools to build and
-package unikernels in OCI images with `urunc`'s annotations.
+package guests in OCI images with `urunc`'s annotations.
 
 ### bunny
 
@@ -135,10 +135,10 @@ following extra steps, in order to produce an image for `urunc`:
 
 - All labels are added as annotations to the container's image. They are also
   added to a special `urunc.json` inside the container's image rootfs.
-- If the labels do not set the type of the unikernel or the monitor,
+- If the labels do not set the type of the guest or the monitor,
   [bunny](https://github.com/nubificus/bunny) uses `linux` and `qemu`
   respectively.
-- If the labels do not set the unikernel binary,
+- If the labels do not set the guest binary,
   [bunny](https://github.com/nubificus/bunny) adds a Linux kernel for the
   selected monitor (`qemu`, `firecracker` or `cloud-hypervisor`) and sets the
   `com.urunc.unikernel.binary` annotation.

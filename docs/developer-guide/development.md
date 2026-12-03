@@ -14,7 +14,7 @@ Please refer to it for:
 - installing `containerd` and `runc`
 - setting up the devmapper snapshotter
 - installing `nerdctl` and the `CNI` plugins
-- installing the relevant hypervisors
+- installing the relevant sandbox monitors
 
 ## crictl installation
 

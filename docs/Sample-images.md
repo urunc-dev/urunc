@@ -1,8 +1,8 @@
 # Sample images
 
-In this document, you can find sample images of unikernels and other guests,
+In this document, you can find sample images of guests,
 most of which are used in `urunc`'s end-to-end tests. This might be helpful for
-anyone looking to spawn some example unikernels using `urunc`.
+anyone looking to spawn some example guests using `urunc`.
 
 Some of the images need extra options, which are listed along with the image. For
 instance:

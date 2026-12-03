@@ -10,7 +10,7 @@ To facilitate performance measurements, a few timestamps have been added to the 
 
 ## Timestamps
 
-The timestamps currently depicting each unikernel container execution are the following:
+The timestamps currently depicting each container execution are the following:
 
 | Timestamp ID | Process | Description                                   |
 |--------------|---------|-----------------------------------------------|
@@ -32,7 +32,7 @@ The timestamps currently depicting each unikernel container execution are the fo
 | TS15         | reexec  | joined sandbox network namespace              |
 | TS16         | reexec  | network setup completed                       |
 | TS17         | reexec  | disk setup completed                          |
-| TS18         | reexec  | `execve` the hypervisor process               |
+| TS18         | reexec  | `execve` the monitor process                  |
 
 The above timestamps refer to the default execution of `urunc`. With the
 [`libcontainer` option](../configuration.md#runtime) enabled, `urunc` does not
@@ -144,7 +144,7 @@ There are 3 Python utilities inside the `script/performance` directory to help g
 
 ### Measure single container execution
 
-To gather the timestamps produced by a single unikernel container execution, you can use the `measure_single.py` script, passing the desired container id.
+To gather the timestamps produced by a single container execution, you can use the `measure_single.py` script, passing the desired container id.
 
 ```bash
 cd urunc/script/performance
@@ -173,7 +173,7 @@ TS02 -> TS03:   119786 ns
 
 ### Automatically measure multiple containers
 
-To automatically gather the timestamps produced by multiple unikernel container executions you can use the `measure.py` script, passing the desired number of iterations. Make sure to use `sudo` or execute this script as root, as it relies on `nerdctl` for spawning the unikernel containers.
+To automatically gather the timestamps produced by multiple container executions you can use the `measure.py` script, passing the desired number of iterations. Make sure to use `sudo` or execute this script as root, as it relies on `nerdctl` for spawning the containers.
 
 ```bash
 cd urunc/script/performance

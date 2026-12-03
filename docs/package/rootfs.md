@@ -13,22 +13,22 @@ one of the key reasons we created [bunny](https://github.com/nubificus/bunny) an
 process and provide a unified interface for managing storage across all
 unikernel frameworks. On this page, we will explore the current state of our
 tools and explain how to use them to create and package a root filesystem
-(rootfs) for a unikernel.
+(rootfs) for a guest.
 
 For the time being, `urunc` supports three ways of passing the rootfs to the
-unikernel: a) through initrd, b) as a virtio-block and c) through shared-fs.
+guest: a) through initrd, b) as a virtio-block and c) through shared-fs.
 In the virtio-block case,
 `urunc` can either leverage the container's snapshot and pass the whole
 container's rootfs as the rootfs, or `urunc` can make use of
 a user-created file inside the OCI image to pass as a virtio-block device
-to the unikernel.
+to the guest.
 
 Therefore, the users have the following options:
 
 1. Manually create a rootfs (either initrd or block) and package it along with
-   the unikernel.
+   the guest.
 2. Directly copy all the files to the container's rootfs and use the devmapper
-   snapshotter or shared-fs to pass the container's rootfs to the unikernel.
+   snapshotter or shared-fs to pass the container's rootfs to the guest.
 3. Let [bunny](https://github.com/nubificus/bunny) create the rootfs file.
 
 !!! note
@@ -94,7 +94,7 @@ docker build -f bunnyfile -t urunc/prebuilt/redis-unikraft-qemu:test .
 ## Preparing an OCI image to be used as a rootfs for the unikernel
 
 As previously mentioned, `urunc` is able to pass the whole container's rootfs
-as the rootfs for the unikernels that support virtio-block or shared-fs. In
+as the rootfs for the guests that support virtio-block or shared-fs. In
 that scenario, we simply need to copy any local files into the OCI image's
 rootfs. For this scenario we can use both
 [bunny](https://github.com/nubificus/bunny) and
@@ -102,10 +102,10 @@ rootfs. For this scenario we can use both
 
 !!! note
 
-    In case the unikernel does not support shared-fs (e.g. 9pfs/virtiofs), we
-    can only use block devices and for that reason we need to create the unikernel
+    In case the guest does not support shared-fs (e.g. 9pfs/virtiofs), we
+    can only use block devices and for that reason we need to create the
     container using devmapper as a snapshotter. In that way, `urunc` will use the
-    snapshot of the container's image and directly attach it to the unikernel as a
+    snapshot of the container's image and directly attach it to the guest as a
     block device.
 
 As an example, we will use a Redis

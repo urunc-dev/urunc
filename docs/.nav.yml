@@ -3,8 +3,9 @@ nav:
       - overview.md
       - supported-platforms.md
       - similar-projects.md
-      - Monitors: hypervisor-support.md
-      - Unikernels and other guests: unikernel-support.md
+      - benchmarks.md
+      - Sandbox monitors: hypervisor-support.md
+      - Guests: unikernel-support.md
   - Get started:
       - getting-started/index.md
       - quickstart.md

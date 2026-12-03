@@ -2,7 +2,7 @@
 
 In this tutorial, we describe how to run vAccel-enabled Linux containers
 with `urunc` using **QEMU** or **Firecracker** as the underlying
-hypervisor.
+sandbox monitor.
 
 ## Enabling vAccel in `urunc`
 

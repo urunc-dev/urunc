@@ -70,7 +70,6 @@ theme:
     - navigation.path
     - navigation.tracking
     - navigation.top
-    - navigation.footer
     - toc.follow
     - content.code.copy
     - content.tabs.link

@@ -670,7 +670,7 @@ node/ip-192-168-103-211.eu-central-1.compute.internal labeled
 urunc-deploy completed successfully
 ```
 
-Now we've got `urunc` installed on each node, along with the supported hypervisors! Let's try to deploy a unikernel!
+Now we've got `urunc` installed on each node, along with the supported sandbox monitors! Let's try to deploy a unikernel!
 
 ## Run a unikernel
 

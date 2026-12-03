@@ -1,8 +1,8 @@
 # Non-root execution of the monitor { #non-root-execution-of-monitor }
 
-To enhance security, `urunc` supports running the monitor process (VMM or
-seccomp monitor) as a non-root user. This can be as simple as setting the
-respective uid/gid for the execution of the container.
+To enhance security, `urunc` supports running the monitor process (virtual
+machine monitor or seccomp monitor) as a non-root user. This can be as simple as
+setting the respective uid/gid for the execution of the container.
 
 ## Running the monitor as non-root user
 

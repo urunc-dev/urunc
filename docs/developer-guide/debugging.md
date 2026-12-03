@@ -91,7 +91,7 @@ Using `cntr` with a `urunc` container gives:
 - Visibility into the container namespace where the monitor process runs
 
 !!! note
-    `cntr` does **not** enter the unikernel VM. It only provides access to the container namespace hosting the monitor.
+    `cntr` does **not** enter the guest VM. It only provides access to the container namespace hosting the monitor.
 
 ## Debugging with logs
 

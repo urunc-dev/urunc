@@ -100,7 +100,7 @@ binary located at `/urunit`.
 
 ## Preparing the image
 
-To differentiate traditional containers from unikernels, `urunc` uses specific
+To differentiate traditional containers from guests, `urunc` uses specific
 [annotations](../package/index.md#annotations). Therefore, to run a container with
 a FreeBSD kernel on `urunc`, these annotations must be configured and the kernel
 (along with `urunit`) must be included in the container image.
