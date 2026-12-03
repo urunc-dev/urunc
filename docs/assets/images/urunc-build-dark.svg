@@ -2,67 +2,67 @@
 <title id="t">Building an image for urunc with bunny</title>
 <desc id="d">docker build with the bunny frontend reads a Containerfile or a bunnyfile. bunny fetches the base image, the kernel or unikernel and the other files, and produces an OCI image that contains the kernel, the rootfs or an initrd, urunit for Linux guests, and the urunc annotations. The image is pushed to a registry and run with urunc.</desc>
 <defs><marker id="a" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1.2L9 5L1 8.8z" fill="#a3afb8"/></marker><marker id="b" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1.2L9 5L1 8.8z" fill="#76838d"/></marker>
-<filter id="sh" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="1.5" stdDeviation="2" flood-color="#000000" flood-opacity="0.45"/></filter>
-<pattern id="dots" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="0.9" fill="#2c3542" opacity="0.7"/></pattern>
+<filter id="sh" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="1.5" stdDeviation="2" flood-color="#000000" flood-opacity="0.30"/></filter>
+<pattern id="dots" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="0.9" fill="#3a4454" opacity="0.7"/></pattern>
 <linearGradient id="hg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9a3d"/><stop offset="1" stop-color="#ff7d00"/></linearGradient>
 </defs>
-<rect x="16" y="16" width="220" height="368" rx="10" fill="#1a1f29" stroke="#323b49" stroke-width="1" filter="url(#sh)"/>
+<rect x="16" y="16" width="220" height="368" rx="10" fill="#262d3a" stroke="#414b5c" stroke-width="1" filter="url(#sh)"/>
 <rect x="16" y="16" width="220" height="368" rx="10" fill="url(#dots)" stroke="none" stroke-width="1"/>
-<g transform="translate(32 28) scale(1.0)" fill="none" stroke="#6fc0cc" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 1.5h5l3 3v10H4z"/><path d="M9 1.5v3h3"/></g>
-<text x="56" y="41" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="11" font-weight="600" fill="#6fc0cc" text-anchor="start" letter-spacing="0.08em">INPUT</text>
-<rect x="36" y="66" width="180" height="44" rx="6" fill="#1f2531" stroke="#3a4555" stroke-width="1" filter="url(#sh)"/>
-<text x="126.0" y="92.5" font-family="'Roboto Mono',Menlo,Consolas,monospace" font-size="12.5" font-weight="400" fill="#e8edf0" text-anchor="middle">Containerfile</text>
-<rect x="36" y="122" width="180" height="44" rx="6" fill="#1f2531" stroke="#3a4555" stroke-width="1" filter="url(#sh)"/>
-<text x="126.0" y="148.5" font-family="'Roboto Mono',Menlo,Consolas,monospace" font-size="12.5" font-weight="400" fill="#e8edf0" text-anchor="middle">bunnyfile</text>
-<text x="126" y="198" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#9eaab3" text-anchor="middle">refer to</text>
-<rect x="36" y="212" width="180" height="44" rx="6" fill="#1f2531" stroke="#3a4555" stroke-width="1" filter="url(#sh)"/>
-<text x="126.0" y="232.0" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#e8edf0" text-anchor="middle">Base image</text>
-<text x="126.0" y="248.0" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="10.5" font-weight="400" fill="#9eaab3" text-anchor="middle">e.g. redis:alpine</text>
-<rect x="36" y="266" width="180" height="44" rx="6" fill="#1f2531" stroke="#3a4555" stroke-width="1" filter="url(#sh)"/>
-<text x="126.0" y="292.5" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#e8edf0" text-anchor="middle">Kernel or unikernel</text>
-<rect x="36" y="320" width="180" height="44" rx="6" fill="#1f2531" stroke="#3a4555" stroke-width="1" filter="url(#sh)"/>
-<text x="126.0" y="346.5" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#e8edf0" text-anchor="middle">Other files</text>
-<rect x="286" y="16" width="280" height="368" rx="10" fill="#1a1f29" stroke="#323b49" stroke-width="1" filter="url(#sh)"/>
+<g transform="translate(32 27) scale(1.125)" fill="none" stroke="#6fc0cc" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 1.5h5l3 3v10H4z"/><path d="M9 1.5v3h3"/></g>
+<text x="58" y="42" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="700" fill="#6fc0cc" text-anchor="start" letter-spacing="0.07em">INPUT</text>
+<rect x="36" y="66" width="180" height="44" rx="6" fill="#2e3644" stroke="#4a5668" stroke-width="1" filter="url(#sh)"/>
+<text x="126.0" y="93.5" font-family="'Roboto Mono',Menlo,Consolas,monospace" font-size="15" font-weight="500" fill="#e8edf0" text-anchor="middle">Containerfile</text>
+<rect x="36" y="122" width="180" height="44" rx="6" fill="#2e3644" stroke="#4a5668" stroke-width="1" filter="url(#sh)"/>
+<text x="126.0" y="149.5" font-family="'Roboto Mono',Menlo,Consolas,monospace" font-size="15" font-weight="500" fill="#e8edf0" text-anchor="middle">bunnyfile</text>
+<text x="126" y="198" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="400" fill="#9eaab3" text-anchor="middle">refer to</text>
+<rect x="36" y="212" width="180" height="44" rx="6" fill="#2e3644" stroke="#4a5668" stroke-width="1" filter="url(#sh)"/>
+<text x="126.0" y="230.5" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="16" font-weight="600" fill="#e8edf0" text-anchor="middle">Base image</text>
+<text x="126.0" y="248.5" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12.5" font-weight="400" fill="#9eaab3" text-anchor="middle">e.g. redis:alpine</text>
+<rect x="36" y="266" width="180" height="44" rx="6" fill="#2e3644" stroke="#4a5668" stroke-width="1" filter="url(#sh)"/>
+<text x="126.0" y="293.5" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="16" font-weight="600" fill="#e8edf0" text-anchor="middle">Kernel or unikernel</text>
+<rect x="36" y="320" width="180" height="44" rx="6" fill="#2e3644" stroke="#4a5668" stroke-width="1" filter="url(#sh)"/>
+<text x="126.0" y="347.5" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="16" font-weight="600" fill="#e8edf0" text-anchor="middle">Other files</text>
+<rect x="286" y="16" width="280" height="368" rx="10" fill="#262d3a" stroke="#414b5c" stroke-width="1" filter="url(#sh)"/>
 <rect x="286" y="16" width="280" height="368" rx="10" fill="url(#dots)" stroke="none" stroke-width="1"/>
-<g transform="translate(302 28) scale(1.0)" fill="none" stroke="#6fc0cc" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="2.5" width="13" height="11" rx="2"/><path d="M4.5 6l2 2-2 2M8.5 10.5h3"/></g>
-<text x="326" y="41" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="11" font-weight="600" fill="#6fc0cc" text-anchor="start" letter-spacing="0.08em">DOCKER BUILD</text>
+<g transform="translate(302 27) scale(1.125)" fill="none" stroke="#6fc0cc" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="2.5" width="13" height="11" rx="2"/><path d="M4.5 6l2 2-2 2M8.5 10.5h3"/></g>
+<text x="328" y="42" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="700" fill="#6fc0cc" text-anchor="start" letter-spacing="0.07em">DOCKER BUILD</text>
 <clipPath id="cb1"><rect x="306" y="66" width="240" height="44" rx="6"/></clipPath>
-<rect x="306" y="66" width="240" height="44" rx="6" fill="#1f2c35" stroke="none" stroke-width="1"/>
+<rect x="306" y="66" width="240" height="44" rx="6" fill="#2a3a46" stroke="none" stroke-width="1"/>
 <rect x="306" y="66" width="4" height="44" fill="#4fa3b0" clip-path="url(#cb1)"/>
-<text x="426.0" y="86.0" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#e8edf0" text-anchor="middle">BuildKit</text>
-<text x="426.0" y="102.0" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="10.5" font-weight="400" fill="#9eaab3" text-anchor="middle">runs the frontend of the #syntax line</text>
+<text x="426.0" y="84.5" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="16" font-weight="600" fill="#e8edf0" text-anchor="middle">BuildKit</text>
+<text x="426.0" y="102.5" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12.5" font-weight="400" fill="#9eaab3" text-anchor="middle">runs the frontend of the #syntax line</text>
 <rect x="306" y="122" width="240" height="56" rx="8" fill="url(#hg)" stroke="none" stroke-width="1" filter="url(#sh)"/>
-<text x="426.0" y="148.0" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#1c1200" text-anchor="middle">bunny frontend</text>
-<text x="426.0" y="164.0" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="10.5" font-weight="400" fill="#1c1200" text-anchor="middle">harbor.nbfc.io/nubificus/bunny</text>
-<text x="426" y="212" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#9eaab3" text-anchor="middle">adds the defaults</text>
-<rect x="306" y="222" width="240" height="42" rx="6" fill="#1f2531" stroke="#3a4555" stroke-width="1" filter="url(#sh)"/>
-<text x="426.0" y="247.5" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#e8edf0" text-anchor="middle">kernel for the monitor</text>
-<rect x="306" y="274" width="240" height="42" rx="6" fill="#1f2531" stroke="#3a4555" stroke-width="1" filter="url(#sh)"/>
-<text x="426.0" y="299.5" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#e8edf0" text-anchor="middle">urunit as init (Linux)</text>
-<rect x="306" y="326" width="240" height="42" rx="6" fill="#1f2531" stroke="#3a4555" stroke-width="1" filter="url(#sh)"/>
-<text x="426.0" y="351.5" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#e8edf0" text-anchor="middle">urunc annotations</text>
-<rect x="616" y="16" width="328" height="368" rx="10" fill="#1a1f29" stroke="#323b49" stroke-width="1" filter="url(#sh)"/>
+<text x="426.0" y="146.5" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="16" font-weight="600" fill="#1c1200" text-anchor="middle">bunny frontend</text>
+<text x="426.0" y="164.5" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12.5" font-weight="400" fill="#1c1200" text-anchor="middle">harbor.nbfc.io/nubificus/bunny</text>
+<text x="426" y="212" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="400" fill="#9eaab3" text-anchor="middle">adds the defaults</text>
+<rect x="306" y="222" width="240" height="42" rx="6" fill="#2e3644" stroke="#4a5668" stroke-width="1" filter="url(#sh)"/>
+<text x="426.0" y="248.5" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="16" font-weight="600" fill="#e8edf0" text-anchor="middle">kernel for the monitor</text>
+<rect x="306" y="274" width="240" height="42" rx="6" fill="#2e3644" stroke="#4a5668" stroke-width="1" filter="url(#sh)"/>
+<text x="426.0" y="300.5" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="16" font-weight="600" fill="#e8edf0" text-anchor="middle">urunit as init (Linux)</text>
+<rect x="306" y="326" width="240" height="42" rx="6" fill="#2e3644" stroke="#4a5668" stroke-width="1" filter="url(#sh)"/>
+<text x="426.0" y="352.5" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="16" font-weight="600" fill="#e8edf0" text-anchor="middle">urunc annotations</text>
+<rect x="616" y="16" width="328" height="368" rx="10" fill="#262d3a" stroke="#414b5c" stroke-width="1" filter="url(#sh)"/>
 <rect x="616" y="16" width="328" height="368" rx="10" fill="url(#dots)" stroke="none" stroke-width="1"/>
-<g transform="translate(632 28) scale(1.0)" fill="none" stroke="#6fc0cc" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2l6 3-6 3-6-3z"/><path d="M2 8l6 3 6-3M2 11l6 3 6-3"/></g>
-<text x="656" y="41" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="11" font-weight="600" fill="#6fc0cc" text-anchor="start" letter-spacing="0.08em">OCI IMAGE</text>
-<rect x="636" y="66" width="288" height="52" rx="6" fill="#1f2531" stroke="#3a4555" stroke-width="1" filter="url(#sh)"/>
-<text x="780.0" y="90.0" font-family="'Roboto Mono',Menlo,Consolas,monospace" font-size="12.5" font-weight="400" fill="#e8edf0" text-anchor="middle">/.boot/kernel</text>
-<text x="780.0" y="106.0" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="10.5" font-weight="400" fill="#9eaab3" text-anchor="middle">kernel or unikernel</text>
-<rect x="636" y="130" width="288" height="52" rx="6" fill="#1f2531" stroke="#3a4555" stroke-width="1" filter="url(#sh)"/>
-<text x="780.0" y="154.0" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#e8edf0" text-anchor="middle">rootfs or initrd</text>
-<text x="780.0" y="170.0" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="10.5" font-weight="400" fill="#9eaab3" text-anchor="middle">files of the application</text>
-<rect x="636" y="194" width="288" height="52" rx="6" fill="#1f2531" stroke="#3a4555" stroke-width="1" filter="url(#sh)"/>
-<text x="780.0" y="218.0" font-family="'Roboto Mono',Menlo,Consolas,monospace" font-size="12.5" font-weight="400" fill="#e8edf0" text-anchor="middle">/urunit</text>
-<text x="780.0" y="234.0" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="10.5" font-weight="400" fill="#9eaab3" text-anchor="middle">init for Linux guests</text>
-<rect x="636" y="258" width="288" height="52" rx="6" fill="#1f2531" stroke="#3a4555" stroke-width="1" filter="url(#sh)"/>
-<text x="780.0" y="282.0" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#e8edf0" text-anchor="middle">urunc.json and labels</text>
-<text x="780.0" y="298.0" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="10.5" font-weight="400" fill="#9eaab3" text-anchor="middle">type, monitor, binary, ...</text>
+<g transform="translate(632 27) scale(1.125)" fill="none" stroke="#6fc0cc" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2l6 3-6 3-6-3z"/><path d="M2 8l6 3 6-3M2 11l6 3 6-3"/></g>
+<text x="658" y="42" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="700" fill="#6fc0cc" text-anchor="start" letter-spacing="0.07em">OCI IMAGE</text>
+<rect x="636" y="66" width="288" height="52" rx="6" fill="#2e3644" stroke="#4a5668" stroke-width="1" filter="url(#sh)"/>
+<text x="780.0" y="88.5" font-family="'Roboto Mono',Menlo,Consolas,monospace" font-size="15" font-weight="500" fill="#e8edf0" text-anchor="middle">/.boot/kernel</text>
+<text x="780.0" y="106.5" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12.5" font-weight="400" fill="#9eaab3" text-anchor="middle">kernel or unikernel</text>
+<rect x="636" y="130" width="288" height="52" rx="6" fill="#2e3644" stroke="#4a5668" stroke-width="1" filter="url(#sh)"/>
+<text x="780.0" y="152.5" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="16" font-weight="600" fill="#e8edf0" text-anchor="middle">rootfs or initrd</text>
+<text x="780.0" y="170.5" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12.5" font-weight="400" fill="#9eaab3" text-anchor="middle">files of the application</text>
+<rect x="636" y="194" width="288" height="52" rx="6" fill="#2e3644" stroke="#4a5668" stroke-width="1" filter="url(#sh)"/>
+<text x="780.0" y="216.5" font-family="'Roboto Mono',Menlo,Consolas,monospace" font-size="15" font-weight="500" fill="#e8edf0" text-anchor="middle">/urunit</text>
+<text x="780.0" y="234.5" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12.5" font-weight="400" fill="#9eaab3" text-anchor="middle">init for Linux guests</text>
+<rect x="636" y="258" width="288" height="52" rx="6" fill="#2e3644" stroke="#4a5668" stroke-width="1" filter="url(#sh)"/>
+<text x="780.0" y="280.5" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="16" font-weight="600" fill="#e8edf0" text-anchor="middle">urunc.json and labels</text>
+<text x="780.0" y="298.5" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12.5" font-weight="400" fill="#9eaab3" text-anchor="middle">type, monitor, binary, ...</text>
 <clipPath id="cb2"><rect x="636" y="326" width="140" height="40" rx="6"/></clipPath>
-<rect x="636" y="326" width="140" height="40" rx="6" fill="#1f2c35" stroke="none" stroke-width="1"/>
+<rect x="636" y="326" width="140" height="40" rx="6" fill="#2a3a46" stroke="none" stroke-width="1"/>
 <rect x="636" y="326" width="4" height="40" fill="#4fa3b0" clip-path="url(#cb2)"/>
-<text x="706.0" y="350.5" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#e8edf0" text-anchor="middle">registry</text>
+<text x="706.0" y="351.5" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="16" font-weight="600" fill="#e8edf0" text-anchor="middle">registry</text>
 <rect x="784" y="326" width="140" height="40" rx="8" fill="url(#hg)" stroke="none" stroke-width="1" filter="url(#sh)"/>
-<text x="854.0" y="350.5" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#1c1200" text-anchor="middle">urunc</text>
+<text x="854.0" y="351.5" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="16" font-weight="600" fill="#1c1200" text-anchor="middle">urunc</text>
 <path d="M216 88 C260 88 260 140 300 146" fill="none" stroke="#a3afb8" stroke-width="1.4" marker-end="url(#a)"/>
 <path d="M216 144 H300" fill="none" stroke="#a3afb8" stroke-width="1.4" marker-end="url(#a)"/>
 <path d="M566 150 H630" fill="none" stroke="#a3afb8" stroke-width="1.4" marker-end="url(#a)"/>

@@ -7,7 +7,7 @@ Output urunc-k8s.gif
 Set Shell "bash"
 Set FontSize 20
 Set Width 1420
-Set Height 600
+Set Height 900
 Set Padding 24
 Set TypingSpeed 45ms
 Set CursorBlink false
@@ -18,30 +18,42 @@ Type "ssh -t $URUNC_DEMO_SSH" Enter
 Sleep 6s
 Type `export PS1='\[\e[38;2;255;125;0m\]$\[\e[0m\] ' PS2='  '; clear` Enter
 Sleep 1s
-Show
-
-Hide
-Type "export D=https://raw.githubusercontent.com/urunc-dev/urunc/main/deployment/urunc-deploy; clear" Enter
-Sleep 1s
+Type "cd ~/k" Enter
+Sleep 2s
+Type "clear" Enter
+Sleep 2s
 Show
 Sleep 500ms
-Type "kubectl apply -f $D/urunc-rbac/urunc-rbac.yaml -f $D/urunc-deploy/base/urunc-deploy.yaml \" Enter
-Type "  -f $D/runtimeclasses/runtimeclass.yaml" Enter
-Wait+Screen@20s /runtimeclass.node.k8s.io/
+Type `kubectl apply -f https://raw.githubusercontent.com/urunc-dev/urunc/main/deployment/urunc-deploy/urunc-rbac/urunc-rbac.yaml` Enter
+Wait+Screen@90s /created/
 Sleep 1s
-Type "kubectl wait --for=jsonpath='{.metadata.labels.urunc\.io/urunc-runtime}'=true node --all" Enter
+Type `kubectl apply -f https://raw.githubusercontent.com/urunc-dev/urunc/main/deployment/urunc-deploy/urunc-deploy/base/urunc-deploy.yaml` Enter
+Wait+Screen@90s /daemonset/
+Sleep 1s
+Type `kubectl apply -f https://raw.githubusercontent.com/urunc-dev/urunc/main/deployment/urunc-deploy/runtimeclasses/runtimeclass.yaml` Enter
+Wait+Screen@90s /runtimeclass/
+Sleep 1s
+Type `kubectl wait --for=jsonpath='{.metadata.labels.urunc\.io/urunc-runtime}'=true node --all` Enter
 Wait+Screen@90s /condition met/
 Sleep 1s
-Type "kubectl run nginx --overrides='{"
-Type `"spec":{"runtimeClassName":"urunc"}`
-Type "}' \" Enter
-Type "  --image=harbor.nbfc.io/nubificus/urunc/nginx-qemu-unikraft-initrd:latest" Enter
+Hide
+Type "clear" Enter
+Sleep 500ms
+Show
+Type `cat nginx-urunc.yaml` Enter
+Wait+Screen@90s /cpu: 10m/
+Sleep 4s
+Type `kubectl apply -f nginx-urunc.yaml -f nginx-urunc-svc.yaml` Enter
+Wait+Screen@90s /nginx-urunc created/
 Sleep 1s
-Type "kubectl wait --for=condition=Ready pod/nginx --timeout=300s" Enter
-Wait+Screen@60s /nginx condition met/
+Type `kubectl wait --for=condition=Ready pod/nginx-urunc` Enter
+Wait+Screen@90s /condition met/
 Sleep 4s
-Type "kubectl get pod nginx -o wide | cut -c-70" Enter
+Type `kubectl get pods -o wide` Enter
+Wait+Screen@90s /Running/
 Sleep 3s
-Type "kubectl get --raw /api/v1/namespaces/default/pods/nginx:80/proxy/ | grep --color=never title" Enter
-Wait+Screen@15s /Hello, world/
+Type `curl http://127.0.0.1:8080` Enter
+Wait+Screen@90s /Hello, world/
 Sleep 4s
+Sleep 2s
+Hide
