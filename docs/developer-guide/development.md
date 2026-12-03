@@ -26,7 +26,7 @@ uses for its end-to-end tests. The following commands will install `crictl`:
 VERSION="v1.30.0" # check latest version in /releases page
 ARCH="$(dpkg --print-architecture)"
 wget https://github.com/kubernetes-sigs/cri-tools/releases/download/$VERSION/crictl-$VERSION-linux-$ARCH.tar.gz
-sudo tar zxvf crictl-$VERSION-linux-$ARCH.tar.gz -C /usr/local/bin
+sudo tar --no-same-owner -zxvf crictl-$VERSION-linux-$ARCH.tar.gz -C /usr/local/bin
 rm -f crictl-$VERSION-linux-$ARCH.tar.gz
 ```
 

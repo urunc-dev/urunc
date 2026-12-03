@@ -201,10 +201,9 @@ sudo apt install -y bc dmsetup
 wget -q https://raw.githubusercontent.com/urunc-dev/urunc/refs/heads/main/script/dm_create.sh
 wget -q https://raw.githubusercontent.com/urunc-dev/urunc/refs/heads/main/script/dm_reload.sh
 sudo mkdir -p /usr/local/bin/scripts
-sudo mv dm_create.sh /usr/local/bin/scripts/dm_create.sh
-sudo mv dm_reload.sh /usr/local/bin/scripts/dm_reload.sh
-sudo chmod 755 /usr/local/bin/scripts/dm_create.sh
-sudo chmod 755 /usr/local/bin/scripts/dm_reload.sh
+sudo install -m 0755 dm_create.sh /usr/local/bin/scripts/dm_create.sh
+sudo install -m 0755 dm_reload.sh /usr/local/bin/scripts/dm_reload.sh
+rm -f dm_create.sh dm_reload.sh
 sudo /usr/local/bin/scripts/dm_create.sh
 ```
 
@@ -300,16 +299,16 @@ guide, are not part of the latest release (v0.8.1). First, we will install the
 ```bash
 URUNC_VERSION=nightly
 wget -q https://github.com/urunc-dev/urunc/releases/download/$URUNC_VERSION/urunc_static_$(dpkg --print-architecture)
-chmod +x urunc_static_$(dpkg --print-architecture)
-sudo mv urunc_static_$(dpkg --print-architecture) /usr/local/bin/urunc
+sudo install -m 0755 urunc_static_$(dpkg --print-architecture) /usr/local/bin/urunc
+rm -f urunc_static_$(dpkg --print-architecture)
 ```
 
 Then, we will install the `containerd-shim-urunc-v2` binary:
 
 ```bash
 wget -q https://github.com/urunc-dev/urunc/releases/download/$URUNC_VERSION/containerd-shim-urunc-v2_static_$(dpkg --print-architecture)
-chmod +x containerd-shim-urunc-v2_static_$(dpkg --print-architecture)
-sudo mv containerd-shim-urunc-v2_static_$(dpkg --print-architecture) /usr/local/bin/containerd-shim-urunc-v2
+sudo install -m 0755 containerd-shim-urunc-v2_static_$(dpkg --print-architecture) /usr/local/bin/containerd-shim-urunc-v2
+rm -f containerd-shim-urunc-v2_static_$(dpkg --print-architecture)
 ```
 
 ### A nerdctl-containerd example
@@ -325,7 +324,7 @@ sudo apt install -y make gcc pkg-config libseccomp-dev
 git clone -b v[[ versions.solo5 ]] https://github.com/Solo5/solo5.git
 cd solo5
 ./configure.sh && make -j$(nproc)
-sudo cp tenders/hvt/solo5-hvt /usr/local/bin
+sudo install -m 0755 tenders/hvt/solo5-hvt /usr/local/bin/
 ```
 
 Similarly to [QEMU](#install-qemu), the `solo5-hvt` built this way is

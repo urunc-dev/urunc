@@ -94,8 +94,8 @@ service:
 ```bash
 CONTAINERD_VERSION=$(curl -L -s -o /dev/null -w '%{url_effective}' "https://github.com/containerd/containerd/releases/latest" | grep -oP "v\d+\.\d+\.\d+" | sed 's/v//')
 wget -q https://raw.githubusercontent.com/containerd/containerd/v$CONTAINERD_VERSION/containerd.service
-sudo rm -f /lib/systemd/system/containerd.service
-sudo mv containerd.service /lib/systemd/system/containerd.service
+sudo install -m 0644 containerd.service /lib/systemd/system/containerd.service
+rm -f containerd.service
 sudo systemctl daemon-reload
 sudo systemctl enable --now containerd
 ```
@@ -167,10 +167,8 @@ To install the scripts:
 git clone https://github.com/urunc-dev/urunc.git
 sudo mkdir -p /usr/local/bin/scripts
 sudo mkdir -p /usr/local/lib/systemd/system/
-sudo cp urunc/script/dm_create.sh /usr/local/bin/scripts/dm_create.sh
-sudo cp urunc/script/dm_reload.sh /usr/local/bin/scripts/dm_reload.sh
-sudo chmod 755 /usr/local/bin/scripts/dm_create.sh
-sudo chmod 755 /usr/local/bin/scripts/dm_reload.sh
+sudo install -m 0755 urunc/script/dm_create.sh /usr/local/bin/scripts/dm_create.sh
+sudo install -m 0755 urunc/script/dm_reload.sh /usr/local/bin/scripts/dm_reload.sh
 ```
 
 To create the thinpool:
@@ -185,9 +183,7 @@ the existing thinpool. The `urunc` repository contains
 service](https://github.com/urunc-dev/urunc/tree/main/script/dm_reload.service):
 
 ```bash
-sudo cp urunc/script/dm_reload.service /usr/local/lib/systemd/system/dm_reload.service
-sudo chmod 644 /usr/local/lib/systemd/system/dm_reload.service
-sudo chown root:root /usr/local/lib/systemd/system/dm_reload.service
+sudo install -m 0644 urunc/script/dm_reload.service /usr/local/lib/systemd/system/dm_reload.service
 sudo systemctl daemon-reload
 sudo systemctl enable dm_reload.service
 ```
@@ -455,8 +451,8 @@ For Solo5, the only option is to build from source, by cloning the
 git clone -b v[[ versions.solo5 ]] https://github.com/Solo5/solo5.git
 cd solo5
 ./configure.sh && make -j$(nproc)
-sudo cp tenders/hvt/solo5-hvt /usr/local/bin
-sudo cp tenders/spt/solo5-spt /usr/local/bin
+sudo install -m 0755 tenders/hvt/solo5-hvt /usr/local/bin/
+sudo install -m 0755 tenders/spt/solo5-spt /usr/local/bin/
 ```
 
 !!! note
@@ -487,7 +483,7 @@ VERSION="v[[ versions.firecracker ]]"
 release_url="https://github.com/firecracker-microvm/firecracker/releases"
 curl -L ${release_url}/download/${VERSION}/firecracker-${VERSION}-${ARCH}.tgz | tar -xz
 # Rename the binary to "firecracker"
-sudo mv release-${VERSION}-${ARCH}/firecracker-${VERSION}-${ARCH} /usr/local/bin/firecracker
+sudo install -m 0755 release-${VERSION}-${ARCH}/firecracker-${VERSION}-${ARCH} /usr/local/bin/firecracker
 rm -fr release-${VERSION}-${ARCH}
 ```
 
@@ -506,8 +502,8 @@ if [ "$ARCH" = "x86_64" ]; then
 else
   curl -L ${release_url}/download/${VERSION}/cloud-hypervisor-static-${ARCH} -o cloud-hypervisor
 fi
-chmod +x cloud-hypervisor
-sudo mv cloud-hypervisor /usr/local/bin/
+sudo install -m 0755 cloud-hypervisor /usr/local/bin/
+rm -f cloud-hypervisor
 ```
 
 #### Hyperlight-unikraft
@@ -543,7 +539,7 @@ git clone https://github.com/brig-sh/hvi-vmm.git
 cd hvi-vmm
 rustup target add x86_64-unknown-linux-musl
 cargo build --release --target x86_64-unknown-linux-musl
-sudo install -m0755 target/x86_64-unknown-linux-musl/release/hvi /usr/local/bin/hvi
+sudo install -m 0755 target/x86_64-unknown-linux-musl/release/hvi /usr/local/bin/hvi
 ```
 
 #### Virtiofsd
@@ -560,7 +556,7 @@ virtiofsd](https://gitlab.com/virtio-fs/virtiofsd):
 ```bash
 wget https://gitlab.com/-/project/21523468/uploads/0298165d4cd2c73ca444a8c0f6a9ecc7/virtiofsd-v1.13.2.zip
 unzip virtiofsd-v1.13.2.zip
-sudo mv target/x86_64-unknown-linux-musl/release/virtiofsd /usr/libexec/
+sudo install -m 0755 target/x86_64-unknown-linux-musl/release/virtiofsd /usr/libexec/
 rm -rf target virtiofsd-v1.13.2.zip
 ```
 
@@ -621,8 +617,8 @@ Alternatively, to get the latest
 URUNC_VERSION=$(curl -L -s -o /dev/null -w '%{url_effective}' "https://github.com/urunc-dev/urunc/releases/latest" | grep -oP "v\d+\.\d+\.\d+" | sed 's/v//')
 URUNC_BINARY_FILENAME="urunc_static_$(dpkg --print-architecture)"
 wget -q https://github.com/urunc-dev/urunc/releases/download/v$URUNC_VERSION/$URUNC_BINARY_FILENAME
-chmod +x $URUNC_BINARY_FILENAME
-sudo mv $URUNC_BINARY_FILENAME /usr/local/bin/urunc
+sudo install -m 0755 $URUNC_BINARY_FILENAME /usr/local/bin/urunc
+rm -f $URUNC_BINARY_FILENAME
 ```
 
 And for `containerd-shim-urunc-v2`:
@@ -630,8 +626,8 @@ And for `containerd-shim-urunc-v2`:
 ```bash
 CONTAINERD_BINARY_FILENAME="containerd-shim-urunc-v2_static_$(dpkg --print-architecture)"
 wget -q https://github.com/urunc-dev/urunc/releases/download/v$URUNC_VERSION/$CONTAINERD_BINARY_FILENAME
-chmod +x $CONTAINERD_BINARY_FILENAME
-sudo mv $CONTAINERD_BINARY_FILENAME /usr/local/bin/containerd-shim-urunc-v2
+sudo install -m 0755 $CONTAINERD_BINARY_FILENAME /usr/local/bin/containerd-shim-urunc-v2
+rm -f $CONTAINERD_BINARY_FILENAME
 ```
 
 #### Option 3: Install from latest artifacts (tip of the main branch)
@@ -644,8 +640,8 @@ pre-release.
 URUNC_VERSION=nightly
 URUNC_BINARY_FILENAME="urunc_static_$(dpkg --print-architecture)"
 wget -q https://github.com/urunc-dev/urunc/releases/download/$URUNC_VERSION/$URUNC_BINARY_FILENAME
-chmod +x $URUNC_BINARY_FILENAME
-sudo mv $URUNC_BINARY_FILENAME /usr/local/bin/urunc
+sudo install -m 0755 $URUNC_BINARY_FILENAME /usr/local/bin/urunc
+rm -f $URUNC_BINARY_FILENAME
 ```
 
 And for `containerd-shim-urunc-v2`:
@@ -653,8 +649,8 @@ And for `containerd-shim-urunc-v2`:
 ```bash
 CONTAINERD_BINARY_FILENAME="containerd-shim-urunc-v2_static_$(dpkg --print-architecture)"
 wget -q https://github.com/urunc-dev/urunc/releases/download/$URUNC_VERSION/$CONTAINERD_BINARY_FILENAME
-chmod +x $CONTAINERD_BINARY_FILENAME
-sudo mv $CONTAINERD_BINARY_FILENAME /usr/local/bin/containerd-shim-urunc-v2
+sudo install -m 0755 $CONTAINERD_BINARY_FILENAME /usr/local/bin/containerd-shim-urunc-v2
+rm -f $CONTAINERD_BINARY_FILENAME
 ```
 
 ### Add urunc runtime to containerd

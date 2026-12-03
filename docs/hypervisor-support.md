@@ -128,7 +128,7 @@ VERSION="v[[ versions.firecracker ]]"
 release_url="https://github.com/firecracker-microvm/firecracker/releases"
 curl -L ${release_url}/download/${VERSION}/firecracker-${VERSION}-${ARCH}.tgz | tar -xz
 # Rename the binary to "firecracker"
-sudo mv release-${VERSION}-$(uname -m)/firecracker-${VERSION}-${ARCH} /usr/local/bin/firecracker
+sudo install -m 0755 release-${VERSION}-$(uname -m)/firecracker-${VERSION}-${ARCH} /usr/local/bin/firecracker
 rm -fr release-${VERSION}-$(uname -m)
 ```
 
@@ -190,8 +190,8 @@ Cloud Hypervisor can be installed by downloading a pre-built binary from the
 VERSION="v[[ versions.clh ]]"
 release_url="https://github.com/cloud-hypervisor/cloud-hypervisor/releases"
 curl -L ${release_url}/download/${VERSION}/cloud-hypervisor-static -o cloud-hypervisor
-chmod +x cloud-hypervisor
-sudo mv cloud-hypervisor /usr/local/bin/
+sudo install -m 0755 cloud-hypervisor /usr/local/bin/
+rm -f cloud-hypervisor
 ```
 
 ///
@@ -202,8 +202,8 @@ sudo mv cloud-hypervisor /usr/local/bin/
 VERSION="v[[ versions.clh ]]"
 release_url="https://github.com/cloud-hypervisor/cloud-hypervisor/releases"
 curl -L ${release_url}/download/${VERSION}/cloud-hypervisor-static-aarch64 -o cloud-hypervisor
-chmod +x cloud-hypervisor
-sudo mv cloud-hypervisor /usr/local/bin/
+sudo install -m 0755 cloud-hypervisor /usr/local/bin/
+rm -f cloud-hypervisor
 ```
 
 ///
@@ -257,7 +257,7 @@ Next, we can clone and build `solo5-hvt`.
 git clone -b v[[ versions.solo5 ]] https://github.com/Solo5/solo5.git
 cd solo5
 ./configure.sh && make -j$(nproc)
-sudo cp tenders/hvt/solo5-hvt /usr/local/bin
+sudo install -m 0755 tenders/hvt/solo5-hvt /usr/local/bin/
 ```
 
 It is important to note that `urunc` expects to find the `solo5-hvt` binary
@@ -453,7 +453,7 @@ git clone https://github.com/brig-sh/hvi-vmm.git
 cd hvi-vmm
 rustup target add x86_64-unknown-linux-musl
 cargo build --release --target x86_64-unknown-linux-musl
-sudo install -m0755 target/x86_64-unknown-linux-musl/release/hvi /usr/local/bin/hvi
+sudo install -m 0755 target/x86_64-unknown-linux-musl/release/hvi /usr/local/bin/hvi
 ```
 
 `urunc` expects the `hvi` binary to be available in `$PATH` or configured via
@@ -522,7 +522,7 @@ Next, we can clone and build `solo5-spt`.
 git clone -b v[[ versions.solo5 ]] https://github.com/Solo5/solo5.git
 cd solo5
 ./configure.sh && make -j$(nproc)
-sudo cp tenders/spt/solo5-spt /usr/local/bin
+sudo install -m 0755 tenders/spt/solo5-spt /usr/local/bin/
 ```
 
 It is important to note that `urunc` expects to find the `solo5-spt` binary
