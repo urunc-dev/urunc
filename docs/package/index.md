@@ -111,6 +111,14 @@ package unikernels in OCI images with `urunc`'s annotations.
 
 ### bunny
 
+The following figure shows how [bunny](https://github.com/nubificus/bunny) builds an image for `urunc`:
+
+<figure markdown>
+![docker build with the bunny frontend reads a Containerfile or a bunnyfile. bunny fetches the base image, the kernel or unikernel and the other files, and produces an OCI image that contains the kernel, the rootfs or an initrd, urunit for Linux guests and the urunc annotations.](../assets/images/urunc-build-light.svg#only-light)
+![docker build with the bunny frontend reads a Containerfile or a bunnyfile. bunny fetches the base image, the kernel or unikernel and the other files, and produces an OCI image that contains the kernel, the rootfs or an initrd, urunit for Linux guests and the urunc annotations.](../assets/images/urunc-build-dark.svg#only-dark)
+</figure>
+
+
 In an effort to simplify the process of building various unikernels, we built
 [bunny](https://github.com/nubificus/bunny). Apart from building unikernels [bunny](https://github.com/nubificus/bunny)
 can also pack existing unikernels (whether locally or from OCI images) as OCI images

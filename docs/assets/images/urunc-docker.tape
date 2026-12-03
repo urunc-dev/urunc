@@ -18,20 +18,35 @@ Type "ssh -t $URUNC_DEMO_SSH" Enter
 Sleep 6s
 Type `export PS1='\[\e[38;2;255;125;0m\]$\[\e[0m\] ' PS2='  '; clear` Enter
 Sleep 1s
-Show
-
-Sleep 500ms
-Type "docker run -d --name nginx --runtime io.containerd.urunc.v2 \" Enter
-Type "  harbor.nbfc.io/nubificus/urunc/nginx-firecracker-unikraft-initrd:latest" Enter
-Wait+Screen /[0-9a-f]{64}/
+Type "docker rm -f nginx >/dev/null 2>&1" Enter
 Sleep 2s
-Type "curl $(docker inspect -f '{{.NetworkSettings.Networks.bridge.IPAddress}}' nginx); echo" Enter
-Wait+Screen /Unikraft/
+Type "sudo mv /etc/urunc/config.toml /etc/urunc/config.toml.off" Enter
+Sleep 2s
+Type "clear" Enter
+Sleep 2s
+Show
+Sleep 500ms
+Type `docker run -d --name nginx --runtime io.containerd.urunc.v2 \` Enter
+Type `harbor.nbfc.io/nubificus/urunc/nginx-firecracker-unikraft-initrd:latest` Enter
+Wait+Screen@90s /[0-9a-f]{64}/
+Sleep 2s
+Type `docker ps --format "table {{.Names}}\t{{.Status}}"` Enter
+Wait+Screen@90s /Up/
+Sleep 2s
+Type `docker inspect nginx | grep IPAddress` Enter
+Wait+Screen@90s /172.17/
+Sleep 2s
+Type `curl 172.17.0.2` Enter
+Wait+Screen@90s /Unikraft/
 Sleep 3s
-Type "# the process of the container is the monitor" Enter
-Type "ps -o pid,args -p $(docker inspect -f '{{.State.Pid}}' nginx)" Enter
-Wait+Screen /no-api/
+Type `# the process of the container is the monitor` Enter
+Sleep 300ms
+Type `pgrep -a firecracker` Enter
+Wait+Screen@90s /firecracker --/
 Sleep 4s
+Sleep 2s
 Hide
 Type "docker rm -f nginx >/dev/null" Enter
+Sleep 2s
+Type "sudo mv /etc/urunc/config.toml.off /etc/urunc/config.toml" Enter
 Sleep 2s

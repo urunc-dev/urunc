@@ -10,8 +10,8 @@ The main goal of `urunc` is to bridge the gap between unikernels and
 containerized environments and to become "runc for unikernels".
 
 <figure markdown>
-![A client runs a container with Docker, nerdctl or Kubernetes. On the host, containerd pulls the image from a registry and invokes urunc, which executes a monitor with the guest and the application for every container. The other containers are handed over to runc.](assets/images/urunc-overview-light.svg#only-light)
-![A client runs a container with Docker, nerdctl or Kubernetes. On the host, containerd pulls the image from a registry and invokes urunc, which executes a monitor with the guest and the application for every container. The other containers are handed over to runc.](assets/images/urunc-overview-dark.svg#only-dark)
+![A client runs a container with Docker, nerdctl or Kubernetes. On the host, containerd pulls the image from a registry and starts the urunc shim, which invokes urunc. For every container, urunc executes a monitor with the guest and the application. The pause container of a pod and the other containers that are not for urunc are handed over to runc.](assets/images/urunc-overview-light.svg#only-light)
+![A client runs a container with Docker, nerdctl or Kubernetes. On the host, containerd pulls the image from a registry and starts the urunc shim, which invokes urunc. For every container, urunc executes a monitor with the guest and the application. The pause container of a pod and the other containers that are not for urunc are handed over to runc.](assets/images/urunc-overview-dark.svg#only-dark)
 </figure>
 
 ## Why urunc

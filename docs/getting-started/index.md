@@ -36,6 +36,17 @@ existing Kubernetes cluster:
 <figcaption>Nginx as a Unikraft unikernel over Firecracker, with Docker</figcaption>
 </figure>
 
+???+ example "The commands of the recording"
+
+    ```bash
+    docker run -d --name nginx --runtime io.containerd.urunc.v2 \
+        harbor.nbfc.io/nubificus/urunc/nginx-firecracker-unikraft-initrd:latest
+    docker ps --format "table {{.Names}}\t{{.Status}}"
+    docker inspect nginx | grep IPAddress
+    curl 172.17.0.2
+    pgrep -a firecracker
+    ```
+
 For a full setup, with all the supported monitors, please follow the
 [installation](../installation.md) guide. The [sample
 images](../Sample-images.md) are ready to run and cover all the supported guests.

@@ -1,79 +1,72 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 470" width="960" height="470" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 440" width="960" height="440" role="img" aria-labelledby="t d">
 <title id="t">How urunc runs containers</title>
-<desc id="d">A client runs a container with Docker, nerdctl or Kubernetes. On the host, containerd pulls the OCI image from a registry and invokes urunc. For every container, urunc executes a monitor that runs the guest with the application. The other containers are handed over to runc.</desc>
-<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#15616d"/></marker></defs>
-<rect x="16" y="16" width="168" height="438" rx="12" fill="#eef4f6" stroke="#c9d8dd" stroke-width="1"/>
+<desc id="d">A client runs a container with Docker, nerdctl or Kubernetes. On the host, containerd pulls the image from a registry and starts the urunc shim, which invokes urunc. For every container, urunc executes a monitor that runs the guest with the application. The other containers of a pod, such as the pause container, are handed over to runc.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#15616d"/></marker><marker id="b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#7d8b95"/></marker></defs>
+<rect x="16" y="16" width="168" height="214" rx="12" fill="#eef4f6" stroke="#c3d3d9" stroke-width="1"/>
 <path d="M16 50 v-22 a12 12 0 0 1 12 -12 h144 a12 12 0 0 1 12 12 v22 z" fill="#15616d"/>
 <text x="100.0" y="39" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="15" font-weight="700" fill="#ffffff" text-anchor="middle">Client</text>
-<rect x="236" y="16" width="508" height="438" rx="12" fill="#eef4f6" stroke="#c9d8dd" stroke-width="1"/>
+<rect x="236" y="16" width="508" height="408" rx="12" fill="#eef4f6" stroke="#c3d3d9" stroke-width="1"/>
 <path d="M236 50 v-22 a12 12 0 0 1 12 -12 h484 a12 12 0 0 1 12 12 v22 z" fill="#15616d"/>
 <text x="490.0" y="39" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="15" font-weight="700" fill="#ffffff" text-anchor="middle">Host</text>
-<rect x="796" y="16" width="148" height="438" rx="12" fill="#eef4f6" stroke="#c9d8dd" stroke-width="1"/>
+<rect x="796" y="16" width="148" height="214" rx="12" fill="#eef4f6" stroke="#c3d3d9" stroke-width="1"/>
 <path d="M796 50 v-22 a12 12 0 0 1 12 -12 h124 a12 12 0 0 1 12 12 v22 z" fill="#15616d"/>
 <text x="870.0" y="39" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="15" font-weight="700" fill="#ffffff" text-anchor="middle">Registry</text>
-<rect x="34" y="78" width="132" height="40" rx="8" fill="#ffffff" stroke="#c9d8dd" stroke-width="1"/>
-<text x="100" y="103" font-family="'Roboto Mono',Menlo,Consolas,monospace" font-size="14" font-weight="500" fill="#001524" text-anchor="middle">docker run</text>
-<rect x="34" y="136" width="132" height="40" rx="8" fill="#ffffff" stroke="#c9d8dd" stroke-width="1"/>
-<text x="100" y="161" font-family="'Roboto Mono',Menlo,Consolas,monospace" font-size="14" font-weight="500" fill="#001524" text-anchor="middle">nerdctl run</text>
-<rect x="34" y="194" width="132" height="40" rx="8" fill="#ffffff" stroke="#c9d8dd" stroke-width="1"/>
-<text x="100" y="219" font-family="'Roboto Mono',Menlo,Consolas,monospace" font-size="14" font-weight="500" fill="#001524" text-anchor="middle">kubectl apply</text>
-<rect x="256" y="70" width="468" height="42" rx="8" fill="#d5e6ea" stroke="none" stroke-width="1"/>
-<text x="490" y="96" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="15" font-weight="700" fill="#0b4650" text-anchor="middle">containerd</text>
-<rect x="256" y="132" width="352" height="42" rx="8" fill="#ff7d00" stroke="none" stroke-width="1"/>
-<text x="432" y="158" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#001524" text-anchor="middle">urunc</text>
-<rect x="620" y="132" width="104" height="42" rx="8" fill="#d5e6ea" stroke="none" stroke-width="1"/>
-<text x="672" y="158" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="15" font-weight="700" fill="#0b4650" text-anchor="middle">runc</text>
-<rect x="256" y="192" width="112" height="180" rx="10" fill="#fff3e6" stroke="#ffc48a" stroke-width="1"/>
-<text x="312" y="212" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="500" fill="#4a5a66" text-anchor="middle">Container</text>
-<rect x="264" y="220" width="96" height="43" rx="6" fill="#ffffff" stroke="#ffc48a" stroke-width="1"/>
-<text x="312" y="239" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#001524" text-anchor="middle">Nginx</text>
-<text x="312" y="255" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="11" font-weight="400" fill="#4a5a66" text-anchor="middle">application</text>
-<rect x="264" y="269" width="96" height="43" rx="6" fill="#ffffff" stroke="#ffc48a" stroke-width="1"/>
-<text x="312" y="288" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#001524" text-anchor="middle">Unikraft</text>
-<text x="312" y="304" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="11" font-weight="400" fill="#4a5a66" text-anchor="middle">guest</text>
-<rect x="264" y="318" width="96" height="43" rx="6" fill="#ffffff" stroke="#ffc48a" stroke-width="1"/>
-<text x="312" y="337" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#001524" text-anchor="middle">Firecracker</text>
-<text x="312" y="353" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="11" font-weight="400" fill="#4a5a66" text-anchor="middle">monitor</text>
-<rect x="376" y="192" width="112" height="180" rx="10" fill="#fff3e6" stroke="#ffc48a" stroke-width="1"/>
-<text x="432" y="212" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="500" fill="#4a5a66" text-anchor="middle">Container</text>
-<rect x="384" y="220" width="96" height="43" rx="6" fill="#ffffff" stroke="#ffc48a" stroke-width="1"/>
-<text x="432" y="239" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#001524" text-anchor="middle">Redis</text>
-<text x="432" y="255" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="11" font-weight="400" fill="#4a5a66" text-anchor="middle">application</text>
-<rect x="384" y="269" width="96" height="43" rx="6" fill="#ffffff" stroke="#ffc48a" stroke-width="1"/>
-<text x="432" y="288" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#001524" text-anchor="middle">Linux</text>
-<text x="432" y="304" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="11" font-weight="400" fill="#4a5a66" text-anchor="middle">guest</text>
-<rect x="384" y="318" width="96" height="43" rx="6" fill="#ffffff" stroke="#ffc48a" stroke-width="1"/>
-<text x="432" y="337" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#001524" text-anchor="middle">Qemu</text>
-<text x="432" y="353" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="11" font-weight="400" fill="#4a5a66" text-anchor="middle">monitor</text>
-<rect x="496" y="192" width="112" height="180" rx="10" fill="#fff3e6" stroke="#ffc48a" stroke-width="1"/>
-<text x="552" y="212" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="500" fill="#4a5a66" text-anchor="middle">Container</text>
-<rect x="504" y="220" width="96" height="43" rx="6" fill="#ffffff" stroke="#ffc48a" stroke-width="1"/>
-<text x="552" y="239" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#001524" text-anchor="middle">App</text>
-<text x="552" y="255" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="11" font-weight="400" fill="#4a5a66" text-anchor="middle">application</text>
-<rect x="504" y="269" width="96" height="43" rx="6" fill="#ffffff" stroke="#ffc48a" stroke-width="1"/>
-<text x="552" y="288" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#001524" text-anchor="middle">MirageOS</text>
-<text x="552" y="304" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="11" font-weight="400" fill="#4a5a66" text-anchor="middle">guest</text>
-<rect x="504" y="318" width="96" height="43" rx="6" fill="#ffffff" stroke="#ffc48a" stroke-width="1"/>
-<text x="552" y="337" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#001524" text-anchor="middle">Solo5</text>
-<text x="552" y="353" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="11" font-weight="400" fill="#4a5a66" text-anchor="middle">monitor</text>
-<rect x="620" y="192" width="104" height="180" rx="10" fill="#ffffff" stroke="#c9d8dd" stroke-width="1"/>
-<text x="672" y="212" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="500" fill="#4a5a66" text-anchor="middle">Container</text>
-<rect x="628" y="220" width="88" height="43" rx="6" fill="#eef4f6" stroke="#c9d8dd" stroke-width="1"/>
-<text x="672" y="239" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#001524" text-anchor="middle">Sidecar</text>
-<text x="672" y="255" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="11" font-weight="400" fill="#4a5a66" text-anchor="middle">process</text>
-<rect x="256" y="390" width="468" height="46" rx="8" fill="#d5e6ea" stroke="none" stroke-width="1"/>
-<text x="490" y="418" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="15" font-weight="700" fill="#0b4650" text-anchor="middle">Linux kernel and KVM</text>
-<rect x="814" y="78" width="112" height="40" rx="8" fill="#ffffff" stroke="#c9d8dd" stroke-width="1"/>
-<text x="870" y="96" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" fill="#001524" text-anchor="middle">nginx</text>
-<text x="870" y="111" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="11" font-weight="400" fill="#4a5a66" text-anchor="middle">OCI image</text>
-<rect x="814" y="136" width="112" height="40" rx="8" fill="#ffffff" stroke="#c9d8dd" stroke-width="1"/>
-<text x="870" y="154" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" fill="#001524" text-anchor="middle">redis</text>
-<text x="870" y="169" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="11" font-weight="400" fill="#4a5a66" text-anchor="middle">OCI image</text>
-<rect x="814" y="194" width="112" height="40" rx="8" fill="#ffffff" stroke="#c9d8dd" stroke-width="1"/>
-<text x="870" y="212" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" fill="#001524" text-anchor="middle">sidecar</text>
-<text x="870" y="227" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="11" font-weight="400" fill="#4a5a66" text-anchor="middle">OCI image</text>
-<path d="M184 91 H250" fill="none" stroke="#15616d" stroke-width="2" marker-end="url(#a)"/>
-<path d="M796 91 H730" fill="none" stroke="#15616d" stroke-width="2" marker-end="url(#a)"/>
-<text x="217" y="82" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#4a5a66" text-anchor="middle">run</text>
-<text x="770" y="82" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#4a5a66" text-anchor="middle">pull</text>
+<rect x="34" y="64" width="132" height="40" rx="8" fill="#ffffff" stroke="#c3d3d9" stroke-width="1"/>
+<text x="100.0" y="89.0" font-family="'Roboto Mono',Menlo,Consolas,monospace" font-size="13.5" font-weight="500" fill="#001524" text-anchor="middle">docker run</text>
+<rect x="34" y="118" width="132" height="40" rx="8" fill="#ffffff" stroke="#c3d3d9" stroke-width="1"/>
+<text x="100.0" y="143.0" font-family="'Roboto Mono',Menlo,Consolas,monospace" font-size="13.5" font-weight="500" fill="#001524" text-anchor="middle">nerdctl run</text>
+<rect x="34" y="172" width="132" height="40" rx="8" fill="#ffffff" stroke="#c3d3d9" stroke-width="1"/>
+<text x="100.0" y="197.0" font-family="'Roboto Mono',Menlo,Consolas,monospace" font-size="13.5" font-weight="500" fill="#001524" text-anchor="middle">kubectl apply</text>
+<rect x="256" y="62" width="468" height="40" rx="8" fill="#d5e6ea" stroke="none" stroke-width="1"/>
+<text x="490.0" y="87.0" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#0b4650" text-anchor="middle">containerd</text>
+<rect x="256" y="114" width="468" height="40" rx="8" fill="#d5e6ea" stroke="none" stroke-width="1"/>
+<text x="490.0" y="139.0" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#0b4650" text-anchor="middle">containerd-shim-urunc-v2</text>
+<rect x="256" y="170" width="370" height="42" rx="8" fill="#ff7d00" stroke="none" stroke-width="1"/>
+<text x="441.0" y="196.0" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#001524" text-anchor="middle">urunc</text>
+<rect x="638" y="170" width="86" height="42" rx="8" fill="#d5e6ea" stroke="none" stroke-width="1"/>
+<text x="681.0" y="196.0" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#0b4650" text-anchor="middle">runc</text>
+<path d="M626 191 H632" fill="none" stroke="#7d8b95" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#b)"/>
+<rect x="814" y="64" width="112" height="40" rx="8" fill="#ffffff" stroke="#c3d3d9" stroke-width="1"/>
+<text x="870.0" y="82.0" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#001524" text-anchor="middle">nginx</text>
+<text x="870.0" y="98.0" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="11" font-weight="400" fill="#4a5a66" text-anchor="middle">OCI image</text>
+<rect x="814" y="118" width="112" height="40" rx="8" fill="#ffffff" stroke="#c3d3d9" stroke-width="1"/>
+<text x="870.0" y="136.0" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#001524" text-anchor="middle">redis</text>
+<text x="870.0" y="152.0" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="11" font-weight="400" fill="#4a5a66" text-anchor="middle">OCI image</text>
+<rect x="814" y="172" width="112" height="40" rx="8" fill="#ffffff" stroke="#c3d3d9" stroke-width="1"/>
+<text x="870.0" y="190.0" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#001524" text-anchor="middle">pause</text>
+<text x="870.0" y="206.0" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="11" font-weight="400" fill="#4a5a66" text-anchor="middle">OCI image</text>
+<rect x="256" y="226" width="120" height="148" rx="10" fill="#fff3e6" stroke="#ffbf80" stroke-width="1"/>
+<text x="316" y="244" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="500" fill="#4a5a66" text-anchor="middle">Container</text>
+<rect x="264" y="252" width="104" height="34" rx="8" fill="#ffffff" stroke="#c3d3d9" stroke-width="1"/>
+<text x="316.0" y="274.0" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#001524" text-anchor="middle">Nginx</text>
+<rect x="264" y="291" width="104" height="34" rx="8" fill="#ffffff" stroke="#c3d3d9" stroke-width="1"/>
+<text x="316.0" y="313.0" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#001524" text-anchor="middle">Unikraft</text>
+<rect x="264" y="330" width="104" height="34" rx="8" fill="#ffffff" stroke="#c3d3d9" stroke-width="1"/>
+<text x="316.0" y="352.0" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#001524" text-anchor="middle">Firecracker</text>
+<rect x="381" y="226" width="120" height="148" rx="10" fill="#fff3e6" stroke="#ffbf80" stroke-width="1"/>
+<text x="441" y="244" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="500" fill="#4a5a66" text-anchor="middle">Container</text>
+<rect x="389" y="252" width="104" height="34" rx="8" fill="#ffffff" stroke="#c3d3d9" stroke-width="1"/>
+<text x="441.0" y="274.0" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#001524" text-anchor="middle">Redis</text>
+<rect x="389" y="291" width="104" height="34" rx="8" fill="#ffffff" stroke="#c3d3d9" stroke-width="1"/>
+<text x="441.0" y="313.0" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#001524" text-anchor="middle">Linux</text>
+<rect x="389" y="330" width="104" height="34" rx="8" fill="#ffffff" stroke="#c3d3d9" stroke-width="1"/>
+<text x="441.0" y="352.0" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#001524" text-anchor="middle">Qemu</text>
+<rect x="506" y="226" width="120" height="148" rx="10" fill="#fff3e6" stroke="#ffbf80" stroke-width="1"/>
+<text x="566" y="244" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="500" fill="#4a5a66" text-anchor="middle">Container</text>
+<rect x="514" y="252" width="104" height="34" rx="8" fill="#ffffff" stroke="#c3d3d9" stroke-width="1"/>
+<text x="566.0" y="274.0" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#001524" text-anchor="middle">App</text>
+<rect x="514" y="291" width="104" height="34" rx="8" fill="#ffffff" stroke="#c3d3d9" stroke-width="1"/>
+<text x="566.0" y="313.0" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#001524" text-anchor="middle">MirageOS</text>
+<rect x="514" y="330" width="104" height="34" rx="8" fill="#ffffff" stroke="#c3d3d9" stroke-width="1"/>
+<text x="566.0" y="352.0" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#001524" text-anchor="middle">Solo5</text>
+<rect x="638" y="226" width="86" height="148" rx="10" fill="#ffffff" stroke="#c3d3d9" stroke-width="1"/>
+<text x="681" y="244" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="500" fill="#4a5a66" text-anchor="middle">Container</text>
+<rect x="646" y="252" width="70" height="34" rx="8" fill="#ffffff" stroke="#c3d3d9" stroke-width="1"/>
+<text x="681.0" y="274.0" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#001524" text-anchor="middle">pause</text>
+<rect x="256" y="384" width="468" height="30" rx="8" fill="#d5e6ea" stroke="none" stroke-width="1"/>
+<text x="490.0" y="404.0" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#0b4650" text-anchor="middle">Linux kernel and KVM</text>
+<path d="M184 82 H250" fill="none" stroke="#15616d" stroke-width="2" marker-end="url(#a)"/>
+<text x="217" y="74" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="11.5" font-weight="400" fill="#4a5a66" text-anchor="middle">run</text>
+<path d="M796 82 H730" fill="none" stroke="#15616d" stroke-width="2" marker-end="url(#a)"/>
+<text x="763" y="74" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="11.5" font-weight="400" fill="#4a5a66" text-anchor="middle">pull</text>
 </svg>

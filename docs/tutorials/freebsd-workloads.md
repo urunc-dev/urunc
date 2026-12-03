@@ -15,6 +15,22 @@ Overall, we need to do the following:
 3. Prepare the final image by appending the FreeBSD kernel (and `urunit`) and
    setting up the `urunc` annotations.
 
+
+<figure markdown>
+![A terminal that runs Caddy on FreeBSD over Qemu with nerdctl and urunc, and sends a request to it](../assets/images/urunc-freebsd.gif)
+<figcaption>Caddy on FreeBSD over Qemu, with nerdctl and devmapper</figcaption>
+</figure>
+
+???+ example "The commands of the recording"
+
+    ```bash
+    sudo nerdctl run -d --name caddy --snapshotter devmapper \
+        --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/caddy-qemu-freebsd-raw:latest
+    sudo nerdctl logs caddy | grep -m2 FreeBSD
+    sudo nerdctl inspect caddy | grep IPAddress
+    curl 10.4.0.2
+    ```
+
 ## FreeBSD kernel
 
 The main requirement for running FreeBSD workloads on top of `urunc` is a

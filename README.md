@@ -43,7 +43,9 @@ Then, run Nginx as a Unikraft unikernel (the image is available for x86_64):
 ```console
 $ docker run -d --name nginx --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/nginx-firecracker-unikraft-initrd:latest
 bad58ab82153179c9e327efc4cec3759c73efdec1599ecdff675136e952c4233
-$ curl $(docker inspect -f '{{.NetworkSettings.Networks.bridge.IPAddress}}' nginx)
+$ docker inspect nginx | grep IPAddress
+                    "IPAddress": "172.17.0.2",
+$ curl 172.17.0.2
 <!DOCTYPE html>
 <html>
 <head>

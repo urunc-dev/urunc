@@ -9,8 +9,22 @@ To use `urunc` in a k8s cluster there are 2 options:
 
 <figure markdown>
 ![A terminal that installs urunc in a kind cluster with urunc-deploy and runs an Nginx unikernel as a pod](../assets/images/urunc-k8s.gif)
-<figcaption>urunc-deploy and an Nginx unikernel in a kind cluster (D is the URL of the urunc-deploy directory)</figcaption>
+<figcaption>urunc-deploy and an Nginx unikernel in a kind cluster</figcaption>
 </figure>
+
+???+ example "The commands of the recording"
+
+    ```bash
+    kubectl apply -f https://raw.githubusercontent.com/urunc-dev/urunc/main/deployment/urunc-deploy/urunc-rbac/urunc-rbac.yaml
+    kubectl apply -f https://raw.githubusercontent.com/urunc-dev/urunc/main/deployment/urunc-deploy/urunc-deploy/base/urunc-deploy.yaml
+    kubectl apply -f https://raw.githubusercontent.com/urunc-dev/urunc/main/deployment/urunc-deploy/runtimeclasses/runtimeclass.yaml
+    kubectl wait --for=jsonpath='{.metadata.labels.urunc\.io/urunc-runtime}'=true node --all
+    cat nginx-urunc.yaml
+    kubectl apply -f nginx-urunc.yaml -f nginx-urunc-svc.yaml
+    kubectl wait --for=condition=Ready pod/nginx-urunc
+    kubectl get pods -o wide
+    curl http://127.0.0.1:8080
+    ```
 
 ## Manual Installation
 

@@ -30,8 +30,8 @@ require any modifications in the unikernel framework and hence all unikernel
 frameworks and similar technologies can easily integrate with `urunc`.
 
 <figure markdown>
-![A client runs a container with Docker, nerdctl or Kubernetes. On the host, containerd pulls the image from a registry and invokes urunc, which executes a monitor with the guest and the application for every container. The other containers are handed over to runc.](../assets/images/urunc-overview-light.svg#only-light)
-![A client runs a container with Docker, nerdctl or Kubernetes. On the host, containerd pulls the image from a registry and invokes urunc, which executes a monitor with the guest and the application for every container. The other containers are handed over to runc.](../assets/images/urunc-overview-dark.svg#only-dark)
+![With Docker, the docker CLI talks to dockerd, which uses containerd. nerdctl talks to containerd directly. In Kubernetes, the kubelet asks containerd through CRI to start a pod with the urunc runtime class. In all cases, containerd starts containerd-shim-urunc-v2, which invokes urunc. urunc executes the monitor that boots the guest, and hands the pause container and other containers that are not for urunc over to runc.](../assets/images/urunc-stack-light.svg#only-light)
+![With Docker, the docker CLI talks to dockerd, which uses containerd. nerdctl talks to containerd directly. In Kubernetes, the kubelet asks containerd through CRI to start a pod with the urunc runtime class. In all cases, containerd starts containerd-shim-urunc-v2, which invokes urunc. urunc executes the monitor that boots the guest, and hands the pause container and other containers that are not for urunc over to runc.](../assets/images/urunc-stack-dark.svg#only-dark)
 </figure>
 
 ## Execution flow
@@ -58,6 +58,15 @@ high-level runtime (`containerd`):
   running as a container. We can manage its lifecycle like any other container
   through `urunc` (e.g. stopping, restarting, or deleting the container).
 
+## The container
+
+The following figure shows the components of a `urunc` container:
+
+<figure markdown>
+![urunc runs the monitor inside the namespaces of the container, with a dedicated rootfs that contains the monitor binary, the devices that it needs and the rootfs of the container. The traffic of the network interface of the container is redirected with tc to a tap device of the guest. The snapshot of the container reaches the guest as a block device, through virtiofs or 9pfs, or the guest uses an initrd from the image.](../assets/images/urunc-architecture-light.svg#only-light)
+![urunc runs the monitor inside the namespaces of the container, with a dedicated rootfs that contains the monitor binary, the devices that it needs and the rootfs of the container. The traffic of the network interface of the container is redirected with tc to a tap device of the guest. The snapshot of the container reaches the guest as a block device, through virtiofs or 9pfs, or the guest uses an initrd from the image.](../assets/images/urunc-architecture-dark.svg#only-dark)
+</figure>
+
 ## Networking
 
 `urunc` expects every container to run in a separate network namespace from
@@ -68,6 +77,31 @@ container's network.
 Host networking is therefore not supported: `nerdctl run --net=host`,
 `docker run --network host`, and Kubernetes pods with `hostNetwork: true`
 will not work with `urunc` and might break the network of the host.
+
+## Native and libcontainer modes
+
+`urunc` can prepare the execution environment of the monitor in two ways, which
+we select with the `libcontainer` field of the [`[runtime]`
+section](../configuration.md#runtime) in the configuration.
+
+In the native mode (`libcontainer = false`), `urunc create` re-executes itself
+inside the namespaces of the container. When `urunc start` runs, this process
+sets up the rootfs of the monitor, the devices and the network, and then
+executes the monitor.
+
+In the libcontainer mode (`libcontainer = true`), `urunc create` describes the
+execution environment of the monitor (namespaces, cgroups, mounts and
+capabilities) and creates it with the libcontainer library of `runc`. The init
+process of libcontainer waits until `urunc start`, then executes `urunc
+monitor`, an internal command that creates the tap device and executes the
+monitor. In this mode:
+
+- vAccel is not supported.
+- Only the timestamps of `urunc create` and `urunc start` are
+  [gathered](../developer-guide/timestamps.md).
+- `urunc` itself runs inside the execution environment of the monitor. Hence, a
+  dynamically linked `urunc` needs its libraries listed in `host_libs`.
+- `virtiofsd` needs the `--sandbox none` option.
 
 ## Image Format and Annotations
 

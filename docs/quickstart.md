@@ -138,6 +138,17 @@ container runtime (e.g. [containerd](https://github.com/containerd/containerd)) 
 <figcaption>Redis as a Rumprun unikernel over Solo5-hvt, with nerdctl and devmapper</figcaption>
 </figure>
 
+???+ example "The commands of the recording"
+
+    ```bash
+    sudo nerdctl run -d --name redis --snapshotter devmapper \
+        --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/redis-hvt-rumprun-raw:latest
+    sudo nerdctl ps
+    sudo nerdctl inspect redis | grep IPAddress
+    redis-cli -h 10.4.0.2 ping
+    ps -C solo5-hvt -o args= | grep -o "\-\-block:[^ ]*"
+    ```
+
 ### Install a high-level container runtime
 
 The first step is to install [containerd](https://github.com/containerd/containerd) and

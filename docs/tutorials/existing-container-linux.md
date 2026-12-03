@@ -23,6 +23,17 @@ Overall, we need to do the following:
 <figcaption>An existing Redis image over a Linux kernel and Qemu, with bunny</figcaption>
 </figure>
 
+???+ example "The commands of the recording"
+
+    ```bash
+    cat Containerfile
+    docker build -q -f Containerfile -t redis-urunc .
+    docker run -d --name redis --runtime io.containerd.urunc.v2 redis-urunc
+    docker inspect redis | grep IPAddress
+    redis-cli -h 172.17.0.2 ping
+    ps -C qemu-system-x86_64 -o pid,comm
+    ```
+
 ## Linux kernel
 
 The main requirement for running existing containers on top of `urunc` is a
