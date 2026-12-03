@@ -491,6 +491,49 @@
   color: var(--urunc-orange);
 }
 
+/* The first column of the wide tables stays in view on small screens */
+.md-typeset :is(.table-matrix, .table-compare) table:not([class]) {
+  overflow: visible;
+}
+
+.md-typeset :is(.table-matrix, .table-compare) :is(th, td):first-child {
+  background-color: var(--md-default-bg-color);
+  background-image:
+    linear-gradient(var(--urunc-table-head), var(--urunc-table-head));
+  left: 0;
+  position: sticky;
+  z-index: 1;
+}
+
+@media screen and (max-width: 44.984375em) {
+  .md-typeset table:not([class]) :is(th, td) {
+    padding: 0.5em 0.6em;
+  }
+
+  /* A table with four or more columns scrolls sideways. The first column
+   * stays in view and the last column keeps a width that reads well. */
+  .md-typeset table:not([class]):has(tr > :nth-child(4)) {
+    overflow: visible;
+  }
+
+  .md-typeset table:not([class]) tr:has(> :nth-child(4)) > :first-child {
+    background-color: var(--md-default-bg-color);
+    background-image:
+      linear-gradient(var(--urunc-table-head), var(--urunc-table-head));
+    left: 0;
+    position: sticky;
+    z-index: 1;
+  }
+
+  .md-typeset table:not([class]) tr:has(> :nth-child(4)) > td:last-child {
+    min-width: 11rem;
+  }
+
+  .md-typeset table:not([class]) tr:has(> :nth-child(4)) > td:last-child code {
+    overflow-wrap: anywhere;
+  }
+}
+
 /*
  * Home page
  */
