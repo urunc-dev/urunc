@@ -11,15 +11,16 @@ measured that for the same applications with `runc`, with `urunc` over several
 guests and sandbox monitors, and with gVisor and Kata Containers.
 
 <figure markdown>
-![Median time until NGINX answers: runc 402 ms, urunc with Linux on Firecracker 442 ms, gVisor on the KVM platform 470 ms, urunc with Unikraft on Firecracker 477 ms, urunc with Linux on Cloud Hypervisor 504 ms, Kata Containers with Cloud Hypervisor 1582 ms.](assets/images/urunc-boot-light.svg#only-light)
-![Median time until NGINX answers: runc 402 ms, urunc with Linux on Firecracker 442 ms, gVisor on the KVM platform 470 ms, urunc with Unikraft on Firecracker 477 ms, urunc with Linux on Cloud Hypervisor 504 ms, Kata Containers with Cloud Hypervisor 1582 ms.](assets/images/urunc-boot-dark.svg#only-dark)
-<figcaption>Time from nerdctl run to the first HTTP answer</figcaption>
+![Median time until NGINX answers: runc 410 ms, urunc with Linux on Firecracker 440 ms, gVisor on the KVM platform 447 ms, urunc with Unikraft on Firecracker 457 ms, urunc with Linux on Cloud Hypervisor 510 ms. Each bar is split into containerd, CNI and the shim, the create and start commands of the runtime, and the boot until the first answer.](assets/images/urunc-boot-light.svg#only-light)
+![Median time until NGINX answers: runc 410 ms, urunc with Linux on Firecracker 440 ms, gVisor on the KVM platform 447 ms, urunc with Unikraft on Firecracker 457 ms, urunc with Linux on Cloud Hypervisor 510 ms. Each bar is split into containerd, CNI and the shim, the create and start commands of the runtime, and the boot until the first answer.](assets/images/urunc-boot-dark.svg#only-dark)
+<figcaption>Time from nerdctl run to the first HTTP answer, and where it goes</figcaption>
 </figure>
 
-With a minimal Linux guest on Firecracker, `urunc` answers 40 ms after `runc`.
-gVisor on its KVM platform answers 68 ms after `runc`. Kata Containers takes
-about 1.2 s more with the guest of its release, which starts systemd before the
-Kata agent. The rest of this section has the details.
+With a minimal Linux guest on Firecracker, `urunc` answers 30 ms after `runc`.
+gVisor on its KVM platform answers 37 ms after `runc`. Kata Containers, which is
+not in the figure, takes about 1.2 s more with the guest of its release. That
+guest starts systemd before the Kata agent. The rest of this section has the
+details.
 
 ### Setup
 
@@ -40,7 +41,10 @@ Right after that, we polled the application every 5 ms until it answered: an
 HTTP request for NGINX, or a `PING` for Redis. The time covers `nerdctl` and
 CNI as well, the same for `runc` and `urunc`. Every image ran 10 times, in two
 rounds of 5 runs, after pulling it once. The rounds go through all the images
-in turn, so a slow period of the host does not hit a single image.
+in turn, so a slow period of the host does not hit a single image. During the
+run, `runc` and `runsc` ran through a wrapper that logged their calls, and
+`urunc` recorded its [timestamps](developer-guide/timestamps.md), as in [Where
+the time goes](#where-the-time-goes).
 
 The host resolves the IP of the container with ARP. If the probe asks before
 the network of the guest is up, the resolution fails and the host retries only
@@ -84,43 +88,41 @@ image.
 
 | Runtime | Setup | Median | Range | vs `runc` |
 |---|---|---:|---:|---:|
-| `runc` | `nginx:alpine` | 402 ms | 385–511 ms | 1.00 |
-| `runc` | `nginx:alpine-slim` | 425 ms | 384–479 ms | 1.06 |
-| gVisor | KVM platform | 470 ms | 414–590 ms | 1.17 |
-| gVisor | systrap platform | 528 ms | 477–641 ms | 1.31 |
-| Kata Containers | Cloud Hypervisor, initrd | 1582 ms | 1526–1683 ms | 3.94 |
-| `urunc` | Linux on Firecracker, initrd (slim image) | 442 ms | 428–754 ms | 1.10 |
-| `urunc` | Unikraft on Firecracker, initrd | 477 ms | 449–1405 ms | 1.19 |
-| `urunc` | Linux on Cloud Hypervisor, virtiofs | 504 ms | 462–632 ms | 1.25 |
-| `urunc` | Linux on QEMU, virtiofs | 532 ms | 517–658 ms | 1.32 |
-| `urunc` | Linux on QEMU, initrd | 532 ms | 498–604 ms | 1.32 |
-| `urunc` | Linux on Firecracker, initrd | 552 ms | 538–628 ms | 1.37 |
-| `urunc` | Linux on Firecracker, devmapper | 639 ms | 560–792 ms | 1.59 |
-| `urunc` | Unikraft on QEMU, initrd | 978 ms | 955–1049 ms | 2.43 |
+| `runc` | `nginx:alpine` | 410 ms | 377–470 ms | 1.00 |
+| `runc` | `nginx:alpine-slim` | 426 ms | 395–497 ms | 1.04 |
+| gVisor | KVM platform | 447 ms | 420–522 ms | 1.09 |
+| gVisor | systrap platform | 512 ms | 488–557 ms | 1.25 |
+| Kata Containers | Cloud Hypervisor, initrd | 1582 ms | 1520–1658 ms | 3.86 |
+| `urunc` | Linux on Firecracker, initrd (slim image) | 440 ms | 414–460 ms | 1.07 |
+| `urunc` | Unikraft on Firecracker, initrd | 457 ms | 440–511 ms | 1.11 |
+| `urunc` | Linux on Cloud Hypervisor, virtiofs | 510 ms | 462–1338 ms | 1.24 |
+| `urunc` | Linux on QEMU, initrd | 524 ms | 497–751 ms | 1.28 |
+| `urunc` | Linux on QEMU, virtiofs | 533 ms | 504–597 ms | 1.30 |
+| `urunc` | Linux on Firecracker, initrd | 560 ms | 527–569 ms | 1.36 |
+| `urunc` | Linux on Firecracker, devmapper | 622 ms | 578–759 ms | 1.51 |
+| `urunc` | Unikraft on QEMU, initrd | 971 ms | 965–1000 ms | 2.37 |
 
 **Redis**
 
 | Runtime | Setup | Median | Range | vs `runc` |
 |---|---|---:|---:|---:|
-| `runc` | `redis:alpine` | 438 ms | 403–571 ms | 1.00 |
-| `urunc` | Rumprun on Solo5-spt, devmapper | 614 ms | 554–643 ms | 1.40 |
-| `urunc` | Rumprun on Solo5-hvt, devmapper | 651 ms | 566–750 ms | 1.49 |
+| `runc` | `redis:alpine` | 420 ms | 397–478 ms | 1.00 |
+| `urunc` | Rumprun on Solo5-spt, devmapper | 593 ms | 546–676 ms | 1.41 |
+| `urunc` | Rumprun on Solo5-hvt, devmapper | 616 ms | 573–693 ms | 1.47 |
 
 </div>
 
-A Linux guest with NGINX answers over Firecracker 40 ms later than the same
-application with `runc`. A Unikraft guest over Firecracker takes 75 ms more. A
-few runs took much longer than the rest, e.g. one run of the Unikraft guest
-took 1.4 s, which is why we compare the medians.
+A Linux guest with NGINX answers over Firecracker 30 ms later than the same
+application with `runc`. A Unikraft guest over Firecracker takes 47 ms more. A
+few runs took much longer than the rest, e.g. one run of the Linux guest over
+Cloud Hypervisor took 1.3 s, which is why we compare the medians.
 
 ### Where the time goes
 
-To see where each runtime spends its time, `runc` ran through a wrapper that
-logged its calls, and `urunc` recorded its
-[timestamps](developer-guide/timestamps.md). These numbers come from a
-separate run with this instrumentation, so the totals differ from the table
-above by up to 20 ms. gVisor and Kata Containers are not part of it. The phases
-are:
+To see where each runtime spends its time, `runc` and `runsc` ran through a
+wrapper that logged their calls, and `urunc` recorded its
+[timestamps](developer-guide/timestamps.md). Kata Containers does not run an
+OCI runtime binary, so it is not part of this table. The phases are:
 
 - **To create:** from `nerdctl run` until containerd asks the runtime to create
   the container. That covers the snapshot of the image, CNI and the shim.
@@ -135,22 +137,25 @@ are:
 
 | Runtime | Setup | To create | Create | Start | To answer |
 |---|---|---:|---:|---:|---:|
-| `runc` | `nginx:alpine` | 181 ms | 199 ms | 6 ms | 30 ms |
-| `urunc` | Linux on Firecracker, initrd (slim image) | 166 ms | 149 ms | 3 ms | 104 ms |
-| `urunc` | Linux on Firecracker, initrd | 160 ms | 173 ms | 3 ms | 200 ms |
-| `urunc` | Linux on Firecracker, devmapper | 299 ms | 186 ms | 3 ms | 115 ms |
-| `urunc` | Unikraft on Firecracker, initrd | 166 ms | 138 ms | 3 ms | 146 ms |
-| `urunc` | Linux on Cloud Hypervisor, virtiofs | 179 ms | 136 ms | 4 ms | 155 ms |
-| `urunc` | Linux on QEMU, virtiofs | 171 ms | 135 ms | 4 ms | 202 ms |
-| `urunc` | Unikraft on QEMU, initrd | 163 ms | 144 ms | 3 ms | 667 ms |
+| `runc` | `nginx:alpine` | 178 ms | 190 ms | 6 ms | 39 ms |
+| gVisor | KVM platform | 171 ms | 168 ms | 18 ms | 77 ms |
+| gVisor | systrap platform | 177 ms | 165 ms | 18 ms | 149 ms |
+| `urunc` | Linux on Firecracker, initrd (slim image) | 184 ms | 148 ms | 3 ms | 105 ms |
+| `urunc` | Linux on Firecracker, initrd | 185 ms | 172 ms | 3 ms | 196 ms |
+| `urunc` | Linux on Firecracker, devmapper | 314 ms | 187 ms | 3 ms | 111 ms |
+| `urunc` | Unikraft on Firecracker, initrd | 168 ms | 139 ms | 3 ms | 146 ms |
+| `urunc` | Linux on Cloud Hypervisor, virtiofs | 190 ms | 148 ms | 4 ms | 166 ms |
+| `urunc` | Linux on QEMU, virtiofs | 189 ms | 138 ms | 4 ms | 202 ms |
+| `urunc` | Unikraft on QEMU, initrd | 167 ms | 139 ms | 3 ms | 660 ms |
 
 </div>
 
 Every row is the median of each phase, so the phases do not add up exactly to
 the totals above. A few things stand out:
 
-- `urunc` spends less time than `runc` in the `create` command, about 150 ms
-  instead of 200 ms.
+- `urunc` spends less time than `runc` in the `create` command, about 140 ms
+  to 150 ms instead of 190 ms. gVisor boots its sandbox in `create`, and it
+  takes about 170 ms.
 - The boot of a guest is what makes `urunc` slower. With the slim image, the
   minimal kernel and an initrd, it takes about 100 ms on Firecracker.
 - The size of the initrd matters. The slim image packs an initrd of about
@@ -220,11 +225,11 @@ the totals above. A few things stand out:
             sleep 1
 
             start=$(now)
-            sudo nerdctl run -d --name bench --ip $IP "$@" > /dev/null
+            id=$(sudo nerdctl run -d --name bench --ip $IP "$@")
             $probe
             end=$(now)
 
-            echo "$name $((end - start))"
+            echo "$name $((end - start)) $start $id"
         done
 
         remove_container
