@@ -70,7 +70,8 @@ default, again with the kernel at `/.boot/kernel`:
 For a smaller kernel, we can start from `tinyconfig` and add only what `urunc`
 needs from the guest: PVH boot, a serial console, virtio devices over PCI and
 MMIO, networking from the `ip=` boot parameter, and an ext4, 9p or virtiofs
-root filesystem. The following fragment does that for x86_64:
+root filesystem. It also leaves out the virtual terminal and the PS/2 keyboard
+and mouse, since probing for them delays the boot. The following fragment does that for x86_64:
 
 ??? example "urunc.config"
 
@@ -89,8 +90,10 @@ root filesystem. The following fragment does that for x86_64:
     CONFIG_PCI=y
     CONFIG_PCI_MSI=y
 
-    # Console on ttyS0 and kernel messages
+    # Console on ttyS0, with only warnings and errors by default
     CONFIG_PRINTK=y
+    CONFIG_PRINTK_TIME=y
+    CONFIG_CONSOLE_LOGLEVEL_DEFAULT=4
     CONFIG_TTY=y
     CONFIG_SERIAL_8250=y
     CONFIG_SERIAL_8250_CONSOLE=y
@@ -143,6 +146,13 @@ root filesystem. The following fragment does that for x86_64:
     CONFIG_9P_FS_POSIX_ACL=y
     CONFIG_FUSE_FS=y
     CONFIG_VIRTIO_FS=y
+
+    # No virtual terminal and no PS/2 keyboard and mouse: probing for the mouse
+    # delays the boot by about 400 ms
+    # CONFIG_VT is not set
+    # CONFIG_ACPI_BUTTON is not set
+    # CONFIG_INPUT is not set
+    # CONFIG_SERIO is not set
     ```
 
 Save it as `urunc.config` and build the kernel from the latest LTS release:

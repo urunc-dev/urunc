@@ -28,26 +28,35 @@ HTTP request for Nginx, or a `PING` for Redis. The time covers `nerdctl` and
 CNI as well, the same for `runc` and `urunc`. Every image ran 10 times, after
 pulling it once.
 
+The host resolves the IP of the container with ARP. If the probe asks before
+the network of the guest is up, the resolution fails and the host retries only
+after `retrans_time`, which is 1 s by default. That would add up to a second to
+every guest that is not ready at the first try. Therefore, we set
+`net.ipv4.neigh.nerdctl0.retrans_time_ms` to 10 and flushed the neighbor entry
+of the IP before every run. A client that polls a fresh container early sees
+the same delay, unless it does the same.
+
 ### Results
 
 Median of 10 runs, along with the fastest and the slowest one:
 
 | Application | Runtime | Guest | Sandbox monitor | Median | Min | Max |
 |---|---|---|---|---:|---:|---:|
-| Nginx | `runc` | | | 421 ms | 383 ms | 489 ms |
-| Nginx | `urunc` | Unikraft | Firecracker | 462 ms | 450 ms | 562 ms |
-| Nginx | `urunc` | Unikraft | Qemu | 984 ms | 955 ms | 1007 ms |
-| Nginx | `urunc` | Linux | Qemu | 1392 ms | 1356 ms | 1512 ms |
-| Nginx | `urunc` | Linux | Cloud Hypervisor | 1394 ms | 1350 ms | 2236 ms |
-| Redis | `runc` | | | 417 ms | 391 ms | 470 ms |
-| Redis | `urunc` | Rumprun | Solo5-spt | 620 ms | 569 ms | 658 ms |
-| Redis | `urunc` | Rumprun | Solo5-hvt | 628 ms | 575 ms | 656 ms |
-| Redis | `urunc` | Linux | Firecracker | 1471 ms | 1332 ms | 2414 ms |
+| Nginx | `runc` | | | 402 ms | 385 ms | 433 ms |
+| Nginx | `urunc` | Unikraft | Firecracker | 460 ms | 438 ms | 1333 ms |
+| Nginx | `urunc` | Linux | Cloud Hypervisor | 492 ms | 453 ms | 669 ms |
+| Nginx | `urunc` | Linux, minimal kernel | Qemu | 514 ms | 491 ms | 1488 ms |
+| Nginx | `urunc` | Linux | Qemu | 606 ms | 598 ms | 740 ms |
+| Nginx | `urunc` | Unikraft | Qemu | 954 ms | 941 ms | 1099 ms |
+| Redis | `runc` | | | 400 ms | 390 ms | 437 ms |
+| Redis | `urunc` | Rumprun | Solo5-spt | 584 ms | 527 ms | 692 ms |
+| Redis | `urunc` | Rumprun | Solo5-hvt | 633 ms | 608 ms | 813 ms |
+| Redis | `urunc` | Linux | Firecracker | 976 ms | 912 ms | 5212 ms |
 
 An Nginx guest over Firecracker answers 1.1 times later than the same
-application with `runc`. Guests with a Linux kernel take about a second more,
-most probably because Linux boots and runs [urunit](https://github.com/nubificus/urunit) before
-the application starts.
+application with `runc`. The Linux guests use the `generic` kernel of
+[guest-images](https://github.com/urunc-dev/guest-images), except for the row
+with the [minimal kernel](tutorials/existing-container-linux.md#building-a-minimal-kernel).
 
 [% raw %]
 
@@ -55,21 +64,22 @@ the application starts.
 
     ```bash
     #!/bin/bash
-    # Time from `nerdctl run -d` to the first answer of the application, N runs
-    # per image. The container gets a fixed IP, so no inspect call adds time.
+    # Same as bench.sh, with ARP retransmissions every 10 ms on the bridge and the
+    # neighbor entry flushed before every run, so the probe does not wait for ARP.
     set -uo pipefail
-    N=${N:-10}; IP=10.4.0.50; U=io.containerd.urunc.v2
+    N=${N:-7}; IP=10.4.0.50; U=io.containerd.urunc.v2; BR=nerdctl0
+    OLD=$(cat /proc/sys/net/ipv4/neigh/$BR/retrans_time_ms)
+    sudo sysctl -qw net.ipv4.neigh.$BR.retrans_time_ms=10
     now(){ date +%s%N; }
     http(){ [[ $(curl -s -m 0.25 -o /dev/null -w '%{http_code}' http://$IP/ 2>/dev/null) =~ ^[23] ]]; }
     redis(){ timeout 0.25 bash -c "exec 3<>/dev/tcp/$IP/6379; printf 'PING\r\n' >&3; read -r -t 0.25 l <&3; [[ \$l == +PONG* ]]" 2>/dev/null; }
-    bench(){ local name=$1 rt=$2 img=$3 probe=$4 snap=$5 i t0 t1 ok
-      sudo nerdctl pull -q --snapshotter $snap $img >/dev/null 2>&1
+    bench(){ local name=$1 rt=$2 img=$3 probe=$4 snap=$5 i t0 ok
       for i in $(seq 1 $N); do
-        sudo nerdctl rm -f bench >/dev/null 2>&1; sleep 1
+        sudo nerdctl rm -f bench >/dev/null 2>&1; sleep 1; sudo ip neigh flush to $IP 2>/dev/null
         t0=$(now); ok=1
         sudo nerdctl run -d --name bench --ip $IP --snapshotter $snap ${rt:+--runtime $rt} $img >/dev/null 2>&1 || { echo "$name FAIL-run"; continue; }
         until $probe; do (( ($(now)-t0)/1000000 > 30000 )) && { ok=0; break; }; sleep 0.005; done
-        t1=$(now); [[ $ok == 1 ]] && echo "$name $(( (t1-t0)/1000000 ))" || echo "$name FAIL-timeout"
+        [[ $ok == 1 ]] && echo "$name $(( ($(now)-t0)/1000000 ))" || echo "$name FAIL-timeout"
       done
       sudo nerdctl rm -f bench >/dev/null 2>&1
     }
@@ -83,10 +93,30 @@ the application starts.
     bench rumprun-hvt-redis       $U  $H/redis-hvt-rumprun-raw:latest             redis devmapper
     bench rumprun-spt-redis       $U  $H/redis-spt-rumprun-raw:latest             redis devmapper
     bench linux-fc-redis          $U  $G/redis-linux-firecracker-block:latest     redis overlayfs
-    echo BENCH-DONE
+    # nginx:alpine with urunit and the minimal kernel, built locally with bunny
+    bench linux-min-qemu-nginx $U exp/nginx-minimal-qemu-raw:v2 http overlayfs
+    sudo sysctl -qw net.ipv4.neigh.$BR.retrans_time_ms=$OLD
+    echo BENCH5-DONE
     ```
 
 [% endraw %]
+
+### Linux guests
+
+To see where a Linux guest spends its time, we booted Nginx over the same
+kernel with different console settings and root filesystems:
+
+- **Console:** the `generic` kernel prints only warnings and errors on the
+  console by default. Hence, `quiet` or no console at all made no measurable
+  difference. A kernel that prints every message, which is the default of
+  `tinyconfig`, was about 400 ms slower, since every character goes through the
+  emulated serial port.
+- **PS/2 devices:** probing for a PS/2 mouse took about 400 ms. The minimal
+  kernel leaves out the virtual terminal and the PS/2 keyboard and mouse.
+- **Root filesystem:** over Qemu, virtiofs was the fastest, at 521 ms with the
+  minimal kernel. A block device from devmapper took 675 ms, and an initrd of
+  60 MiB took 701 ms. Over Firecracker, a block device took 641 ms and the
+  initrd 716 ms.
 
 ## Density on a Raspberry Pi
 
