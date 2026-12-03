@@ -46,7 +46,7 @@ and start the web interface of opencode in a microVM:
 ```bash
 mkdir -p project
 docker run -d --name opencode -m 1024M --runtime io.containerd.urunc.v2 \
-  -e OPENCODE_SERVER_PASSWORD=<password> \
+  -e OPENCODE_SERVER_PASSWORD='<password>' \
   -v ${PWD}/project:/app \
   opencode-urunc web --hostname 0.0.0.0 --port 4096
 ```
@@ -75,7 +75,7 @@ docker run --rm -m 1024M --runtime io.containerd.urunc.v2 \
   --entrypoint /urunit opencode-urunc /bin/sh -c "uname -r; go version"
 ```
 
-```console
+```text
 6.18.0urunc
 go version go1.26.11 linux/amd64
 ```

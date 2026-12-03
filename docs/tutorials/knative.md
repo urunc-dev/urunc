@@ -120,7 +120,7 @@ This command returns the internal ClusterIP (e.g., `10.244.9.220`). Use this val
 Replace `<INGRESS_IP>` with the IP address from the previous step:
 
 ```bash
-curl -v -H "Host: hellocontainerc.default.127.0.0.1.nip.io" http://<INGRESS_IP>
+curl -v -H "Host: hellocontainerc.default.127.0.0.1.nip.io" "http://<INGRESS_IP>"
 ```
 
 Now, let's create a `urunc`-compatible function. Create a file named `unikernel-service.yaml` with the following content (based on Unikraft's [httpreply example](https://github.com/nubificus/app-httpreply/tree/feat_generic)):

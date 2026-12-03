@@ -135,7 +135,7 @@ Start the RPC agent using a unix socket:
 export VACCEL_PLUGINS=libvaccel-noop.so
 export VACCEL_LOG_LEVEL=4
 sudo mkdir /vaccel  # if does not exist
-sudo chown <user> /vaccel
+sudo chown "$USER" /vaccel
 vaccel-rpc-agent -a unix:///vaccel/vaccel.sock_2049
 ```
 

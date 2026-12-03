@@ -48,7 +48,7 @@ convention used for these images is
 
 | Image | Architectures | Options |
 |-------|---------------|---------|
-| `docker.io/urunc/hello-hyperlight-unikraft:v0.18.0` | x86_64 |  |
+| `docker.io/urunc/hello-hyperlight-unikraft:v[[ versions["hyperlight-unikraft"] ]]` | x86_64 |  |
 | `hello-env-firecracker-unikraft-initrd` | x86_64 |  |
 | `hello-env-qemu-unikraft-initrd` | x86_64 |  |
 | `hello-firecracker-unikraft` | x86_64 |  |
