@@ -150,6 +150,11 @@
   text-wrap: pretty;
 }
 
+/* Fourth-level headings are larger than the body text */
+.md-typeset h4 {
+  font-size: 0.9rem;
+}
+
 /*
  * Permalink anchor
  */
@@ -306,6 +311,15 @@
   border-top-left-radius: 0;
   border-top-right-radius: 0;
   margin-top: 0;
+}
+
+/*
+ * Notes
+ */
+
+/* Close to the size of the body text, so that code in a note stays legible */
+.md-typeset :is(.admonition, details) {
+  font-size: 0.75rem;
 }
 
 /*
