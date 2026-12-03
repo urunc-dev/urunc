@@ -106,8 +106,8 @@ spec:
 
     ---
 
-    Small guests leave room for many sandboxes on small devices, e.g. up to
-    430 pods on a Raspberry Pi 5 with 8 GB of RAM.
+    Small guests leave room for hundreds of sandboxes on a single board,
+    such as a Raspberry Pi 5.
 
     [:octicons-arrow-right-24: The benchmark](https://nubificus.co.uk/blog/runtime_benchmarking_rpi/)
 
@@ -157,7 +157,7 @@ spec:
 
     [:octicons-arrow-right-24: See the platforms](supported-platforms.md)
 
--   :material-shield-lock-outline:{ .lg .middle } **A confined monitor**
+-   :material-shield-check-outline:{ .lg .middle } **A confined monitor**
 
     ---
 
