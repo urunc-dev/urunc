@@ -37,29 +37,131 @@ Overall, we need to do the following:
 ## Linux kernel
 
 The main requirement for running existing containers on top of `urunc` is a
-Linux kernel. From `urunc`'s side there are no specific kernel configuration
-options required, but since Linux will run on virtual machine monitors like
-[Qemu](https://qemu.org),
-[Firecracker](https://github.com/firecracker-microvm/firecracker), or
-[Cloud-Hypervisor](https://www.cloudhypervisor.org/),
-the kernel
-should be configured with the necessary drivers (e.g., virtio devices).
+Linux kernel. `urunc` does not need much from it. However, Linux runs on top of
+a virtual machine monitor, such as [Qemu](https://qemu.org),
+[Firecracker](https://github.com/firecracker-microvm/firecracker) or
+[Cloud Hypervisor](https://www.cloudhypervisor.org/), so the kernel needs the
+drivers of the devices that the monitor provides (e.g. virtio devices).
 
-To simplify this, you can find
-[here](https://gist.github.com/cmainas/223e1525496dd2c8e08dbf8bab41df80) a
-sample x86 kernel configuration based on [Linux
-v6.14](https://github.com/torvalds/linux/tree/v6.14), which builds a minimal
-kernel around 13 MiB in size. Note that this configuration excludes features
-like cgroups and certain system calls, so additional customization may be
-required depending on your application.
+### Prebuilt kernels
 
-Alternatively, prebuilt kernels are available via the following container images:
+The [guest-images](https://github.com/urunc-dev/guest-images) repository
+builds Linux kernels from the latest longterm (LTS) release and publishes them
+as signed container images, with the kernel at `/.boot/kernel`:
+
+- `ghcr.io/urunc-dev/guest-images/linux-kernel:generic`, the uncompressed
+  kernel (`vmlinux` on x86)
+- `ghcr.io/urunc-dev/guest-images/linux-kernel:generic-compressed`, the
+  compressed kernel (`bzImage` on x86)
+
+The `generic` kernel is a general-purpose guest, with cgroups, namespaces,
+overlayfs and netfilter. Each image also carries the expanded `.config`, and
+its labels name the kernel.org tarball and the defconfig it was built from.
+
+[bunny](https://github.com/nubificus/bunny) uses the following images by
+default, again with the kernel at `/.boot/kernel`:
 
 - `harbor.nbfc.io/nubificus/bunny/linux-kernel-qemu:latest`
 - `harbor.nbfc.io/nubificus/bunny/linux-kernel-firecracker:latest`
 - `harbor.nbfc.io/nubificus/bunny/linux-kernel-cloud-hypervisor:latest`
 
-Each image contains the Linux kernel binary at `/.boot/kernel`.
+### Building a minimal kernel
+
+For a smaller kernel, we can start from `tinyconfig` and add only what `urunc`
+needs from the guest: PVH boot, a serial console, virtio devices over PCI and
+MMIO, networking from the `ip=` boot parameter, and an ext4, 9p or virtiofs
+root filesystem. The following fragment does that for x86_64:
+
+??? example "urunc.config"
+
+    ```text
+    # A minimal x86_64 guest for urunc, on top of `make tinyconfig`.
+
+    # Boot: 64-bit, PVH entry for Firecracker, Cloud Hypervisor and Qemu
+    CONFIG_64BIT=y
+    CONFIG_SMP=y
+    CONFIG_NR_CPUS=64
+    CONFIG_HYPERVISOR_GUEST=y
+    CONFIG_PARAVIRT=y
+    CONFIG_KVM_GUEST=y
+    CONFIG_PVH=y
+    CONFIG_ACPI=y
+    CONFIG_PCI=y
+    CONFIG_PCI_MSI=y
+
+    # Console on ttyS0 and kernel messages
+    CONFIG_PRINTK=y
+    CONFIG_TTY=y
+    CONFIG_SERIAL_8250=y
+    CONFIG_SERIAL_8250_CONSOLE=y
+
+    # What applications and urunit expect from the kernel
+    CONFIG_MULTIUSER=y
+    CONFIG_BINFMT_ELF=y
+    CONFIG_BINFMT_SCRIPT=y
+    CONFIG_FUTEX=y
+    CONFIG_EPOLL=y
+    CONFIG_SIGNALFD=y
+    CONFIG_TIMERFD=y
+    CONFIG_EVENTFD=y
+    CONFIG_SHMEM=y
+    CONFIG_AIO=y
+    CONFIG_FILE_LOCKING=y
+    CONFIG_INOTIFY_USER=y
+    CONFIG_POSIX_TIMERS=y
+    CONFIG_BLK_DEV_INITRD=y
+    CONFIG_PROC_FS=y
+    CONFIG_SYSFS=y
+    CONFIG_TMPFS=y
+    CONFIG_DEVTMPFS=y
+    CONFIG_DEVTMPFS_MOUNT=y
+
+    # Virtio devices, over PCI (Qemu, Cloud Hypervisor) and MMIO (Firecracker)
+    CONFIG_VIRTIO_MENU=y
+    CONFIG_VIRTIO_PCI=y
+    CONFIG_VIRTIO_MMIO=y
+    CONFIG_VIRTIO_MMIO_CMDLINE_DEVICES=y
+    CONFIG_BLOCK=y
+    CONFIG_BLK_DEV=y
+    CONFIG_VIRTIO_BLK=y
+    CONFIG_NETDEVICES=y
+    CONFIG_NET_CORE=y
+    CONFIG_VIRTIO_NET=y
+
+    # Networking, configured from the ip= boot parameter
+    CONFIG_NET=y
+    CONFIG_UNIX=y
+    CONFIG_INET=y
+    CONFIG_IP_PNP=y
+    CONFIG_IPV6=y
+
+    # Root filesystems: block (ext4), 9p and virtiofs
+    CONFIG_EXT4_FS=y
+    CONFIG_NET_9P=y
+    CONFIG_NET_9P_VIRTIO=y
+    CONFIG_9P_FS=y
+    CONFIG_9P_FS_POSIX_ACL=y
+    CONFIG_FUSE_FS=y
+    CONFIG_VIRTIO_FS=y
+    ```
+
+Save it as `urunc.config` and build the kernel from the latest LTS release:
+
+```bash
+sudo apt install build-essential flex bison bc libelf-dev
+curl -LO https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.18.66.tar.xz
+tar -xf linux-6.18.66.tar.xz
+cp urunc.config linux-6.18.66/kernel/configs/
+cd linux-6.18.66
+make tinyconfig urunc.config
+make -j$(nproc) vmlinux
+```
+
+The resulting `vmlinux` is about 15 MiB, while the `generic` one is about
+23 MiB, and it boots on Qemu, Firecracker and Cloud Hypervisor. The
+configuration leaves out cgroups, namespaces, netfilter and other features
+that the application might need. In that case, add the respective options to
+the fragment and build again.
 
 ## Init process
 
@@ -228,7 +330,7 @@ section of the bunnyfile to reference the local binary:
 ```yaml title="bunnyfile"
 kernel:
   from: local
-  path: bzImage
+  path: vmlinux
 ```
 
 This setup will run redis-server as the init process. To include
