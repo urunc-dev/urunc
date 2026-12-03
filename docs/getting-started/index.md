@@ -3,7 +3,7 @@
 We can try out `urunc` in a few minutes on a single host, or install it in an
 existing Kubernetes cluster:
 
-<div class="grid cards" markdown>
+<div class="grid cards trio" markdown>
 
 -   :material-docker:{ .lg .middle } **Docker**
 

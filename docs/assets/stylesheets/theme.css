@@ -500,6 +500,16 @@
   margin: 2em 0;
 }
 
+/* Three cards share one row, or stack when the row gets narrow */
+.md-typeset .grid.trio {
+  grid-template-columns:
+    repeat(auto-fit, minmax(clamp(30%, (30rem - 100%) * 999, 100%), 1fr));
+}
+
+.md-typeset .grid.cards code {
+  white-space: nowrap;
+}
+
 .md-typeset .grid.cards > ol > li,
 .md-typeset .grid.cards > ul > li {
   display: flex;
