@@ -13,6 +13,9 @@
 # limitations under the License.
 
 site_name: urunc Documentation
+site_description: >-
+  urunc is an OCI container runtime that runs unikernels and minimal VMs as
+  containers, with Docker, containerd and Kubernetes.
 site_url: https://urunc.io/
 site_author: urunc, a Series of LF Projects, LLC
 
