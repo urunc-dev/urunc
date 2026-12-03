@@ -5,18 +5,31 @@
  * off-white #fafaff.
  */
 
-[data-md-color-scheme="urunc"] {
-  --md-primary-fg-color: #fafaff;
-  --md-primary-fg-color--light: #001524;
-  --md-primary-fg-color--dark: #001524;
-  --md-primary-bg-color: #001524;
-  --md-primary-bg-color--light: #001524;
-  --md-primary-bg-color--dark: #001524;
+:root {
+  --urunc-navy: #001524;
+  --urunc-teal: #15616d;
+  --urunc-orange: #ff7d00;
+  --urunc-paper: #fafaff;
 
-  --md-accent-fg-color: #ff7d00;
+  /* Orange for the text of hovered links. The logo orange has a contrast of
+   * 2.6:1 on white, so text takes a darker orange (4.8:1) in the light scheme.
+   * Links are already orange in the dark scheme, so the hover is lighter. */
+  --urunc-orange-dark: #b35900;
+  --urunc-orange-light: #ffb066;
+}
+
+[data-md-color-scheme="urunc"] {
+  --md-primary-fg-color: var(--urunc-paper);
+  --md-primary-fg-color--light: var(--urunc-navy);
+  --md-primary-fg-color--dark: var(--urunc-navy);
+  --md-primary-bg-color: var(--urunc-navy);
+  --md-primary-bg-color--light: var(--urunc-navy);
+  --md-primary-bg-color--dark: var(--urunc-navy);
+
+  --md-accent-fg-color: var(--urunc-orange-dark);
   --md-accent-fg-color--transparent: hsla(29, 100%, 50%, 0.1);
 
-  --md-typeset-a-color: #15616d;
+  --md-typeset-a-color: var(--urunc-teal);
 
   --md-footer-logo-dark-mode: none;
   --md-footer-logo-light-mode: block;
@@ -27,15 +40,16 @@
   --urunc-surface: #232a36;
   --urunc-shadow: rgba(0, 0, 0, 0.25);
   --urunc-track: #2e3644;
-  --md-primary-fg-color: #001524;
-  --md-primary-fg-color--light: #15616d;
-  --md-primary-fg-color--dark: #001524;
-  --md-primary-bg-color: #fff3f0;
+  --md-primary-fg-color: var(--urunc-navy);
+  --md-primary-fg-color--light: var(--urunc-teal);
+  --md-primary-fg-color--dark: var(--urunc-navy);
+  --md-primary-bg-color: var(--urunc-paper);
 
-  --md-accent-fg-color: #ff7d00;
+  --md-accent-fg-color: var(--urunc-orange-light);
   --md-accent-fg-color--transparent: hsla(29, 100%, 50%, 0.1);
+  --md-accent-bg-color: var(--urunc-navy);
 
-  --md-typeset-a-color: #ff7d00;
+  --md-typeset-a-color: var(--urunc-orange);
 
   --md-footer-logo-dark-mode: block;
   --md-footer-logo-light-mode: none;
@@ -55,8 +69,8 @@
 
 /* The drawer title takes its background from the primary color */
 [data-md-color-scheme="urunc"] .md-nav__source {
-  background-color: #001524;
-  color: #fafaff;
+  background-color: var(--urunc-navy);
+  color: var(--urunc-paper);
 }
 
 /*
@@ -295,26 +309,26 @@
 
 /* Terminal: dark in both color schemes */
 .md-typeset div.language-console {
-  --md-code-bg-color: #001524;
+  --md-code-bg-color: var(--urunc-navy);
   --md-code-bg-color--light: #001524b3;
   --md-code-bg-color--lighter: #0015244d;
   --md-code-fg-color: #c9d4db;
-  --md-code-hl-color: #15616d;
+  --md-code-hl-color: var(--urunc-teal);
   --md-code-hl-generic-color: #8fa1ad;
   --md-code-hl-punctuation-color: #c9d4db;
   --md-code-hl-operator-color: #c9d4db;
   --md-code-hl-string-color: #8fd0c4;
-  --md-code-hl-name-color: #fafaff;
+  --md-code-hl-name-color: var(--urunc-paper);
   --md-code-hl-comment-color: #8fa1ad;
   --md-code-hl-variable-color: #c9d4db;
   --md-code-hl-keyword-color: #ffb066;
-  --md-code-hl-function-color: #fafaff;
+  --md-code-hl-function-color: var(--urunc-paper);
   --md-code-hl-constant-color: #8fd0c4;
   --md-code-hl-number-color: #c9d4db;
   --md-code-hl-special-color: #8fd0c4;
   --md-default-fg-color--lighter: #fafaff66;
   --md-default-fg-color--lightest: #fafaff33;
-  --urunc-code-kind: #ff7d00;
+  --urunc-code-kind: var(--urunc-orange);
 }
 
 .md-typeset div.language-console::before {
@@ -323,7 +337,7 @@
 }
 
 .md-typeset div.language-console .gp {
-  color: #ff7d00;
+  color: var(--urunc-orange);
   font-weight: 700;
 }
 
@@ -379,7 +393,7 @@
 
 .md-typeset table:not([class]) th {
   background-color: var(--urunc-table-head);
-  border-bottom: 0.1rem solid var(--md-accent-fg-color);
+  border-bottom: 0.1rem solid var(--urunc-orange);
   min-width: 0;
   padding: 0.6em 1em;
   vertical-align: middle;
@@ -446,11 +460,11 @@
 }
 
 .md-typeset .table-matrix .yes svg {
-  color: #15616d;
+  color: var(--urunc-teal);
 }
 
 [data-md-color-scheme="slate"] .md-typeset .table-matrix .yes svg {
-  color: var(--md-accent-fg-color);
+  color: var(--urunc-orange);
 }
 
 /*
@@ -616,12 +630,12 @@
 }
 
 .md-typeset .grid.use-cases > ul > li:hover {
-  border-color: var(--md-accent-fg-color);
+  border-color: var(--urunc-orange);
   transform: translateY(-0.1rem);
 }
 
 .md-typeset .grid.use-cases .lg {
-  color: var(--md-accent-fg-color);
+  color: var(--urunc-orange);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -677,19 +691,20 @@
 }
 
 .md-typeset .md-button {
-  border-color: var(--md-accent-fg-color);
+  border-color: var(--urunc-orange);
   color: var(--md-default-fg-color);
   margin: 0.2rem;
 }
 
 .md-typeset .md-button--primary {
-  background-color: var(--md-accent-fg-color);
-  color: #001524;
+  background-color: var(--urunc-orange);
+  border-color: var(--urunc-orange);
+  color: var(--urunc-navy);
 }
 
 .md-typeset .md-button:focus,
 .md-typeset .md-button:hover {
-  background-color: #15616d;
-  border-color: #15616d;
-  color: #fafaff;
+  background-color: var(--urunc-teal);
+  border-color: var(--urunc-teal);
+  color: var(--urunc-paper);
 }
