@@ -1,47 +1,62 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" width="960" height="560" role="img" aria-labelledby="t d">
 <title id="t">The components of a urunc container</title>
 <desc id="d">urunc runs the monitor inside the namespaces of the container, with a dedicated rootfs that contains the monitor binary, the devices that it needs and the rootfs of the container. The traffic of the network interface of the container is redirected with tc to a tap device of the guest. The snapshot of the container reaches the guest as a block device, through virtiofs or 9pfs, or the guest uses an initrd from the image.</desc>
-<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1.5L9 5L1 8.5" fill="none" stroke="#55656f" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1.5L9 5L1 8.5" fill="none" stroke="#9aa6ae" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
-<rect x="16" y="16" width="928" height="528" rx="10" fill="none" stroke="#dde4e8" stroke-width="1"/>
-<text x="32" y="40" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="11" font-weight="600" fill="#15616d" text-anchor="start" letter-spacing="0.08em">CONTAINER (NAMESPACES OF THE CONTAINER)</text>
-<rect x="36" y="66" width="580" height="382" rx="10" fill="none" stroke="#dde4e8" stroke-width="1"/>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1.2L9 5L1 8.8z" fill="#4d6470"/></marker><marker id="b" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1.2L9 5L1 8.8z" fill="#9aa6ae"/></marker>
+<filter id="sh" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="1.5" stdDeviation="2" flood-color="#0b2530" flood-opacity="0.10"/></filter>
+<pattern id="dots" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="0.9" fill="#c9d5db" opacity="0.7"/></pattern>
+<linearGradient id="hg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9a3d"/><stop offset="1" stop-color="#ff7d00"/></linearGradient>
+</defs>
+<rect x="16" y="16" width="928" height="528" rx="10" fill="#ffffff" stroke="#dbe3e7" stroke-width="1" filter="url(#sh)"/>
+<rect x="16" y="16" width="928" height="528" rx="10" fill="url(#dots)" stroke="none" stroke-width="1"/>
+<g transform="translate(32 28) scale(1.0)" fill="none" stroke="#15616d" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.5l6 3.2v6.6l-6 3.2-6-3.2V4.7z"/><path d="M2 4.7l6 3.2 6-3.2M8 7.9v6.6"/></g>
+<text x="56" y="41" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="11" font-weight="600" fill="#15616d" text-anchor="start" letter-spacing="0.08em">CONTAINER (NAMESPACES OF THE CONTAINER)</text>
+<rect x="36" y="66" width="580" height="382" rx="10" fill="none" stroke="#dbe3e7" stroke-width="1"/>
 <text x="56" y="90" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="700" fill="#66757f" text-anchor="start">Monitor rootfs</text>
 <text x="56" y="110" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="11.5" font-weight="400" fill="#66757f" text-anchor="start">monitor binary, /proc, /dev/kvm, /dev/net/tun, data files, libraries</text>
-<rect x="56" y="124" width="540" height="240" rx="10" fill="#ffffff" stroke="#ff7d00" stroke-width="1"/>
+<rect x="56" y="124" width="540" height="240" rx="10" fill="#fff6ec" stroke="#ff7d00" stroke-width="1"/>
 <text x="326" y="146" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="700" fill="#1c2b36" text-anchor="middle">Monitor process (the process of the container)</text>
 <rect x="74" y="158" width="504" height="192" rx="10" fill="#ffffff" stroke="#ff7d00" stroke-width="1"/>
 <text x="326" y="180" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="700" fill="#1c2b36" text-anchor="middle">Guest (VM or sandbox)</text>
-<rect x="92" y="192" width="468" height="36" rx="6" fill="#ffffff" stroke="#cfd8dd" stroke-width="1"/>
+<rect x="92" y="192" width="468" height="36" rx="6" fill="#ffffff" stroke="#d3dce1" stroke-width="1" filter="url(#sh)"/>
 <text x="326.0" y="214.5" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#1c2b36" text-anchor="middle">Application</text>
-<rect x="92" y="236" width="468" height="36" rx="6" fill="#ffffff" stroke="#cfd8dd" stroke-width="1"/>
+<rect x="92" y="236" width="468" height="36" rx="6" fill="#ffffff" stroke="#d3dce1" stroke-width="1" filter="url(#sh)"/>
 <text x="326.0" y="258.5" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#1c2b36" text-anchor="middle">Unikernel, or Linux or FreeBSD kernel</text>
-<rect x="92" y="282" width="222" height="52" rx="6" fill="#ffffff" stroke="#cfd8dd" stroke-width="1"/>
+<rect x="92" y="282" width="222" height="52" rx="6" fill="#ffffff" stroke="#d3dce1" stroke-width="1" filter="url(#sh)"/>
 <text x="203.0" y="306.0" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#1c2b36" text-anchor="middle">virtio-net</text>
 <text x="203.0" y="322.0" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="10.5" font-weight="400" fill="#66757f" text-anchor="middle">or Solo5 net device</text>
-<rect x="338" y="282" width="222" height="52" rx="6" fill="#ffffff" stroke="#cfd8dd" stroke-width="1"/>
+<rect x="338" y="282" width="222" height="52" rx="6" fill="#ffffff" stroke="#d3dce1" stroke-width="1" filter="url(#sh)"/>
 <text x="449.0" y="306.0" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#1c2b36" text-anchor="middle">virtio-block</text>
 <text x="449.0" y="322.0" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="10.5" font-weight="400" fill="#66757f" text-anchor="middle">or virtiofs, 9pfs, initrd</text>
-<rect x="92" y="382" width="222" height="52" rx="6" fill="#f4f8f9" stroke="#cfd8dd" stroke-width="1"/>
+<clipPath id="cb1"><rect x="92" y="382" width="222" height="52" rx="6"/></clipPath>
+<rect x="92" y="382" width="222" height="52" rx="6" fill="#eef5f7" stroke="none" stroke-width="1"/>
+<rect x="92" y="382" width="4" height="52" fill="#15616d" clip-path="url(#cb1)"/>
 <text x="203.0" y="406.0" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#1c2b36" text-anchor="middle">tap0_urunc</text>
 <text x="203.0" y="422.0" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="10.5" font-weight="400" fill="#66757f" text-anchor="middle">tap device</text>
-<rect x="338" y="382" width="222" height="52" rx="6" fill="#f4f8f9" stroke="#cfd8dd" stroke-width="1"/>
+<clipPath id="cb2"><rect x="338" y="382" width="222" height="52" rx="6"/></clipPath>
+<rect x="338" y="382" width="222" height="52" rx="6" fill="#eef5f7" stroke="none" stroke-width="1"/>
+<rect x="338" y="382" width="4" height="52" fill="#15616d" clip-path="url(#cb2)"/>
 <text x="449.0" y="406.0" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#1c2b36" text-anchor="middle">/cntrRootfs</text>
 <text x="449.0" y="422.0" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="10.5" font-weight="400" fill="#66757f" text-anchor="middle">rootfs of the container</text>
-<path d="M203 382 V340" fill="none" stroke="#55656f" stroke-width="1.2" marker-end="url(#a)"/>
-<path d="M449 382 V340" fill="none" stroke="#55656f" stroke-width="1.2" marker-end="url(#a)"/>
-<rect x="92" y="470" width="222" height="52" rx="6" fill="#f4f8f9" stroke="#cfd8dd" stroke-width="1"/>
+<path d="M203 382 V340" fill="none" stroke="#4d6470" stroke-width="1.4" marker-end="url(#a)"/>
+<path d="M449 382 V340" fill="none" stroke="#4d6470" stroke-width="1.4" marker-end="url(#a)"/>
+<clipPath id="cb3"><rect x="92" y="470" width="222" height="52" rx="6"/></clipPath>
+<rect x="92" y="470" width="222" height="52" rx="6" fill="#eef5f7" stroke="none" stroke-width="1"/>
+<rect x="92" y="470" width="4" height="52" fill="#15616d" clip-path="url(#cb3)"/>
 <text x="203.0" y="494.0" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#1c2b36" text-anchor="middle">eth0</text>
 <text x="203.0" y="510.0" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="10.5" font-weight="400" fill="#66757f" text-anchor="middle">interface from CNI</text>
-<path d="M203 470 V440" fill="none" stroke="#55656f" stroke-width="1.2" marker-end="url(#a)"/>
-<text x="212" y="460" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="10.5" font-weight="400" fill="#66757f" text-anchor="start">tc redirect</text>
-<rect x="660" y="124" width="264" height="60" rx="6" fill="#fff6ec" stroke="#ff7d00" stroke-width="1.5"/>
-<text x="792.0" y="152.0" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#1c2b36" text-anchor="middle">urunc</text>
-<text x="792.0" y="168.0" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="10.5" font-weight="400" fill="#66757f" text-anchor="middle">sets up the rootfs, the devices and the network</text>
-<path d="M660 154 H602" fill="none" stroke="#9aa6ae" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#b)"/>
-<text x="631" y="146" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="10.5" font-weight="400" fill="#66757f" text-anchor="middle">executes</text>
-<rect x="660" y="382" width="264" height="52" rx="6" fill="#ffffff" stroke="#cfd8dd" stroke-width="1"/>
+<path d="M203 470 V440" fill="none" stroke="#4d6470" stroke-width="1.4" marker-end="url(#a)"/>
+<rect x="205" y="448" width="82.2" height="17" rx="8.5" fill="#ffffff" stroke="#d3dce1" stroke-width="1"/>
+<text x="246.1" y="460" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="10.5" font-weight="500" fill="#66757f" text-anchor="middle">tc redirect</text>
+<rect x="660" y="124" width="264" height="60" rx="8" fill="url(#hg)" stroke="none" stroke-width="1" filter="url(#sh)"/>
+<text x="792.0" y="152.0" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#1c1200" text-anchor="middle">urunc</text>
+<text x="792.0" y="168.0" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="10.5" font-weight="400" fill="#1c1200" text-anchor="middle">sets up the rootfs, the devices and the network</text>
+<path d="M660 154 H602" fill="none" stroke="#9aa6ae" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#b)"/>
+<rect x="599.2" y="134" width="63.6" height="17" rx="8.5" fill="#ffffff" stroke="#d3dce1" stroke-width="1"/>
+<text x="631.0" y="146" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="10.5" font-weight="500" fill="#66757f" text-anchor="middle">executes</text>
+<rect x="660" y="382" width="264" height="52" rx="6" fill="#ffffff" stroke="#d3dce1" stroke-width="1" filter="url(#sh)"/>
 <text x="792.0" y="406.0" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#1c2b36" text-anchor="middle">containerd snapshot</text>
 <text x="792.0" y="422.0" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="10.5" font-weight="400" fill="#66757f" text-anchor="middle">block device or directory</text>
-<path d="M660 408 H566" fill="none" stroke="#9aa6ae" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#b)"/>
-<text x="613" y="400" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="10.5" font-weight="400" fill="#66757f" text-anchor="middle">mounted at</text>
+<path d="M660 408 H566" fill="none" stroke="#9aa6ae" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#b)"/>
+<rect x="575.0" y="388" width="76.0" height="17" rx="8.5" fill="#ffffff" stroke="#d3dce1" stroke-width="1"/>
+<text x="613.0" y="400" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="10.5" font-weight="500" fill="#66757f" text-anchor="middle">mounted at</text>
 </svg>

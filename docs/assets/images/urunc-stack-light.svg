@@ -1,53 +1,74 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" width="960" height="560" role="img" aria-labelledby="t d">
 <title id="t">Where urunc sits in the container stack</title>
 <desc id="d">With Docker, the docker CLI talks to dockerd, which uses containerd. nerdctl talks to containerd directly. In Kubernetes, the kubelet asks containerd through CRI to start a pod with the urunc runtime class. In all three cases, containerd starts containerd-shim-urunc-v2, which invokes urunc. urunc executes the monitor that boots the guest, and hands containers that are not for urunc, such as the pause container of a pod, over to runc.</desc>
-<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1.5L9 5L1 8.5" fill="none" stroke="#55656f" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1.5L9 5L1 8.5" fill="none" stroke="#9aa6ae" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
-<rect x="16" y="16" width="300" height="250" rx="10" fill="none" stroke="#dde4e8" stroke-width="1"/>
-<text x="32" y="40" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="11" font-weight="600" fill="#15616d" text-anchor="start" letter-spacing="0.08em">DOCKER</text>
-<rect x="66" y="80" width="200" height="40" rx="6" fill="#ffffff" stroke="#cfd8dd" stroke-width="1"/>
-<text x="166.0" y="104.5" font-family="'Roboto Mono',Menlo,Consolas,monospace" font-size="12.5" font-weight="400" fill="#1c2b36" text-anchor="middle">docker</text>
-<rect x="66" y="140" width="200" height="40" rx="6" fill="#ffffff" stroke="#cfd8dd" stroke-width="1"/>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1.2L9 5L1 8.8z" fill="#4d6470"/></marker><marker id="b" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1.2L9 5L1 8.8z" fill="#9aa6ae"/></marker>
+<filter id="sh" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="1.5" stdDeviation="2" flood-color="#0b2530" flood-opacity="0.10"/></filter>
+<pattern id="dots" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="0.9" fill="#c9d5db" opacity="0.7"/></pattern>
+<linearGradient id="hg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9a3d"/><stop offset="1" stop-color="#ff7d00"/></linearGradient>
+</defs>
+<rect x="16" y="16" width="300" height="250" rx="10" fill="#ffffff" stroke="#dbe3e7" stroke-width="1" filter="url(#sh)"/>
+<rect x="16" y="16" width="300" height="250" rx="10" fill="url(#dots)" stroke="none" stroke-width="1"/>
+<g transform="translate(32 28) scale(1.0)" fill="none" stroke="#15616d" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="2.5" width="13" height="11" rx="2"/><path d="M4.5 6l2 2-2 2M8.5 10.5h3"/></g>
+<text x="56" y="41" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="11" font-weight="600" fill="#15616d" text-anchor="start" letter-spacing="0.08em">DOCKER</text>
+<rect x="86" y="84" width="160" height="32" rx="16.0" fill="#001524" stroke="none" stroke-width="1" filter="url(#sh)"/>
+<text x="166.0" y="104.5" font-family="'Roboto Mono',Menlo,Consolas,monospace" font-size="12.5" fill="#e6edf1" text-anchor="middle"><tspan fill="#ff7d00">$</tspan><tspan dx="7.5">docker</tspan></text>
+<rect x="66" y="140" width="200" height="40" rx="6" fill="#ffffff" stroke="#d3dce1" stroke-width="1" filter="url(#sh)"/>
 <text x="166.0" y="158.0" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#1c2b36" text-anchor="middle">dockerd</text>
 <text x="166.0" y="174.0" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="10.5" font-weight="400" fill="#66757f" text-anchor="middle">daemon</text>
-<path d="M166 120 V138" fill="none" stroke="#55656f" stroke-width="1.2" marker-end="url(#a)"/>
-<rect x="332" y="16" width="300" height="250" rx="10" fill="none" stroke="#dde4e8" stroke-width="1"/>
-<text x="348" y="40" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="11" font-weight="600" fill="#15616d" text-anchor="start" letter-spacing="0.08em">NERDCTL</text>
-<rect x="382" y="80" width="200" height="40" rx="6" fill="#ffffff" stroke="#cfd8dd" stroke-width="1"/>
-<text x="482.0" y="104.5" font-family="'Roboto Mono',Menlo,Consolas,monospace" font-size="12.5" font-weight="400" fill="#1c2b36" text-anchor="middle">nerdctl</text>
-<rect x="648" y="16" width="300" height="250" rx="10" fill="none" stroke="#dde4e8" stroke-width="1"/>
-<text x="664" y="40" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="11" font-weight="600" fill="#15616d" text-anchor="start" letter-spacing="0.08em">KUBERNETES</text>
-<rect x="698" y="80" width="200" height="40" rx="6" fill="#ffffff" stroke="#cfd8dd" stroke-width="1"/>
-<text x="798.0" y="104.5" font-family="'Roboto Mono',Menlo,Consolas,monospace" font-size="12.5" font-weight="400" fill="#1c2b36" text-anchor="middle">kubectl</text>
-<rect x="698" y="140" width="200" height="40" rx="6" fill="#ffffff" stroke="#cfd8dd" stroke-width="1"/>
+<path d="M166 120 V138" fill="none" stroke="#4d6470" stroke-width="1.4" marker-end="url(#a)"/>
+<rect x="332" y="16" width="300" height="250" rx="10" fill="#ffffff" stroke="#dbe3e7" stroke-width="1" filter="url(#sh)"/>
+<rect x="332" y="16" width="300" height="250" rx="10" fill="url(#dots)" stroke="none" stroke-width="1"/>
+<g transform="translate(348 28) scale(1.0)" fill="none" stroke="#15616d" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="2.5" width="13" height="11" rx="2"/><path d="M4.5 6l2 2-2 2M8.5 10.5h3"/></g>
+<text x="372" y="41" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="11" font-weight="600" fill="#15616d" text-anchor="start" letter-spacing="0.08em">NERDCTL</text>
+<rect x="402" y="84" width="160" height="32" rx="16.0" fill="#001524" stroke="none" stroke-width="1" filter="url(#sh)"/>
+<text x="482.0" y="104.5" font-family="'Roboto Mono',Menlo,Consolas,monospace" font-size="12.5" fill="#e6edf1" text-anchor="middle"><tspan fill="#ff7d00">$</tspan><tspan dx="7.5">nerdctl</tspan></text>
+<rect x="648" y="16" width="300" height="250" rx="10" fill="#ffffff" stroke="#dbe3e7" stroke-width="1" filter="url(#sh)"/>
+<rect x="648" y="16" width="300" height="250" rx="10" fill="url(#dots)" stroke="none" stroke-width="1"/>
+<g transform="translate(664 28) scale(1.0)" fill="none" stroke="#15616d" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.5l5.6 3.2v6.6L8 14.5l-5.6-3.2V4.7z"/><circle cx="8" cy="8" r="2"/></g>
+<text x="688" y="41" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="11" font-weight="600" fill="#15616d" text-anchor="start" letter-spacing="0.08em">KUBERNETES</text>
+<rect x="718" y="84" width="160" height="32" rx="16.0" fill="#001524" stroke="none" stroke-width="1" filter="url(#sh)"/>
+<text x="798.0" y="104.5" font-family="'Roboto Mono',Menlo,Consolas,monospace" font-size="12.5" fill="#e6edf1" text-anchor="middle"><tspan fill="#ff7d00">$</tspan><tspan dx="7.5">kubectl</tspan></text>
+<rect x="698" y="140" width="200" height="40" rx="6" fill="#ffffff" stroke="#d3dce1" stroke-width="1" filter="url(#sh)"/>
 <text x="798.0" y="158.0" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#1c2b36" text-anchor="middle">kube-apiserver</text>
 <text x="798.0" y="174.0" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="10.5" font-weight="400" fill="#66757f" text-anchor="middle">control plane</text>
-<path d="M798 120 V138" fill="none" stroke="#55656f" stroke-width="1.2" marker-end="url(#a)"/>
-<rect x="698" y="200" width="200" height="40" rx="6" fill="#ffffff" stroke="#cfd8dd" stroke-width="1"/>
+<path d="M798 120 V138" fill="none" stroke="#4d6470" stroke-width="1.4" marker-end="url(#a)"/>
+<rect x="698" y="200" width="200" height="40" rx="6" fill="#ffffff" stroke="#d3dce1" stroke-width="1" filter="url(#sh)"/>
 <text x="798.0" y="218.0" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#1c2b36" text-anchor="middle">kubelet</text>
 <text x="798.0" y="234.0" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="10.5" font-weight="400" fill="#66757f" text-anchor="middle">node agent</text>
-<path d="M798 180 V198" fill="none" stroke="#55656f" stroke-width="1.2" marker-end="url(#a)"/>
-<rect x="16" y="282" width="928" height="262" rx="10" fill="none" stroke="#dde4e8" stroke-width="1"/>
-<text x="32" y="306" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="11" font-weight="600" fill="#15616d" text-anchor="start" letter-spacing="0.08em">HOST</text>
-<path d="M166 180 V276" fill="none" stroke="#55656f" stroke-width="1.2" marker-end="url(#a)"/>
-<text x="174" y="232.0" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="10.5" font-weight="400" fill="#66757f" text-anchor="start">gRPC</text>
-<path d="M482 120 V276" fill="none" stroke="#55656f" stroke-width="1.2" marker-end="url(#a)"/>
-<text x="490" y="202.0" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="10.5" font-weight="400" fill="#66757f" text-anchor="start">gRPC</text>
-<path d="M798 240 V276" fill="none" stroke="#55656f" stroke-width="1.2" marker-end="url(#a)"/>
-<text x="806" y="262.0" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="10.5" font-weight="400" fill="#66757f" text-anchor="start">CRI</text>
-<rect x="36" y="328" width="888" height="40" rx="6" fill="#f4f8f9" stroke="#cfd8dd" stroke-width="1"/>
+<path d="M798 180 V198" fill="none" stroke="#4d6470" stroke-width="1.4" marker-end="url(#a)"/>
+<rect x="16" y="282" width="928" height="262" rx="10" fill="#ffffff" stroke="#dbe3e7" stroke-width="1" filter="url(#sh)"/>
+<rect x="16" y="282" width="928" height="262" rx="10" fill="url(#dots)" stroke="none" stroke-width="1"/>
+<g transform="translate(32 294) scale(1.0)" fill="none" stroke="#15616d" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="12" height="5" rx="1.5"/><rect x="2" y="9" width="12" height="5" rx="1.5"/><path d="M4.5 4.5h.01M4.5 11.5h.01"/></g>
+<text x="56" y="307" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="11" font-weight="600" fill="#15616d" text-anchor="start" letter-spacing="0.08em">HOST</text>
+<path d="M166 180 V276" fill="none" stroke="#4d6470" stroke-width="1.4" marker-end="url(#a)"/>
+<rect x="167" y="220.0" width="38.8" height="17" rx="8.5" fill="#ffffff" stroke="#d3dce1" stroke-width="1"/>
+<text x="186.4" y="232.0" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="10.5" font-weight="500" fill="#66757f" text-anchor="middle">gRPC</text>
+<path d="M482 120 V276" fill="none" stroke="#4d6470" stroke-width="1.4" marker-end="url(#a)"/>
+<rect x="483" y="190.0" width="38.8" height="17" rx="8.5" fill="#ffffff" stroke="#d3dce1" stroke-width="1"/>
+<text x="502.4" y="202.0" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="10.5" font-weight="500" fill="#66757f" text-anchor="middle">gRPC</text>
+<path d="M798 240 V276" fill="none" stroke="#4d6470" stroke-width="1.4" marker-end="url(#a)"/>
+<rect x="799" y="250.0" width="32.6" height="17" rx="8.5" fill="#ffffff" stroke="#d3dce1" stroke-width="1"/>
+<text x="815.3" y="262.0" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="10.5" font-weight="500" fill="#66757f" text-anchor="middle">CRI</text>
+<clipPath id="cb1"><rect x="36" y="328" width="888" height="40" rx="6"/></clipPath>
+<rect x="36" y="328" width="888" height="40" rx="6" fill="#eef5f7" stroke="none" stroke-width="1"/>
+<rect x="36" y="328" width="4" height="40" fill="#15616d" clip-path="url(#cb1)"/>
 <text x="480.0" y="352.5" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#1c2b36" text-anchor="middle">containerd</text>
-<rect x="36" y="380" width="888" height="40" rx="6" fill="#f4f8f9" stroke="#cfd8dd" stroke-width="1"/>
+<clipPath id="cb2"><rect x="36" y="380" width="888" height="40" rx="6"/></clipPath>
+<rect x="36" y="380" width="888" height="40" rx="6" fill="#eef5f7" stroke="none" stroke-width="1"/>
+<rect x="36" y="380" width="4" height="40" fill="#15616d" clip-path="url(#cb2)"/>
 <text x="480.0" y="404.5" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#1c2b36" text-anchor="middle">containerd-shim-urunc-v2</text>
-<rect x="36" y="436" width="640" height="44" rx="6" fill="#fff6ec" stroke="#ff7d00" stroke-width="1.5"/>
-<text x="356.0" y="462.5" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#1c2b36" text-anchor="middle">urunc</text>
-<rect x="688" y="436" width="236" height="44" rx="6" fill="#f4f8f9" stroke="#cfd8dd" stroke-width="1"/>
+<rect x="36" y="436" width="640" height="44" rx="8" fill="url(#hg)" stroke="none" stroke-width="1" filter="url(#sh)"/>
+<text x="356.0" y="462.5" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#1c1200" text-anchor="middle">urunc</text>
+<clipPath id="cb3"><rect x="688" y="436" width="236" height="44" rx="6"/></clipPath>
+<rect x="688" y="436" width="236" height="44" rx="6" fill="#eef5f7" stroke="none" stroke-width="1"/>
+<rect x="688" y="436" width="4" height="44" fill="#15616d" clip-path="url(#cb3)"/>
 <text x="806.0" y="456.0" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#1c2b36" text-anchor="middle">runc</text>
 <text x="806.0" y="472.0" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="10.5" font-weight="400" fill="#66757f" text-anchor="middle">pause and other containers</text>
-<path d="M676 458 H682" fill="none" stroke="#9aa6ae" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#b)"/>
-<path d="M480 368 V376" fill="none" stroke="#55656f" stroke-width="1.2" marker-end="url(#a)"/>
-<path d="M480 420 V432" fill="none" stroke="#55656f" stroke-width="1.2" marker-end="url(#a)"/>
+<path d="M676 458 H682" fill="none" stroke="#9aa6ae" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#b)"/>
+<path d="M480 368 V376" fill="none" stroke="#4d6470" stroke-width="1.4" marker-end="url(#a)"/>
+<path d="M480 420 V432" fill="none" stroke="#4d6470" stroke-width="1.4" marker-end="url(#a)"/>
 <rect x="36" y="494" width="640" height="38" rx="6" fill="#ffffff" stroke="#ff7d00" stroke-width="1"/>
 <text x="356.0" y="517.5" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#1c2b36" text-anchor="middle">Monitor  →  guest  →  application</text>
-<rect x="688" y="494" width="236" height="38" rx="6" fill="#ffffff" stroke="#cfd8dd" stroke-width="1"/>
+<rect x="688" y="494" width="236" height="38" rx="6" fill="#ffffff" stroke="#d3dce1" stroke-width="1" filter="url(#sh)"/>
 <text x="806.0" y="517.5" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#1c2b36" text-anchor="middle">Container process</text>
 </svg>
