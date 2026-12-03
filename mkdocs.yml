@@ -24,6 +24,10 @@ repo_name: urunc-dev/urunc
 
 not_in_nav: /index.md
 
+# The tapes are the sources of the recordings, not pages of the site
+exclude_docs: |
+  *.tape
+
 theme:
   name: material
   favicon: assets/images/favicon-32x32.png

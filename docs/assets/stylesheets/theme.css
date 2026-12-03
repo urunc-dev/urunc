@@ -429,13 +429,8 @@
   margin: 2em 0;
 }
 
-.md-typeset .grid.three {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
-}
-
 .md-typeset .grid.cards > ol > li,
-.md-typeset .grid.cards > ul > li,
-.md-typeset .grid > .card {
+.md-typeset .grid.cards > ul > li {
   display: flex;
   flex-direction: column;
   height: 100%;
