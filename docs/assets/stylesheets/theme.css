@@ -100,6 +100,12 @@
   display: none;
 }
 
+/* A hidden image must not leave an empty link behind */
+[data-md-color-scheme="urunc"] a:has(> img[src$="#only-dark"]),
+[data-md-color-scheme="slate"] a:has(> img[src$="#only-light"]) {
+  display: none;
+}
+
 .md-typeset figure {
   margin: 2em auto;
   max-width: 44rem;
@@ -116,6 +122,11 @@
 
 .md-typeset figcaption {
   max-width: none;
+}
+
+/* Figures and recordings link to the full-size file, for small screens */
+.md-typeset a:is([href$=".svg"], [href$=".gif"]):has(> img) {
+  cursor: zoom-in;
 }
 
 /*

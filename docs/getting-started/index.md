@@ -32,7 +32,7 @@ existing Kubernetes cluster:
 </div>
 
 <figure markdown>
-![A terminal that runs Nginx with Docker and urunc, sends a request to it and shows that the process of the container is Firecracker](../assets/images/urunc-docker.gif)
+[![A terminal that runs Nginx with Docker and urunc, sends a request to it and shows that the process of the container is Firecracker](../assets/images/urunc-docker.gif)](../assets/images/urunc-docker.gif)
 <figcaption>Nginx as a Unikraft unikernel over Firecracker, with Docker</figcaption>
 </figure>
 
