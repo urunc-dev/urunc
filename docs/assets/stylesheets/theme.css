@@ -130,6 +130,19 @@
 }
 
 /*
+ * Text
+ */
+
+/* Avoid a single word on the last line */
+.md-typeset :is(h1, h2, h3) {
+  text-wrap: balance;
+}
+
+.md-typeset :is(p, li) {
+  text-wrap: pretty;
+}
+
+/*
  * Breadcrumb
  */
 
