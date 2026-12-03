@@ -199,25 +199,22 @@
 /*
  * Code blocks
  *
- * A strip at the top shows the kind of the block: commands to run, a session of
- * a terminal (commands with their output), a file or plain output.
+ * A strip at the top names the kind of the block: commands to run, a session
+ * of a terminal (commands with their output), a file or plain output.
  */
 
 :root {
   --urunc-code-border: #00152424;
   --urunc-code-strip: #0015240d;
-  --urunc-code-kind: #15616d;
 }
 
 [data-md-color-scheme="slate"] {
   --urunc-code-border: #fafaff24;
   --urunc-code-strip: #fafaff0f;
-  --urunc-code-kind: #4fa3b0;
 }
 
 .md-typeset div.highlight[class*="language-"] {
   border: 0.05rem solid var(--urunc-code-border);
-  border-left: 0.2rem solid var(--urunc-code-kind);
   border-radius: 0.3rem;
   margin: 1em 0;
   overflow: hidden;
@@ -297,16 +294,6 @@
   content: "Nix" !important;
 }
 
-/* Files */
-.md-typeset :is(div.language-toml, div.language-yaml, div.language-json, div.language-Dockerfile, div.language-Nix) {
-  --urunc-code-kind: var(--md-accent-fg-color);
-}
-
-/* Plain output */
-.md-typeset :is(div.language-text, div.language-html, div.language-markdown) {
-  --urunc-code-kind: var(--md-default-fg-color--lighter);
-}
-
 /* Terminal: dark in both color schemes */
 .md-typeset div.language-console {
   --md-code-bg-color: var(--urunc-navy);
@@ -328,7 +315,6 @@
   --md-code-hl-special-color: #8fd0c4;
   --md-default-fg-color--lighter: #fafaff66;
   --md-default-fg-color--lightest: #fafaff33;
-  --urunc-code-kind: var(--urunc-orange);
 }
 
 .md-typeset div.language-console::before {
