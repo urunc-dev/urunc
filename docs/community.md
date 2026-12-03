@@ -13,8 +13,8 @@ connected with the project team and other contributors.
 - Time: 15:00 UTC
 - Format: Open agenda + roadmap review ([Minutes & Agenda](https://docs.google.com/document/d/1hyFtbIqN__O4epiot-avn5LPDXwOsAX_qAQc2cjhgTE))
 - Platform: [LF meetings](https://zoom-lfx.platform.linuxfoundation.org/meeting/91431746302?password=92a8b698-8d9d-43d3-9037-450804362208)
-- Invitation: [link](https://zoom-lfx.platform.linuxfoundation.org/meeting/91431746302?password=92a8b698-8d9d-43d3-9037-450804362208&invite=true)
-- [Slack channel](https://cloud-native.slack.com/archives/C08V201G35J)
+- Invitation: [get the meeting invitation](https://zoom-lfx.platform.linuxfoundation.org/meeting/91431746302?password=92a8b698-8d9d-43d3-9037-450804362208&invite=true)
+- Chat: [the urunc channel in the CNCF Slack](https://cloud-native.slack.com/archives/C08V201G35J)
 
 ## Contributing
 

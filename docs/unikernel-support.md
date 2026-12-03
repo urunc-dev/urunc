@@ -192,7 +192,7 @@ modifications. As a consequence of its design
 [Rumprun](https://github.com/cloudkernels/rumprun) can be up-to-date with the
 latest changes of NetBSD. However, the current repositories are not totally
 up-to-date. The repository with the most recent NetBSD version is
-[here](https://github.com/cloudkernels/rumprun).
+[cloudkernels/rumprun](https://github.com/cloudkernels/rumprun).
 
 In addition, [Rumprun](https://github.com/cloudkernels/rumprun) maintains a
 [repository](https://github.com/cloudkernels/rumprun-packages) with all ported
