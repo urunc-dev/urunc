@@ -63,6 +63,6 @@ by running the:
     unittest, e2etest) you might need to specify the path to the go binary
     with `sudo GO=$(which go) make`.
 
-## Next Steps
+## Next steps
 
 For information on debugging `urunc` containers, see the [Debugging Guide](debugging.md).

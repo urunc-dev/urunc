@@ -2,7 +2,7 @@
 
 `urunc` supports configuration through a TOML configuration file that allows you to customize various runtime behaviors including logging, timestamping, and monitor defaults. This document explains how to configure `urunc` using the configuration file.
 
-## Configuration File Location
+## Configuration file location
 
 `urunc` looks for its configuration file at `/etc/urunc/config.toml` by default. The location can be overridden with the `URUNC_CONFIG_FILE` environment variable, for example `URUNC_CONFIG_FILE=/var/etc/urunc/config.toml`. If the file doesn't exist, `urunc` uses the [default values](#default-values). If it cannot be read or decoded, every `urunc create` fails. The default values give QEMU no data files, which might fail QEMU execution.
 
@@ -15,7 +15,7 @@ URUNC_CONFIG_FILE=/some/path/config.toml exec /usr/local/bin/containerd-shim-uru
 
 where `/some/path/config.toml` is the configuration file to use and `/usr/local/bin/containerd-shim-urunc-v2.real` is the actual shim binary.
 
-## Configuration File Format
+## Configuration file format
 
 The configuration file uses the [TOML](https://toml.io/) format and is organized into several sections:
 
@@ -61,7 +61,7 @@ path = "/usr/libexec/virtiofsd"
 options = "--sandbox none"
 ```
 
-## Configuration Sections
+## Configuration sections
 
 ### Runtime
 
@@ -106,7 +106,7 @@ container's `state.json`, so `start`, `kill` and `delete` keep using the mode
 the container was created with even if the configuration file changes in
 between.
 
-### Log Configuration
+### Log configuration
 
 The `[log]` section controls logging behavior for `urunc`:
 
@@ -139,7 +139,7 @@ syslog = true
 
     Therefore, the levels that are less verbose than `"info"` have no effect.
 
-### Timestamps Configuration
+### Timestamps configuration
 
 The `[timestamps]` section controls timestamp logging for performance monitoring:
 
@@ -165,7 +165,7 @@ When enabled, `urunc` will log performance timestamps to help with debugging and
     to set `destination` too. Otherwise, `urunc` cannot open the timestamps file
     and logs no timestamps.
 
-### Monitor Configuration
+### Monitor configuration
 
 The `[monitors]` section allows you to configure default settings for different
 VM/Sandbox monitors. Each monitor is configured as a subsection with its own default
@@ -180,7 +180,7 @@ values.
 - [Solo5-spt](hypervisor-support.md#solo5-spt) - `spt` - Solo5 spt (Seccomp-based tender)
 - [Hyperlight](hypervisor-support.md#hyperlight) - `hyperlight-unikraft`
 
-#### Monitor Fields
+#### Monitor fields
 
 Each monitor subsection supports the following fields:
 
@@ -336,7 +336,7 @@ path = "/opt/firecracker/firecracker"
 socket_path = "/run/urunc/fc.sock"
 ```
 
-### Extra binaries Configuration
+### Extra binaries configuration
 
 The `[extra_binaries]` section allows users to configure default settings for
 different extra binaries to be included in the monitor's container. Each
@@ -346,7 +346,7 @@ extra binary is configured as a subsection with its own default values.
 
 - `virtiofsd` - vhost-user virtio-fs device backend written in Rust
 
-#### Extra binaries Fields
+#### Extra binaries fields
 
 Each extra binary subsection supports the following fields:
 
@@ -377,7 +377,7 @@ path = "/usr/local/bin/virtiofsd"
 options = "--sandbox none --cache always"
 ```
 
-## Creating the Configuration File
+## Creating the configuration file
 
 To create a configuration file, you can:
 
@@ -420,7 +420,7 @@ To create a configuration file, you can:
     For QEMU, also add its `data_files` to `[monitors.qemu]`, as described in
     [Monitor Configuration](#monitor-configuration).
 
-## Configuration Validation
+## Configuration validation
 
 `urunc` will validate the configuration file when it starts. If the configuration file:
 
@@ -430,7 +430,7 @@ To create a configuration file, you can:
 - **Contains the old `data_path` field** in the section of a monitor: every `urunc create` fails in the same way, since `data_path` is replaced by `data_files`
 - **Contains other invalid values**: `urunc` will either use default values for invalid fields, e.g. for a zero `default_vcpus` or an unknown log `level`, or fail to start if critical errors are found
 
-## Default Values
+## Default values
 
 If no configuration file is provided, `urunc` uses these default values:
 

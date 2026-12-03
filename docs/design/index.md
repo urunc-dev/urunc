@@ -103,7 +103,7 @@ monitor. In this mode:
   dynamically linked `urunc` needs its libraries listed in `host_libs`.
 - `virtiofsd` needs the `--sandbox none` option.
 
-## Image Format and Annotations
+## Image format and annotations
 
 To support unikernels in a containerized environment, `urunc` requires specific
 metadata embedded in OCI container images. These images must include the

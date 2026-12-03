@@ -14,7 +14,7 @@ We’ll cover:
 -  `urunc` installation
 -  Example deployment of unikernels
 
-## Tooling Setup for EKS Cluster Provisioning
+## Tooling setup for EKS cluster provisioning
 
 This section ensures your local environment is equipped with all the required tools to interact with AWS and provision your EKS cluster.
 
@@ -97,7 +97,7 @@ sudo apt-get update
 sudo apt-get install -y jq
 ```
 
-#### 5. SSH Keypair (for Node Access)
+#### 5. SSH keypair (for node access)
 
 Ensure you have a key pair uploaded to AWS for SSH access to EC2 instances.
 
@@ -115,11 +115,11 @@ aws ec2 import-key-pair \
   --public-key-material fileb://~/.ssh/awseks.pub
 ```
 
-## Cluster Setup
+## Cluster setup
 
 We begin by provisioning an Amazon EKS cluster with private subnets and Calico as the CNI instead of the default AWS CNI.
 
-### VPC with Private Subnets
+### VPC with private subnets
 
 We use the official EKS CloudFormation template to create a VPC with private subnets.
 
@@ -140,7 +140,7 @@ The output of the above command should verify the successful creation of the VPC
 }
 ```
 
-### Create IAM Role for the EKS Cluster
+### Create IAM role for the EKS cluster
 
 We define a trust policy allowing EKS to assume a role. Create a JSON file
 (e.g. `eks-cluster-role-trust-policy.json`) with the following contents:
@@ -176,7 +176,7 @@ aws iam attach-role-policy \
   --role-name uruncTutorialRole
 ```
 
-### Extract Public Subnet IDs (if needed)
+### Extract public subnet IDs (if needed)
 
 This helper script (`get_pub_subnets.sh`) identifies public subnets in the current region by checking for routes to an Internet Gateway:
 
@@ -215,7 +215,7 @@ Example output:
 subnet-02bcaca5ac39eca7a,subnet-0d0667e2156169998
 ```
 
-### Create the EKS Cluster with Calico CNI
+### Create the EKS cluster with Calico CNI
 
 It is time to set up the cluster and managed node groups with Calico networking.
 

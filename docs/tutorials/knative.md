@@ -12,7 +12,7 @@ for custom configurations.
 
 ## Install Knative Serving
 
-### Option 1: Use Pre-built Knative (Recommended)
+### Option 1: Use pre-built Knative (recommended)
 
 Apply the pre-built Knative manifests with urunc support:
 
@@ -23,7 +23,7 @@ kubectl apply -f https://s3.nbfc.io/knative/knative-v[[ versions.knative ]]-urun
 !!! note
     There are cases where `kubectl` fails due to the large manifests. Try a second time, or use `kubectl create -f https://s3.nbfc.io/knative/knative-v[[ versions.knative ]]-urunc-5220308.yaml`.
 
-### Option 2: Build Knative from Source
+### Option 2: Build Knative from source
 
 If you prefer to build Knative yourself, follow these steps.
 
@@ -59,7 +59,7 @@ ko resolve -Rf ./config/core/ > knative-custom.yaml
 kubectl apply -f knative-custom.yaml
 ```
 
-## Setup Networking ([Kourier](https://github.com/knative-extensions/net-kourier))
+## Setup networking ([Kourier](https://github.com/knative-extensions/net-kourier))
 
 ### Install Kourier, patch ingress and domain configs
 
@@ -71,7 +71,7 @@ kubectl patch configmap/config-network -n knative-serving --type merge -p '{"dat
 kubectl patch configmap/config-domain -n knative-serving --type merge -p '{"data":{"127.0.0.1.nip.io":""}}'
 ```
 
-## Enable RuntimeClass and urunc Support
+## Enable RuntimeClass and urunc support
 
 ### Install `urunc`
 
@@ -87,7 +87,7 @@ kubectl patch configmap/config-features --namespace knative-serving --type merge
 }}'
 ```
 
-## Deploy a Sample urunc Service
+## Deploy a sample urunc service
 
 Create a simple httpreply [service](https://github.com/nubificus/c-httpreply/blob/main/service.yaml), based on a [simple C program](https://github.com/nubificus/c-httpreply):
 
@@ -95,7 +95,7 @@ Create a simple httpreply [service](https://github.com/nubificus/c-httpreply/blo
 kubectl apply -f https://raw.githubusercontent.com/nubificus/c-httpreply/refs/heads/main/service.yaml
 ```
 
-### Check Knative Service
+### Check Knative service
 
 The output should look like:
 

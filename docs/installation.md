@@ -45,7 +45,7 @@ Let's go.
     Some of these steps may override existing tools or services. Please make
     sure to keep backups of any critical configurations.
 
-## Step 1: Install container components and tools and containerd configuration
+## Step 1: Install and configure containerd and its tools { #step-1-install-container-components-and-tools-and-containerd-configuration }
 
 This section covers the installation of necessary container components and the
 configuration of `containerd`. If a functioning container setup with the

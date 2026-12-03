@@ -5,7 +5,7 @@ description: "Guide for debugging urunc"
 
 # Debugging urunc containers
 
-## Debugging urunc Containers with cntr
+## Debugging urunc containers with cntr
 
 This guide explains how to attach to a running `urunc` container using
 [`cntr`](https://github.com/Mic92/cntr), in order to inspect its environment
@@ -82,7 +82,7 @@ root@host:/var/lib/cntr# ps aux | grep qemu
 root@host:/var/lib/cntr# ls -la
 ```
 
-### What `cntr` Enables
+### What `cntr` enables
 
 Using `cntr` with a `urunc` container gives:
 
@@ -93,7 +93,7 @@ Using `cntr` with a `urunc` container gives:
 !!! note
     `cntr` does **not** enter the unikernel VM. It only provides access to the container namespace hosting the monitor.
 
-## Debugging with Logs
+## Debugging with logs
 
 To enable debugging logs, we can set the log level in the [configuration
 file](../configuration.md#log-configuration) of `urunc`. Also, to facilitate

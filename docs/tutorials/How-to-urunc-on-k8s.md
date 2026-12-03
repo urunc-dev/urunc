@@ -26,7 +26,7 @@ To use `urunc` in a Kubernetes cluster there are 2 options:
     curl http://127.0.0.1:8080
     ```
 
-## Manual Installation
+## Manual installation
 
 ### Install urunc
 

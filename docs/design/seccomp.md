@@ -7,7 +7,7 @@ restricts the system calls a process can make, limiting the kernel exposure
 to the processes. Container runtimes make use of this mechanism to
 further limit a container and enhance overall security.
 
-## How Seccomp is used in `urunc`
+## How seccomp is used in `urunc`
 
 In `urunc` the application does not execute directly in the host kernel. Instead,
 `urunc` makes use of either a VMM (Virtual Machine Monitor) or the `solo5-spt`

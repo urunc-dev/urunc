@@ -12,7 +12,7 @@ configuration](https://github.com/opencontainers/runtime-spec/blob/main/config.m
 As a result, we simply need to instruct `urunc` to run a container as the desired
 user.
 
-### Docker and Nerdctl
+### Docker and nerdctl
 
 In the case of Docker and nerdctl, we can set the user and the groups of the
 container with the `--user <uid>:<gid>` option and the additional groups using
