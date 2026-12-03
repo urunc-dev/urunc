@@ -9,7 +9,7 @@ existing Kubernetes cluster:
 
     ---
 
-    The fastest way to try out `urunc`
+    The fastest way to try out `urunc`.
 
     [:octicons-arrow-right-24: Use Docker](../quickstart.md#using-docker)
 
@@ -17,7 +17,7 @@ existing Kubernetes cluster:
 
     ---
 
-    Use the snapshot of the container as the storage of the guest
+    Use the snapshot of the container as the storage of the guest.
 
     [:octicons-arrow-right-24: Use nerdctl](../quickstart.md#using-containerd-and-nerdctl)
 
@@ -25,7 +25,7 @@ existing Kubernetes cluster:
 
     ---
 
-    Install `urunc` in the nodes with `urunc-deploy`
+    Install `urunc` in the nodes with `urunc-deploy`.
 
     [:octicons-arrow-right-24: Use urunc-deploy](../tutorials/How-to-urunc-on-k8s.md#urunc-deploy)
 

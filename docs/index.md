@@ -123,7 +123,7 @@ spec:
 
     ---
 
-    The monitor is the process of the container, with no agent in the guest
+    The monitor is the process of the container, with no agent in the guest.
 
     [:octicons-arrow-right-24: Learn more](overview.md#the-vm-is-the-container)
 
@@ -131,7 +131,7 @@ spec:
 
     ---
 
-    A `urunc` microVM spawns in near-container time
+    A `urunc` microVM spawns in near-container time.
 
     [:octicons-arrow-right-24: Read the paper](https://dl.acm.org/doi/10.1145/3642977.3652096)
 
@@ -139,7 +139,7 @@ spec:
 
     ---
 
-    Over 250 microVMs or over 400 unikernels on a single Raspberry Pi 5
+    Over 250 microVMs or over 400 unikernels on a single Raspberry Pi 5.
 
     [:octicons-arrow-right-24: See the numbers](https://nubificus.co.uk/blog/runtime_benchmarking_rpi/)
 
@@ -147,7 +147,7 @@ spec:
 
     ---
 
-    OCI images and registries, with Docker, nerdctl, Kubernetes and Knative
+    OCI images and registries, with Docker, nerdctl, Kubernetes and Knative.
 
     [:octicons-arrow-right-24: Learn more](overview.md#the-same-tools-and-workflows)
 
@@ -155,7 +155,7 @@ spec:
 
     ---
 
-    Pick the guest and the monitor per container, and add new ones as they come
+    Pick the guest and the monitor per container, and add new ones as they come.
 
     [:octicons-arrow-right-24: See the platforms](supported-platforms.md)
 
@@ -163,7 +163,7 @@ spec:
 
     ---
 
-    Own namespaces and rootfs, no host libraries by default, non-root, seccomp
+    Own namespaces and rootfs, no host libraries by default, non-root, seccomp.
 
     [:octicons-arrow-right-24: Learn more](overview.md#a-confined-monitor)
 
