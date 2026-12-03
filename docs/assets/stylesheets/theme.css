@@ -239,7 +239,7 @@
   color: var(--md-default-fg-color--light);
   content: "Code";
   display: block;
-  font-size: 0.6rem;
+  font-size: 0.65rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   line-height: 1.4;
@@ -386,7 +386,7 @@
   border-radius: 0.4rem;
   border-spacing: 0;
   display: table;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   min-width: 100%;
   overflow: hidden;
 }
@@ -576,7 +576,7 @@
 
 .md-typeset .flex-label {
   color: var(--md-default-fg-color--light);
-  font-size: 0.6rem;
+  font-size: 0.65rem;
   font-weight: 700;
   letter-spacing: 0.06em;
   margin-top: 0.8rem !important;
@@ -610,7 +610,7 @@
 .md-typeset .flex-note {
   border-top: 0.05rem solid var(--urunc-line);
   color: var(--md-default-fg-color--light);
-  font-size: 0.65rem;
+  font-size: 0.7rem;
   line-height: 1.5;
   margin-top: 1.2rem !important;
   padding-top: 0.8rem;
