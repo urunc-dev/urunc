@@ -92,7 +92,8 @@ Supported unikernel frameworks with `urunc`:
 An example unikernel:
 
 ```bash
-sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/nginx-qemu-unikraft-initrd:latest
+sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 \
+    harbor.nbfc.io/nubificus/urunc/nginx-qemu-unikraft-initrd:latest
 ```
 
 ### Firecracker { #aws-firecracker }
@@ -163,7 +164,8 @@ Supported unikernel frameworks with `urunc`:
 An example unikernel:
 
 ```bash
-sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/nginx-firecracker-unikraft-initrd:latest
+sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 \
+    harbor.nbfc.io/nubificus/urunc/nginx-firecracker-unikraft-initrd:latest
 ```
 
 ### Cloud Hypervisor
@@ -219,7 +221,8 @@ Supported guests with `urunc`:
 An example guest:
 
 ```bash
-sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 ghcr.io/urunc-dev/guest-images/nginx-linux-cloud-hypervisor-raw:latest
+sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 \
+    ghcr.io/urunc-dev/guest-images/nginx-linux-cloud-hypervisor-raw:latest
 ```
 
 ### Solo5-hvt
@@ -289,7 +292,8 @@ Supported unikernel frameworks with `urunc`:
 An example unikernel with a block image inside the container's rootfs:
 
 ```bash
-sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/redis-hvt-rumprun-block:latest
+sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 \
+    harbor.nbfc.io/nubificus/urunc/redis-hvt-rumprun-block:latest
 ```
 
 ### Hyperlight
@@ -498,5 +502,6 @@ Supported unikernel frameworks with `urunc`:
 An example unikernel which utilizes devmapper for block storage:
 
 ```bash
-sudo nerdctl run --rm -ti --snapshotter devmapper --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/redis-spt-rumprun-raw:latest
+sudo nerdctl run --rm -ti --snapshotter devmapper --runtime io.containerd.urunc.v2 \
+    harbor.nbfc.io/nubificus/urunc/redis-spt-rumprun-raw:latest
 ```

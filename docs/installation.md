@@ -693,7 +693,8 @@ everything was installed correctly.
 ### Run a Redis Rumprun unikernel over Solo5-hvt
 
 ```bash
-sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/redis-hvt-rumprun-block:latest
+sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 \
+    harbor.nbfc.io/nubificus/urunc/redis-hvt-rumprun-block:latest
 ```
 
 ??? example "Example output"
@@ -706,7 +707,8 @@ sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubifi
 ### Run a Redis Rumprun unikernel over Solo5-spt with devmapper
 
 ```bash
-sudo nerdctl run --rm -ti --snapshotter devmapper --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/redis-spt-rumprun-raw:latest
+sudo nerdctl run --rm -ti --snapshotter devmapper --runtime io.containerd.urunc.v2 \
+    harbor.nbfc.io/nubificus/urunc/redis-spt-rumprun-raw:latest
 ```
 
 ??? example "Example output"
@@ -719,7 +721,8 @@ sudo nerdctl run --rm -ti --snapshotter devmapper --runtime io.containerd.urunc.
 ### Run an NGINX Unikraft unikernel over QEMU { #run-a-nginx-unikraft-unikernel-over-qemu }
 
 ```bash
-sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/nginx-qemu-unikraft-initrd:latest
+sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 \
+    harbor.nbfc.io/nubificus/urunc/nginx-qemu-unikraft-initrd:latest
 ```
 
 ??? example "Example output"
@@ -737,7 +740,8 @@ sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubifi
 ### Run an NGINX Unikraft unikernel over Firecracker { #run-a-nginx-unikraft-unikernel-over-firecracker }
 
 ```bash
-sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/nginx-firecracker-unikraft-initrd:latest
+sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 \
+    harbor.nbfc.io/nubificus/urunc/nginx-firecracker-unikraft-initrd:latest
 ```
 
 ??? example "Example output"

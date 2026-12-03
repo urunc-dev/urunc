@@ -8,7 +8,8 @@ Some of the images need extra options, which are listed along with the image. Fo
 instance:
 
 ```bash
-sudo nerdctl run --rm -ti --network none --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/hello-hvt-mirage:latest
+sudo nerdctl run --rm -ti --network none --runtime io.containerd.urunc.v2 \
+    harbor.nbfc.io/nubificus/urunc/hello-hvt-mirage:latest
 ```
 
 We are gradually moving to multi-platform images, as well as enriching this

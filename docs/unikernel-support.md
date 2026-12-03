@@ -67,7 +67,8 @@ An example of [Unikraft](https://unikraft.org/) on top of
 [QEMU](https://qemu.org) with `urunc`:
 
 ```bash
-sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/nginx-qemu-unikraft-initrd:latest
+sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 \
+    harbor.nbfc.io/nubificus/urunc/nginx-qemu-unikraft-initrd:latest
 ```
 
 ///
@@ -78,7 +79,8 @@ An example of [Unikraft](https://unikraft.org/) on top of
 [Firecracker](https://github.com/firecracker-microvm/firecracker) with `urunc`:
 
 ```bash
-sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/nginx-firecracker-unikraft-initrd:latest
+sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 \
+    harbor.nbfc.io/nubificus/urunc/nginx-firecracker-unikraft-initrd:latest
 ```
 
 ///
@@ -153,7 +155,8 @@ An example of [MirageOS](https://github.com/mirage/mirage) on top of
 container's rootfs with `urunc`:
 
 ```bash
-sudo nerdctl run --rm -ti --network none --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/block-test-hvt-mirage:latest
+sudo nerdctl run --rm -ti --network none --runtime io.containerd.urunc.v2 \
+    harbor.nbfc.io/nubificus/urunc/block-test-hvt-mirage:latest
 ```
 
 This unikernel does not declare any network device and hence we run it without a
@@ -177,7 +180,8 @@ An example of [MirageOS](https://github.com/mirage/mirage) on top of
 [Solo5-spt](https://github.com/Solo5/solo5) with `urunc`:
 
 ```bash
-sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/net-spt-mirage:latest
+sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 \
+    harbor.nbfc.io/nubificus/urunc/net-spt-mirage:latest
 ```
 
 ///
@@ -253,7 +257,8 @@ An example of [Rumprun](https://github.com/cloudkernels/rumprun) on top of
 container's rootfs with `urunc`:
 
 ```bash
-sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/redis-hvt-rumprun-block:latest
+sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 \
+    harbor.nbfc.io/nubificus/urunc/redis-hvt-rumprun-block:latest
 ```
 
 ///
@@ -264,7 +269,8 @@ An example of [Rumprun](https://github.com/cloudkernels/rumprun) on top of
 [Solo5-spt](https://github.com/Solo5/solo5) using devmapper with `urunc`:
 
 ```bash
-sudo nerdctl run --rm -ti --snapshotter devmapper --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/redis-spt-rumprun-raw:latest
+sudo nerdctl run --rm -ti --snapshotter devmapper --runtime io.containerd.urunc.v2 \
+    harbor.nbfc.io/nubificus/urunc/redis-spt-rumprun-raw:latest
 ```
 
 ///
@@ -318,7 +324,8 @@ An example of [Mewz](https://github.com/Mewz-project/Mewz) on top of
 [QEMU](https://qemu.org) with `urunc`:
 
 ```bash
-sudo nerdctl run -m 512M --rm -ti --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/hello-server-qemu-mewz:latest
+sudo nerdctl run -m 512M --rm -ti --runtime io.containerd.urunc.v2 \
+    harbor.nbfc.io/nubificus/urunc/hello-server-qemu-mewz:latest
 ```
 
 !!! note
@@ -388,7 +395,8 @@ An example of an NGINX alpine image on top of [QEMU](https://qemu.org) and
 snapshotter:
 
 ```bash
-sudo nerdctl run --rm -ti --snapshotter devmapper --runtime io.containerd.urunc.v2 ghcr.io/urunc-dev/guest-images/nginx-linux-qemu-raw:latest
+sudo nerdctl run --rm -ti --snapshotter devmapper --runtime io.containerd.urunc.v2 \
+    ghcr.io/urunc-dev/guest-images/nginx-linux-qemu-raw:latest
 ```
 
 ///
@@ -400,7 +408,8 @@ An example of a Redis alpine image transformed to a block file on top of
 [Linux](https://github.com/torvalds/linux) with `urunc`:
 
 ```bash
-sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 ghcr.io/urunc-dev/guest-images/redis-linux-firecracker-block:latest
+sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 \
+    ghcr.io/urunc-dev/guest-images/redis-linux-firecracker-block:latest
 ```
 
 ///
@@ -412,7 +421,8 @@ An example of an NGINX alpine image on top of
 [Linux](https://github.com/torvalds/linux) with `urunc`:
 
 ```bash
-sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 ghcr.io/urunc-dev/guest-images/nginx-linux-cloud-hypervisor-raw:latest
+sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 \
+    ghcr.io/urunc-dev/guest-images/nginx-linux-cloud-hypervisor-raw:latest
 ```
 
 ///
@@ -453,7 +463,8 @@ a look at our [packaging](package/index.md) page.
 An example of running a Hermit unikernel with `urunc`:
 
 ```bash
-sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/hello-world-qemu-hermit-initrd:latest
+sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 \
+    harbor.nbfc.io/nubificus/urunc/hello-world-qemu-hermit-initrd:latest
 ```
 
 ## FreeBSD
@@ -526,7 +537,8 @@ and [Firecracker](https://github.com/firecracker-microvm/firecracker) with
 `urunc` and devmapper as a snapshotter:
 
 ```bash
-sudo nerdctl run --rm -ti --snapshotter devmapper --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/caddy-firecracker-freebsd-raw:latest
+sudo nerdctl run --rm -ti --snapshotter devmapper --runtime io.containerd.urunc.v2 \
+    harbor.nbfc.io/nubificus/urunc/caddy-firecracker-freebsd-raw:latest
 ```
 
 ## Future unikernels and frameworks

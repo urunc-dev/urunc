@@ -101,7 +101,8 @@ the containers start slower.
 Now we are ready to run NGINX as a Unikraft unikernel using [Docker](https://docs.docker.com/engine/install/ubuntu/) and `urunc`:
 
 ```console
-$ docker run --rm -d --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/nginx-qemu-unikraft-initrd:latest
+$ docker run --rm -d --runtime io.containerd.urunc.v2 \
+    harbor.nbfc.io/nubificus/urunc/nginx-qemu-unikraft-initrd:latest
 87929ac7cf3cc832c5fb9a4f1aaf0244fe6e78164953ba36f2924a9bd486f611
 ```
 
@@ -349,7 +350,8 @@ defined twice in TOML.
 Now, let's run a Redis unikernel on top of Rumprun and solo5-hvt:
 
 ```bash
-sudo nerdctl run -d --snapshotter devmapper --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/redis-hvt-rumprun-raw:latest
+sudo nerdctl run -d --snapshotter devmapper --runtime io.containerd.urunc.v2 \
+    harbor.nbfc.io/nubificus/urunc/redis-hvt-rumprun-raw:latest
 ```
 
 We can inspect the running container to check its IP address:
