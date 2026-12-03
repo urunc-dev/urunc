@@ -306,6 +306,22 @@
   pointer-events: none;
 }
 
+/* The copy button sits in the strip, clear of the first line of the code */
+.md-typeset div.highlight[class*="language-"] {
+  position: relative;
+}
+
+.md-typeset div.highlight[class*="language-"] > pre {
+  position: static;
+}
+
+.md-typeset div.highlight[class*="language-"] .md-code__nav {
+  background-color: transparent;
+  padding: 0;
+  right: 0.5rem;
+  top: 0.2rem;
+}
+
 /* Blocks inside tabs start right below the tab */
 .md-typeset .tabbed-block > div.highlight[class*="language-"]:only-child {
   border-top-left-radius: 0;
