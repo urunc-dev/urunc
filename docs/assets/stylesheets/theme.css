@@ -510,6 +510,12 @@
   white-space: nowrap;
 }
 
+/* The link at the end of a card is tall enough to tap */
+.md-typeset .grid li > p:last-child > a:last-child {
+  display: inline-block;
+  padding: 0.15rem 0;
+}
+
 .md-typeset .grid.cards > ol > li,
 .md-typeset .grid.cards > ul > li {
   display: flex;
