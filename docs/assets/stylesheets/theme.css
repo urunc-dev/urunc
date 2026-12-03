@@ -81,6 +81,14 @@
   color: var(--urunc-paper);
 }
 
+/* A section with a page of its own looks like the sections next to it */
+@media screen and (min-width: 76.25em) {
+  .md-nav--primary .md-nav__item--section .md-nav__item--section
+    > .md-nav__container > a.md-nav__link:not(.md-nav__link--active, :hover) {
+    color: var(--md-default-fg-color--light);
+  }
+}
+
 /*
  * Logo
  */
