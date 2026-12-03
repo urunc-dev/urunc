@@ -168,13 +168,24 @@ sudo apt install -y containerd
 ```
 
 In this way we will also install `runc`, but not the necessary CNI plugins.
-However, before proceeding to CNI plugins, we will generate the default
-configuration for [containerd](https://github.com/containerd/containerd).
+However, before proceeding to CNI plugins, we will prepare the configuration
+of [containerd](https://github.com/containerd/containerd), which the next steps
+update.
+
+If `/etc/containerd/config.toml` already exists, we keep the file and update it
+in the next steps. Since the next steps edit the file, we first keep a dated
+copy of it:
+
+```bash
+sudo cp /etc/containerd/config.toml "/etc/containerd/config.toml.$(date +%Y%m%d%H%M%S).bak"
+```
+
+If `/etc/containerd/config.toml` does not exist, we generate the default
+configuration:
 
 ```bash
 sudo mkdir -p /etc/containerd/
-sudo mv /etc/containerd/config.toml /etc/containerd/config.toml.bak # There might be no configuration
-sudo containerd config default | sudo tee /etc/containerd/config.toml
+sudo containerd config default | sudo tee /etc/containerd/config.toml > /dev/null
 sudo systemctl restart containerd
 ```
 

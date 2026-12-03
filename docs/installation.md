@@ -120,13 +120,27 @@ rm -f "${CNI_ARCHIVE}"
 
 #### Configure containerd
 
-In case `containerd`'s configuration is missing, the default one can be created
-with the following commands:
+The next steps add the `urunc` settings to the configuration of `containerd`,
+`/etc/containerd/config.toml`.
+
+If `/etc/containerd/config.toml` already exists, keep the file and update it
+in the next steps. Since the next steps edit the file, first keep a dated copy
+of it:
+
+```bash
+sudo cp /etc/containerd/config.toml "/etc/containerd/config.toml.$(date +%Y%m%d%H%M%S).bak"
+```
+
+A file without a `version` line uses the old version 1 format. The `urunc`
+runtime table below covers only version 2 and later, so migrate such a file
+first, as the tip below shows.
+
+If `/etc/containerd/config.toml` does not exist, write the default
+configuration of `containerd`:
 
 ```bash
 sudo mkdir -p /etc/containerd/
-sudo mv /etc/containerd/config.toml /etc/containerd/config.toml.bak # There might be no existing configuration.
-sudo containerd config default | sudo tee /etc/containerd/config.toml
+sudo containerd config default | sudo tee /etc/containerd/config.toml > /dev/null
 sudo systemctl restart containerd
 ```
 
