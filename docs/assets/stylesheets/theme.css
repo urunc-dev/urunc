@@ -322,6 +322,51 @@
   font-size: 0.75rem;
 }
 
+/* Notes take the colors of the palette instead of the colors of the theme:
+ * a muted navy for notes, teal for examples and tips. Warnings are already
+ * orange. */
+:root {
+  --urunc-note: #4a6072;
+  --urunc-example: var(--urunc-teal);
+}
+
+[data-md-color-scheme="slate"] {
+  --urunc-note: #9fb3c2;
+  --urunc-example: #4fa3b0;
+}
+
+.md-typeset :is(.admonition, details):is(.note, .info) {
+  --urunc-callout: var(--urunc-note);
+}
+
+.md-typeset :is(.admonition, details):is(.example, .tip) {
+  --urunc-callout: var(--urunc-example);
+}
+
+.md-typeset :is(.admonition, details):is(.note, .info, .example, .tip) {
+  border-color: var(--urunc-callout);
+}
+
+.md-typeset :is(.note, .info, .example, .tip) > :is(.admonition-title, summary) {
+  background-color: color-mix(in srgb, var(--urunc-callout) 10%, transparent);
+}
+
+.md-typeset
+  :is(.note, .info, .example, .tip)
+  > :is(.admonition-title, summary)::before {
+  background-color: var(--urunc-callout);
+}
+
+.md-typeset
+  :is(.note, .info, .example, .tip)
+  > :is(.admonition-title, summary)::after {
+  color: var(--urunc-callout);
+}
+
+.md-typeset :is(.admonition, details):focus-within {
+  box-shadow: 0 0 0 0.2rem var(--md-accent-fg-color--transparent);
+}
+
 /*
  * Tables
  */
