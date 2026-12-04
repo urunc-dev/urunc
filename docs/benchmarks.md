@@ -11,15 +11,16 @@ measured that for the same applications with `runc`, with `urunc` over several
 guests and sandbox monitors, and with gVisor and Kata Containers.
 
 <figure markdown>
-![Median time until NGINX answers: runc 410 ms, urunc with Linux on Firecracker 440 ms, gVisor on the KVM platform 447 ms, urunc with Unikraft on Firecracker 457 ms, urunc with Linux on Cloud Hypervisor 510 ms. Each bar is split into containerd, CNI and the shim, the create and start commands of the runtime, and the boot until the first answer.](assets/images/urunc-boot-light.svg#only-light)
-![Median time until NGINX answers: runc 410 ms, urunc with Linux on Firecracker 440 ms, gVisor on the KVM platform 447 ms, urunc with Unikraft on Firecracker 457 ms, urunc with Linux on Cloud Hypervisor 510 ms. Each bar is split into containerd, CNI and the shim, the create and start commands of the runtime, and the boot until the first answer.](assets/images/urunc-boot-dark.svg#only-dark)
-<figcaption>Time from nerdctl run to the first HTTP answer, and where it goes</figcaption>
+![Median time until NGINX answers, as a multiple of the runc time: runc 410 ms, urunc with Linux on Firecracker 440 ms (1.07), gVisor on the KVM platform 447 ms (1.09), urunc with Unikraft on Firecracker 457 ms (1.11), urunc with Linux on Cloud Hypervisor 510 ms (1.24), Kata Containers with Cloud Hypervisor 1582 ms (3.86). Each bar, except the one of Kata Containers, is split into containerd, CNI and the shim, the create and start commands of the runtime, and the boot until the first answer.](assets/images/urunc-boot-light.svg#only-light)
+![Median time until NGINX answers, as a multiple of the runc time: runc 410 ms, urunc with Linux on Firecracker 440 ms (1.07), gVisor on the KVM platform 447 ms (1.09), urunc with Unikraft on Firecracker 457 ms (1.11), urunc with Linux on Cloud Hypervisor 510 ms (1.24), Kata Containers with Cloud Hypervisor 1582 ms (3.86). Each bar, except the one of Kata Containers, is split into containerd, CNI and the shim, the create and start commands of the runtime, and the boot until the first answer.](assets/images/urunc-boot-dark.svg#only-dark)
+<figcaption>Time from nerdctl run to the first HTTP answer, as a multiple of the runc time</figcaption>
 </figure>
 
 With a minimal Linux guest on Firecracker, `urunc` answers 30 ms after `runc`.
-gVisor on its KVM platform answers 37 ms after `runc`. Kata Containers, which is
-not in the figure, takes about 1.2 s more with the guest of its release. That
-guest starts systemd before the Kata agent. The rest of this section has the
+gVisor on its KVM platform answers 37 ms after `runc`. Kata Containers takes
+about 1.2 s more with the guest of its release, which starts systemd before the
+Kata agent. Its bar is cut at 1.5 times the `runc` time, and it has no
+breakdown, since Kata Containers does not run an OCI runtime binary. The rest of this section has the
 details.
 
 ### Setup
