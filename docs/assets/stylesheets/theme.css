@@ -16,6 +16,11 @@
    * Links are already orange in the dark scheme, so the hover is lighter. */
   --urunc-orange-dark: #b35900;
   --urunc-orange-light: #ffb066;
+
+  /* Corners: one radius for the blocks of the content and a larger one for
+   * the cards of the home page. Pills stay round. */
+  --urunc-radius: 0.3rem;
+  --urunc-radius-lg: 0.6rem;
 }
 
 /* Surfaces of the cards and pills of the home page */
@@ -140,7 +145,7 @@
 }
 
 .md-typeset figure img[src$=".gif"] {
-  border-radius: 0.3rem;
+  border-radius: var(--urunc-radius);
 }
 
 .md-typeset figcaption {
@@ -297,7 +302,7 @@
 
 .md-typeset div.highlight[class*="language-"] {
   border: 0.05rem solid var(--urunc-code-border);
-  border-radius: 0.3rem;
+  border-radius: var(--urunc-radius);
   margin: 1em 0;
   overflow: hidden;
 }
@@ -522,7 +527,18 @@
 
 /* Close to the size of the body text, so that code in a note stays legible */
 .md-typeset :is(.admonition, details) {
+  border-radius: var(--urunc-radius);
   font-size: 0.75rem;
+}
+
+/* The title bar follows the corners of the note, inside its border */
+.md-typeset :is(.admonition, details) > :is(.admonition-title, summary) {
+  border-top-left-radius: calc(var(--urunc-radius) - 0.075rem);
+  border-top-right-radius: calc(var(--urunc-radius) - 0.075rem);
+}
+
+.md-typeset :is(.admonition, details):not([open]) > summary {
+  border-radius: calc(var(--urunc-radius) - 0.075rem);
 }
 
 /* Notes take the colors of the palette instead of the colors of the theme:
@@ -598,7 +614,7 @@
 
 .md-typeset table:not([class]) {
   border-collapse: separate;
-  border-radius: 0.4rem;
+  border-radius: var(--urunc-radius);
   border-spacing: 0;
   display: table;
   font-size: 0.75rem;
@@ -771,6 +787,7 @@
 
 .md-typeset .grid.cards > ol > li,
 .md-typeset .grid.cards > ul > li {
+  border-radius: var(--urunc-radius);
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -847,7 +864,7 @@
 .md-typeset .flex-card {
   background: var(--urunc-surface);
   border: 0.05rem solid var(--urunc-line);
-  border-radius: 0.6rem;
+  border-radius: var(--urunc-radius-lg);
   box-shadow: 0 0.1rem 0.6rem var(--urunc-shadow);
   padding: 1.2rem;
 }
@@ -912,7 +929,7 @@
 .md-typeset .grid.use-cases > ul > li {
   background: var(--urunc-surface);
   border: 0.05rem solid var(--urunc-line);
-  border-radius: 0.6rem;
+  border-radius: var(--urunc-radius-lg);
   box-shadow: 0 0.1rem 0.6rem var(--urunc-shadow);
   transition: border-color 150ms, transform 150ms;
 }
@@ -974,12 +991,13 @@
 }
 
 .md-typeset .grid.links > ul > li {
-  border-radius: 0.4rem;
+  border-radius: var(--urunc-radius);
   padding: 0.6rem 0.8rem;
 }
 
 .md-typeset .md-button {
   border-color: var(--urunc-orange);
+  border-radius: var(--urunc-radius);
   color: var(--md-default-fg-color);
   margin: 0.2rem;
 }
