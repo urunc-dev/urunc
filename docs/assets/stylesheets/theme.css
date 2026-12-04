@@ -75,6 +75,12 @@
   }
 }
 
+/* The hint above the search results sits on a tinted bar, so the light
+ * gray of the theme has too little contrast */
+.md-search-result__meta {
+  color: var(--md-default-fg-color);
+}
+
 /* The drawer title takes its background from the primary color */
 [data-md-color-scheme="urunc"] .md-nav__source {
   background-color: var(--urunc-navy);
