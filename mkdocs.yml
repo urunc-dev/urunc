@@ -24,8 +24,12 @@ repo_name: urunc-dev/urunc
 
 not_in_nav: /index.md
 
-# The tapes are the sources of the recordings, not pages of the site
+# The templates, the hook, the variables and the tapes (the sources of the
+# recordings) are read by the build, but they are not pages of the site
 exclude_docs: |
+  /overrides/
+  /hooks/
+  /variables/
   *.tape
 
 theme:
