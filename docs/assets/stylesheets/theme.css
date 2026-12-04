@@ -190,11 +190,26 @@
 /* Figures and recordings link to the full-size file, for small screens */
 .md-typeset a:is([href$=".svg"], [href$=".gif"]):has(> img) {
   cursor: zoom-in;
+}
+
+/*
+ * Layout
+ */
 
 /* The page ends with the space of a section above the footer */
 .md-content__inner {
   margin-bottom: 2.4rem;
 }
+
+/* The text column keeps its desktop width when the sidebars are hidden.
+ * The home page hides the table of contents and keeps the full width. */
+@media screen and (min-width: 45em) {
+  .md-sidebar--secondary:not([hidden]) ~ .md-content
+    > :is(.md-path, .md-content__inner) {
+    margin-left: auto;
+    margin-right: auto;
+    max-width: 34.4rem;
+  }
 }
 
 /*
