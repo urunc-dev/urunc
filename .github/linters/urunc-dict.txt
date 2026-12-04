@@ -1,5 +1,8 @@
 ALIGNTO
 Anastassios
+CAPBSET
+Capget
+Capset
 CLOEXEC
 CNTR
 Charalampos
@@ -36,6 +39,9 @@ Mainas
 Mewz
 cgroupfs
 SECURITYFS
+SETPCAP
+SETGID
+SETUID
 DEBUGFS
 TRACEFS
 EFIVARFS

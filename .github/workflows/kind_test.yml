@@ -416,6 +416,48 @@ jobs:
         fi
         kubectl describe pod hello-libcontainer || true
 
+      # The same pod under the "restricted" Pod Security profile: a non-root
+      # user, an fsGroup and no capabilities at all.
+    - name: Deploy and verify a restricted pod with libcontainer
+      run: |
+        cat <<EOF | kubectl apply -f -
+            apiVersion: v1
+            kind: Pod
+            metadata:
+              name: hello-libcontainer-restricted
+              labels:
+                run: hello-libcontainer-restricted
+            spec:
+              runtimeClassName: urunc
+              restartPolicy: Never
+              securityContext:
+                runAsNonRoot: true
+                runAsUser: 1000
+                runAsGroup: 1000
+                fsGroup: 1000
+                seccompProfile:
+                  type: RuntimeDefault
+              containers:
+                - name: hello-libcontainer-restricted
+                  image: harbor.nbfc.io/nubificus/urunc/hello-spt-rumprun-block:latest
+                  imagePullPolicy: Always
+                  securityContext:
+                    allowPrivilegeEscalation: false
+                    capabilities:
+                      drop: ["ALL"]
+                  resources:
+                    requests:
+                      cpu: 10m
+        EOF
+        kubectl wait --for=condition=Succeeded pod/hello-libcontainer-restricted --timeout=180s || true
+        kubectl logs hello-libcontainer-restricted | tee /tmp/logs-libcontainer-restricted.txt
+        if ! grep "Hello world" /tmp/logs-libcontainer-restricted.txt; then
+          echo "=== LOGS (libcontainer, restricted) ==="
+          cat /tmp/logs-libcontainer-restricted.txt
+          kubectl describe pod hello-libcontainer-restricted || true
+          exit 1
+        fi
+
     - name: Debug pod failure
       if: failure()
       run: |
