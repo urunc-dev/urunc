@@ -649,7 +649,7 @@
 }
 
 .md-typeset table:not([class]) td:first-child {
-  font-weight: 500;
+  font-weight: 700;
 }
 
 .md-typeset table:not([class]) code {
@@ -821,7 +821,7 @@
 .md-typeset .hero h1 {
   color: var(--md-default-fg-color);
   font-size: clamp(1.9rem, 4.2vw, 2.9rem);
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.03em;
   line-height: 1.08;
   margin: 0 0 0.8rem;
@@ -842,7 +842,7 @@
   color: var(--md-default-fg-color--light);
   display: inline-block;
   font-size: 0.65rem;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.04em;
   padding: 0.2rem 0.6rem;
 }
@@ -901,7 +901,7 @@
   border-radius: 1rem;
   color: var(--md-default-fg-color);
   font-size: 0.7rem;
-  font-weight: 500;
+  font-weight: 400;
   padding: 0.2rem 0.6rem;
   transition: border-color 150ms, color 150ms;
 }
