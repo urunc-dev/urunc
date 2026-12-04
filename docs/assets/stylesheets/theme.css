@@ -205,6 +205,26 @@
   margin-top: 0.8rem;
 }
 
+/* Links in running text, in table cells and in the footer are underlined,
+ * so that they differ from the text by more than their color. Cards,
+ * pills, buttons and anchors keep their own look. The first column of a
+ * table is bold, so its links stand out already. */
+.md-typeset :is(p, li, dd, td:not(:first-child)) a:not(
+    .md-button, .pill, .headerlink, .footnote-ref, .footnote-backref,
+    .grid a, .hero-badge a, :has(img, .twemoji)
+  ),
+.md-copyright a {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  text-decoration-thickness: 0.05em;
+  text-underline-offset: 0.18em;
+}
+
+.md-typeset :is(p, li, dd, td:not(:first-child)) a:is(:hover, :focus-visible),
+.md-copyright a:is(:hover, :focus-visible) {
+  text-decoration-color: currentColor;
+}
+
 /*
  * Permalink anchor
  */
