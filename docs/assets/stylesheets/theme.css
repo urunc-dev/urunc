@@ -309,7 +309,7 @@
   background-color: var(--urunc-code-strip);
   border: 0;
   border-radius: 0;
-  color: var(--md-default-fg-color--light);
+  color: var(--md-code-fg-color);
   content: "Code";
   display: block;
   font-size: 0.65rem;
@@ -370,6 +370,45 @@
   content: "Nix" !important;
 }
 
+/* Syntax colors from the palette: teal for keywords and names, a dark
+ * orange for numbers and constants. Comments and punctuation keep a
+ * contrast of at least 4.5:1. */
+[data-md-color-scheme="urunc"] {
+  --md-code-hl-keyword-color: var(--urunc-teal);
+  --md-code-hl-name-color: var(--urunc-teal);
+  --md-code-hl-number-color: #a04f00;
+  --md-code-hl-constant-color: #a04f00;
+  --md-code-hl-special-color: #a04f00;
+  --md-code-hl-string-color: #1c7d4d;
+  --md-code-hl-function-color: var(--urunc-navy);
+  --md-code-hl-comment-color: #00000099;
+  --md-code-hl-punctuation-color: #00000099;
+  --md-code-hl-operator-color: #00000099;
+  --md-code-hl-variable-color: #00000099;
+  --md-code-hl-generic-color: #00000099;
+}
+
+[data-md-color-scheme="slate"] {
+  --md-code-hl-keyword-color: #6fc0cc;
+  --md-code-hl-name-color: #6fc0cc;
+  --md-code-hl-number-color: var(--urunc-orange-light);
+  --md-code-hl-constant-color: var(--urunc-orange-light);
+  --md-code-hl-special-color: var(--urunc-orange-light);
+  --md-code-hl-string-color: #8fd0c4;
+  --md-code-hl-function-color: var(--urunc-paper);
+  --md-code-hl-comment-color: #e2e4e9a6;
+  --md-code-hl-punctuation-color: #e2e4e9a6;
+  --md-code-hl-operator-color: #e2e4e9a6;
+  --md-code-hl-variable-color: #e2e4e9a6;
+  --md-code-hl-generic-color: #e2e4e9a6;
+}
+
+/* In commands, numbers are mostly parts of addresses and modes, not
+ * values. They take the color of the text around them. */
+.md-typeset div:is(.language-bash, .language-console) code .m {
+  color: inherit;
+}
+
 /* Terminal: dark in both color schemes */
 .md-typeset div.language-console {
   --md-code-bg-color: var(--urunc-navy);
@@ -426,8 +465,32 @@
 .md-typeset div.highlight[class*="language-"] .md-code__nav {
   background-color: transparent;
   padding: 0;
-  right: 0.5rem;
-  top: 0.2rem;
+  right: 0.3rem;
+  top: 0;
+}
+
+/* The copy button is visible without a pointer over the code, and it is
+ * large enough to tap. The strip of a terminal is navy in both schemes. */
+.md-typeset div.highlight[class*="language-"] .md-code__button {
+  color: var(--md-default-fg-color--light);
+  display: grid;
+  height: 1.6rem;
+  place-content: center;
+  width: 1.6rem;
+}
+
+.md-typeset div.highlight.language-console .md-code__button {
+  color: #c9d4db;
+}
+
+.md-typeset div.highlight[class*="language-"]
+  .md-code__button:is(:hover, :focus-visible, .focus-visible) {
+  color: var(--md-accent-fg-color);
+}
+
+.md-typeset div.highlight.language-console
+  .md-code__button:is(:hover, :focus-visible, .focus-visible) {
+  color: var(--urunc-orange);
 }
 
 /* Blocks inside tabs start right below the tab */
