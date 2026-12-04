@@ -46,6 +46,12 @@ Let's go.
     Some of these steps may override existing tools or services. Please make
     sure to keep backups of any critical configurations.
 
+!!! warning ""
+
+    We strongly recommend checking every download before its installation.
+    Compare the output of `sha256sum <file>` with the checksum of its release,
+    such as a `SHA256SUMS` file or the digest on the GitHub release page.
+
 ## Step 1: Install and configure containerd and its tools { #step-1-install-container-components-and-tools-and-containerd-configuration }
 
 This section covers the installation of necessary container components and the

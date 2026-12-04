@@ -9,6 +9,12 @@ We can quickly set up `urunc` either with [Docker](https://docs.docker.com/engin
 We assume a vanilla Ubuntu 22.04 environment, although `urunc` is able to run
 on a number of GNU/Linux distributions.
 
+!!! warning ""
+
+    We strongly recommend checking every download before its installation.
+    Compare the output of `sha256sum <file>` with the checksum of its release,
+    such as a `SHA256SUMS` file or the digest on the GitHub release page.
+
 ## Using Docker
 
 The easiest and fastest way to try out `urunc` is with Docker.

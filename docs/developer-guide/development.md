@@ -21,7 +21,8 @@ Please refer to it for:
 In addition to the above, we strongly suggest installing
 [crictl](https://github.com/kubernetes-sigs/cri-tools/tree/master) which `urunc`
 uses for its end-to-end tests. The following commands install the `crictl`
-version that the CI of `urunc` uses:
+version that the CI of `urunc` uses. We strongly recommend checking the
+archive against the `.sha256` file of the release before its installation.
 
 ```bash
 VERSION="v[[ versions.crictl ]]"

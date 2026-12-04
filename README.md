@@ -29,7 +29,8 @@ project.
 
 The fastest way to try out `urunc` is with [Docker](https://docs.docker.com/engine/install/)
 and Firecracker, on a Linux host with KVM. Install Firecracker and the binaries
-of the latest `urunc` release:
+of the latest `urunc` release. We strongly recommend checking each download
+against the digest on its GitHub release page before the installation:
 
 ```bash
 ARCH="$(uname -m)"

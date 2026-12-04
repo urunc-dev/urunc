@@ -25,6 +25,12 @@ releases](https://github.com/urunc-dev/monitors-build/releases) for how to
 build and obtain statically linked binaries. Alternatively, each monitor can be
 installed following its respective guide below.
 
+!!! warning ""
+
+    We strongly recommend checking every download before its installation.
+    Compare the output of `sha256sum <file>` with the checksum of its release,
+    such as a `SHA256SUMS` file or the digest on the GitHub release page.
+
 ## Virtual Machine Monitors (VMMs)
 
 VMMs use hardware-assisted virtualization technologies in order to create a
