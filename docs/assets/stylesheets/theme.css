@@ -158,9 +158,51 @@
   text-wrap: pretty;
 }
 
-/* Fourth-level headings are larger than the body text */
+/* Headings get heavier and larger with their level. Only the loaded
+ * weights 300, 400 and 700 are used. */
+.md-typeset h1 {
+  color: var(--md-default-fg-color);
+  /* The minifier keeps the spaces of the sum only inside calc() */
+  font-size: clamp(1.6rem, calc(1.1rem + 2.4vw), 2rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  margin-bottom: 1.2rem;
+}
+
+.md-typeset h2 {
+  font-size: 1.4rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  margin-top: 2.4rem;
+}
+
+/* On phones, the second level stays clearly smaller than the page title */
+@media screen and (max-width: 44.984375em) {
+  .md-typeset h2 {
+    font-size: 1.25rem;
+  }
+}
+
+.md-typeset h3 {
+  font-size: 1.05rem;
+  font-weight: 700;
+  margin-top: 1.8rem;
+}
+
+/* Fourth-level headings are smaller than the third level, but larger than
+ * the body text. They sit closer to the block below them. */
 .md-typeset h4 {
-  font-size: 0.9rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  margin: 1.4rem 0 0.4rem;
+}
+
+/* A fourth-level heading right after a third-level one stays close to it */
+.md-typeset h3 + h4 {
+  margin-top: 0.8rem;
 }
 
 /*
@@ -170,6 +212,16 @@
 .md-typeset .headerlink {
   /* Do not let the link wrap to a line of its own */
   position: absolute;
+}
+
+/* A link after a full line of a heading must not widen the page. The
+ * heading holds the link, so that the content can clip the link. */
+.md-typeset :is(h1, h2, h3, h4, h5, h6) {
+  position: relative;
+}
+
+.md-content {
+  overflow-x: clip;
 }
 
 /*
