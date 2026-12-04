@@ -68,6 +68,14 @@
   --md-footer-logo-light-mode: none;
 }
 
+/* The footer is navy, as the header of the dark scheme and the terminals.
+ * The faint text of the footer is lighter, for contrast on navy. */
+.md-footer {
+  --md-footer-bg-color: var(--urunc-navy);
+  --md-footer-bg-color--dark: var(--urunc-navy);
+  --md-footer-fg-color--lighter: #fafaff99;
+}
+
 /* The header is off-white in the light scheme, so the default dark overlay of
  * the search field has too little contrast */
 @media screen and (min-width: 60em) {
@@ -182,6 +190,11 @@
 /* Figures and recordings link to the full-size file, for small screens */
 .md-typeset a:is([href$=".svg"], [href$=".gif"]):has(> img) {
   cursor: zoom-in;
+
+/* The page ends with the space of a section above the footer */
+.md-content__inner {
+  margin-bottom: 2.4rem;
+}
 }
 
 /*
