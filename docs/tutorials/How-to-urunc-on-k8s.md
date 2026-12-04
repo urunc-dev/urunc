@@ -315,6 +315,8 @@ shipped default.
 Each variable name is the TOML path of the setting, upper-cased, with `.` and `-`
 replaced by `_`, and prefixed with `URUNC_`:
 
+<div class="table-tight" markdown>
+
 | Configuration key | Environment variable | Type |
 | --- | --- | --- |
 | `log.level` | `URUNC_LOG_LEVEL` | string |
@@ -333,6 +335,8 @@ replaced by `_`, and prefixed with `URUNC_`:
 | `extra_binaries.virtiofsd.path` | `URUNC_EXTRA_BINARIES_VIRTIOFSD_PATH` | path |
 | `extra_binaries.virtiofsd.options` | `URUNC_EXTRA_BINARIES_VIRTIOFSD_OPTIONS` | string |
 | `extra_binaries.virtiofsd.host_libs` | `URUNC_EXTRA_BINARIES_VIRTIOFSD_HOST_LIBS` | pathlist |
+
+</div>
 
 `<monitor>` is one of the monitors declared in `config.toml` (`qemu`,
 `firecracker`, `cloud-hypervisor`, `spt`, `hvt`, `hyperlight-unikraft`), e.g.

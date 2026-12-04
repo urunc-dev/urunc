@@ -409,8 +409,12 @@
   --urunc-table-mark: #ff7d001f;
 }
 
+/* The wrapper of a table sits on the top of its line and has no margin of
+ * its own, so a table has the same space above and below */
 .md-typeset .md-typeset__table {
+  margin-bottom: 0;
   min-width: 100%;
+  vertical-align: top;
 }
 
 .md-typeset table:not([class]) {
@@ -462,6 +466,24 @@
 /* Do not break the names of fields and images in the middle */
 .md-typeset table:not([class]) :is(td:first-child, td:last-child) > code:only-child {
   white-space: nowrap;
+}
+
+/* Numbers stay on one line and line up */
+.md-typeset table:not([class]) :is(th, td)[style*="text-align: right"] {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* A table of long names has less space at the sides of its cells, so that
+ * it fits the text column */
+.md-typeset .table-tight table:not([class]) :is(th, td) {
+  padding-left: 0.6em;
+  padding-right: 0.6em;
+}
+
+/* A header row without text is not shown */
+.md-typeset table:not([class]) thead:not(:has(th:not(:empty))) {
+  display: none;
 }
 
 /* The last column is the one to compare with */
@@ -533,7 +555,8 @@
     z-index: 1;
   }
 
-  .md-typeset table:not([class]) tr:has(> :nth-child(4)) > td:last-child {
+  .md-typeset table:not([class])
+    tr:has(> :nth-child(4)) > td:last-child:not([style*="text-align: right"]) {
     min-width: 11rem;
   }
 
