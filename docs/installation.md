@@ -169,21 +169,21 @@ compatible with Rumprun unikernels.
 
 To configure the devmapper thinpool, the `urunc` repository contains two helper scripts
 under the [script
-directory](https://github.com/urunc-dev/urunc/tree/main/script).
+directory](https://github.com/urunc-dev/urunc/tree/v[[ versions.urunc ]]/script).
 The first
-([`dm_create.sh`](https://github.com/urunc-dev/urunc/tree/main/script/dm_create.sh))
+([`dm_create.sh`](https://github.com/urunc-dev/urunc/tree/v[[ versions.urunc ]]/script/dm_create.sh))
 creates a thinpool, while the second
-([`dm_reload.sh`](https://github.com/urunc-dev/urunc/tree/main/script/dm_reload.sh))
+([`dm_reload.sh`](https://github.com/urunc-dev/urunc/tree/v[[ versions.urunc ]]/script/dm_reload.sh))
 reloads the thinpool that `dm_create.sh` has created.
 
 !!! note
 
     The scripts use the `bc` and `dmsetup` tools, which need to be installed.
 
-To install the scripts:
+To install the scripts of the `v[[ versions.urunc ]]` release:
 
 ```bash
-git clone https://github.com/urunc-dev/urunc.git
+git clone -b v[[ versions.urunc ]] https://github.com/urunc-dev/urunc.git
 sudo mkdir -p /usr/local/bin/scripts
 sudo mkdir -p /usr/local/lib/systemd/system/
 sudo install -m 0755 urunc/script/dm_create.sh /usr/local/bin/scripts/dm_create.sh
@@ -199,7 +199,7 @@ sudo /usr/local/bin/scripts/dm_create.sh
 The thinpool needs to be reloaded on reboots. On systemd-based systems, a service can automatically reload
 the existing thinpool. The `urunc` repository contains
 [such a
-service](https://github.com/urunc-dev/urunc/tree/main/script/dm_reload.service):
+service](https://github.com/urunc-dev/urunc/tree/v[[ versions.urunc ]]/script/dm_reload.service):
 
 ```bash
 sudo install -m 0644 urunc/script/dm_reload.service /usr/local/lib/systemd/system/dm_reload.service
@@ -588,8 +588,8 @@ rm -rf "${VIRTIOFSD_DIR}"
 
 To install `urunc`, there are three options:
 
-1. building from source,
-2. grabbing the binaries from the latest release, or
+1. building the `v[[ versions.urunc ]]` release from source,
+2. grabbing the binaries of the `v[[ versions.urunc ]]` release, or
 3. grabbing the binaries from the latest commit in main.
 
 #### Option 1: Building from source
@@ -613,31 +613,31 @@ EOT
 
     A re-login to the shell might be necessary for the `PATH` update.
 
-With Go installed, building and installing `urunc` is as easy as executing the
-following commands:
+With Go installed, the following commands build and install the
+`v[[ versions.urunc ]]` release of `urunc`. Leave out `-b v[[ versions.urunc ]]`
+to build the main branch instead, with its unreleased features.
 
 ```bash
-git clone https://github.com/urunc-dev/urunc.git
+git clone -b v[[ versions.urunc ]] https://github.com/urunc-dev/urunc.git
 cd urunc
 make && sudo make install
 cd ..
 ```
 
-#### Option 2: Install latest release
+#### Option 2: Install the urunc release
 
 !!! note
 
-    This page describes the main branch of `urunc`. The `host_libs` and
-    `data_files` fields of the configuration are not part of the latest release
-    (v0.8.1). Please use [option
-    3](#option-3-install-from-latest-artifacts-tip-of-the-main-branch) to use
-    them.
+    This page describes the main branch of `urunc`. Features that came after
+    the `v[[ versions.urunc ]]` release need
+    [option 3](#option-3-install-from-latest-artifacts-tip-of-the-main-branch).
 
-Alternatively, to get the latest
-[release](https://github.com/urunc-dev/urunc/releases):
+Alternatively, to get the binaries of the
+[`v[[ versions.urunc ]]`](https://github.com/urunc-dev/urunc/releases/tag/v[[ versions.urunc ]])
+release:
 
 ```bash
-URUNC_VERSION=$(curl -L -s -o /dev/null -w '%{url_effective}' "https://github.com/urunc-dev/urunc/releases/latest" | grep -oP "v\d+\.\d+\.\d+" | sed 's/v//')
+URUNC_VERSION=[[ versions.urunc ]]
 URUNC_BINARY_FILENAME="urunc_static_$(dpkg --print-architecture)"
 curl -fsSL -o "${URUNC_BINARY_FILENAME}" "https://github.com/urunc-dev/urunc/releases/download/v${URUNC_VERSION}/${URUNC_BINARY_FILENAME}" &&
   sudo install -m 0755 "${URUNC_BINARY_FILENAME}" /usr/local/bin/urunc

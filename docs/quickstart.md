@@ -205,15 +205,16 @@ rm -f "${CNI_ARCHIVE}"
 In order to pass the container's snapshot directly as a block device to the
 unikernel, we need to set up the devmapper snapshotter. We can do that by first
 creating a thinpool, using the respective
-[scripts in `urunc`'s repo](https://github.com/urunc-dev/urunc/tree/main/script).
+[scripts in `urunc`'s repo](https://github.com/urunc-dev/urunc/tree/v[[ versions.urunc ]]/script),
+from the `v[[ versions.urunc ]]` release.
 The scripts use the `bc` and `dmsetup` tools:
 
 ```bash
 sudo apt install -y bc dmsetup
 sudo mkdir -p /usr/local/bin/scripts
-curl -fsSL -o dm_create.sh https://raw.githubusercontent.com/urunc-dev/urunc/refs/heads/main/script/dm_create.sh &&
+curl -fsSL -o dm_create.sh https://raw.githubusercontent.com/urunc-dev/urunc/refs/tags/v[[ versions.urunc ]]/script/dm_create.sh &&
   sudo install -m 0755 dm_create.sh /usr/local/bin/scripts/dm_create.sh
-curl -fsSL -o dm_reload.sh https://raw.githubusercontent.com/urunc-dev/urunc/refs/heads/main/script/dm_reload.sh &&
+curl -fsSL -o dm_reload.sh https://raw.githubusercontent.com/urunc-dev/urunc/refs/tags/v[[ versions.urunc ]]/script/dm_reload.sh &&
   sudo install -m 0755 dm_reload.sh /usr/local/bin/scripts/dm_reload.sh
 rm -f dm_create.sh dm_reload.sh
 sudo /usr/local/bin/scripts/dm_create.sh
@@ -301,16 +302,14 @@ curl -fsSL -o "${NERDCTL_ARCHIVE}" "https://github.com/containerd/nerdctl/releas
 rm -f "${NERDCTL_ARCHIVE}"
 ```
 
-### Install `urunc` from its nightly release { #install-urunc-from-its-latest-release }
+### Install the `urunc` release { #install-urunc-from-its-latest-release }
 
-Last but not least, we will install `urunc`. We will use the rolling
-[`nightly`](https://github.com/urunc-dev/urunc/releases/tag/nightly)
-pre-release, since the `host_libs` and `data_files` fields, which we use in this
-guide, are not part of the latest release (v0.8.1). First, we will install the
-`urunc` binary:
+Last but not least, we will install `urunc` from the
+[`v[[ versions.urunc ]]`](https://github.com/urunc-dev/urunc/releases/tag/v[[ versions.urunc ]])
+release. First, we will install the `urunc` binary:
 
 ```bash
-URUNC_VERSION=nightly
+URUNC_VERSION=v[[ versions.urunc ]]
 curl -fsSL -o urunc_static_$(dpkg --print-architecture) https://github.com/urunc-dev/urunc/releases/download/$URUNC_VERSION/urunc_static_$(dpkg --print-architecture) &&
   sudo install -m 0755 urunc_static_$(dpkg --print-architecture) /usr/local/bin/urunc
 rm -f urunc_static_$(dpkg --print-architecture)
