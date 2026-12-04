@@ -238,6 +238,128 @@
 }
 
 /*
+ * Menus of the tabs
+ */
+
+/* The tab bar does not clip the menus */
+.md-tabs,
+.md-tabs__list {
+  overflow: visible;
+}
+
+.md-tabs__list {
+  contain: none;
+}
+
+.md-tabs__item--menu {
+  position: relative;
+}
+
+/* A small arrow marks a tab with a menu */
+.md-tabs__item--menu > .md-tabs__link::after {
+  align-self: center;
+  border: 0.2rem solid transparent;
+  border-top-color: currentColor;
+  content: "";
+  margin: 0.2rem 0 0 0.3rem;
+}
+
+/* The menu continues the header, so the menu takes the header colors */
+.urunc-menu {
+  background-color: var(--md-primary-fg-color);
+  border-radius: 0 0 var(--urunc-radius) var(--urunc-radius);
+  box-shadow: var(--md-shadow-z2);
+  color: var(--md-primary-bg-color);
+  font-size: 0.7rem;
+  left: 0;
+  list-style: none;
+  margin: 0;
+  min-width: 11rem;
+  opacity: 0;
+  padding: 0.3rem 0 0.4rem;
+  position: absolute;
+  top: 100%;
+  transition: opacity 0.15s, visibility 0s 0.15s;
+  visibility: hidden;
+  white-space: normal;
+  z-index: 1;
+}
+
+/* The menu opens on hover after a short delay, so a pointer that only
+ * crosses the tabs does not open it. The script sets the open class for
+ * touch and for the keyboard. */
+.md-tabs__item--menu:hover > .urunc-menu,
+.urunc-menu-open > .urunc-menu {
+  opacity: 1;
+  transition-delay: 0.1s;
+  visibility: visible;
+}
+
+.urunc-menu-open > .urunc-menu {
+  transition-delay: 0s;
+}
+
+/* The script closes the menu after a click on one of its links */
+[data-urunc-menu="closed"]
+  .md-tabs__item--menu:hover:not(.urunc-menu-open) > .urunc-menu {
+  opacity: 0;
+  transition: none;
+  visibility: hidden;
+}
+
+.urunc-menu ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.urunc-menu :is(.urunc-menu__link, .urunc-menu__title) {
+  color: inherit;
+  display: block;
+  padding: 0.3rem 0.6rem;
+}
+
+.urunc-menu__title {
+  font-weight: 700;
+}
+
+.urunc-menu a:is(:hover, :focus-visible) {
+  background-color: var(--md-accent-fg-color--transparent);
+  color: var(--md-accent-fg-color);
+}
+
+.urunc-menu a:focus-visible {
+  outline-color: var(--md-accent-fg-color);
+  outline-offset: -0.1rem;
+}
+
+.urunc-menu .urunc-menu__link--active {
+  color: var(--md-typeset-a-color);
+  font-weight: 700;
+}
+
+/* The groups of a section fill two columns */
+.urunc-menu--groups {
+  column-gap: 0;
+  columns: 2;
+  width: 24rem;
+}
+
+.urunc-menu--groups > li {
+  break-inside: avoid;
+}
+
+.urunc-menu__group {
+  padding-top: 0.3rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .urunc-menu {
+    transition: none;
+  }
+}
+
+/*
  * Text
  */
 

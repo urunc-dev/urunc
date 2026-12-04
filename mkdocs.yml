@@ -85,6 +85,7 @@ extra_css:
   - assets/stylesheets/theme.css
 extra_javascript:
   - assets/javascripts/console-copy.js
+  - assets/javascripts/nav-menu.js
 
 extra:
   analytics:
