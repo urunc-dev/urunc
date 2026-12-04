@@ -1,0 +1,20 @@
+{% extends "main.html" %}
+
+{% block content %}
+  <h1>Page not found</h1>
+  <p>
+    The page may have moved or the link may be out of date. The search at
+    the top of the page covers the whole documentation.
+  </p>
+  <ul>
+    <li><a href="{{ nav.homepage.url | url }}">Home</a>: what <code>urunc</code> is.</li>
+    <li>
+      <a href="{{ 'getting-started/' | url }}">Get started</a>: run a first
+      container.
+    </li>
+    <li>
+      <a href="{{ 'tutorials/' | url }}">Guides</a>: Kubernetes, workloads
+      and packaging.
+    </li>
+  </ul>
+{% endblock %}

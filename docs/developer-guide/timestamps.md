@@ -4,11 +4,13 @@ title: "Execution time breakdown"
 description: "Measuring `urunc` execution"
 ---
 
+# Execution time breakdown
+
 To facilitate performance measurements, a few timestamps have been added to the code base to provide a clear view of the time spent on each part of the execution flow.
 
 ## Timestamps
 
-The timestamps currently depicting each unikernel container execution are the following:
+The timestamps currently depicting each container execution are the following:
 
 | Timestamp ID | Process | Description                                   |
 |--------------|---------|-----------------------------------------------|
@@ -22,7 +24,7 @@ The timestamps currently depicting each unikernel container execution are the fo
 | TS07         | create  | executed `CreateRuntime` hooks                |
 | TS08         | create  | sent `ACK` IPC message to `reexec` process    |
 | TS09         | reexec  | received `ACK` message from `create`          |
-| TS10         | create  | `urunc create` terminated                     |
+| TS10         | reexec  | executed `CreateContainer` hooks              |
 | TS11         | start   | `urunc start` was invoked                     |
 | TS12         | start   | unikontainer struct created from spec         |
 | TS13         | start   | sent `START` IPC message to `reexec`          |
@@ -30,7 +32,12 @@ The timestamps currently depicting each unikernel container execution are the fo
 | TS15         | reexec  | joined sandbox network namespace              |
 | TS16         | reexec  | network setup completed                       |
 | TS17         | reexec  | disk setup completed                          |
-| TS18         | reexec  | `execve` the hypervisor process               |
+| TS18         | reexec  | `execve` the monitor process                  |
+
+The above timestamps refer to the default execution of `urunc`. With the
+[`libcontainer` option](../configuration.md#runtime) enabled, `urunc` does not
+use the `reexec` process. In that case, only the timestamps of the `create` and
+`start` processes are gathered, except for TS07.
 
 ## Timestamping logging method
 
@@ -40,19 +47,41 @@ Timestamp logging is now handled through a fixed schema using zerolog. The previ
 
 ## How to enable timestamping
 
-In order to capture the timestamps, a separate `containerd-shim` and container runtime must be configured in your system.
+We can enable the timestamps in the [configuration
+file](../configuration.md#timestamps-configuration) of `urunc`. In order to
+keep the rest of the containers unaffected, we configure a separate
+`containerd-shim` and container runtime, which use a separate configuration
+file.
+
+First, we create a configuration file with the timestamps enabled:
+
+```bash
+sudo mkdir -p /etc/urunc
+sudo tee /etc/urunc/config-timestamps.toml > /dev/null << 'EOT'
+[timestamps]
+enabled = true
+destination = "/tmp/urunc.zlog"
+EOT
+```
+
+!!! note
+    The "timestamping" `urunc` uses this file instead of
+    `/etc/urunc/config.toml`. Therefore, copy there any other settings from
+    `/etc/urunc/config.toml`, such as the paths of the monitors.
 
 To create the "timestamping" version of `containerd-shim-urunc-v2`:
 
 ```bash
-sudo tee -a /usr/local/bin/containerd-shim-uruncts-v2 > /dev/null << 'EOT'
+sudo tee /usr/local/bin/containerd-shim-uruncts-v2 > /dev/null << 'EOT'
 #!/bin/bash
-URUNC_TIMESTAMPS=1 /usr/local/bin/containerd-shim-urunc-v2 $@
+URUNC_CONFIG_FILE=/etc/urunc/config-timestamps.toml exec /usr/local/bin/containerd-shim-urunc-v2 "$@"
 EOT
 sudo chmod +x /usr/local/bin/containerd-shim-uruncts-v2
 ```
 
-To add the "timestamping" urunc to containerd config:
+To add the "timestamping" `urunc` to the containerd config:
+
+/// tab | containerd v2.x
 
 ```bash
 sudo tee -a /etc/containerd/config.toml > /dev/null << 'EOT'
@@ -66,12 +95,31 @@ EOT
 sudo systemctl restart containerd.service
 ```
 
+///
+
+/// tab | containerd v1.x
+
+```bash
+sudo tee -a /etc/containerd/config.toml > /dev/null << 'EOT'
+# timestamping urunc
+[plugins."io.containerd.grpc.v1.cri".containerd.runtimes.uruncts]
+    runtime_type = "io.containerd.uruncts.v2"
+    container_annotations = ["com.urunc.unikernel.*"]
+    pod_annotations = ["com.urunc.unikernel.*"]
+    snapshotter = "devmapper"
+EOT
+sudo systemctl restart containerd.service
+```
+
+///
+
 ## How to gather timestamps
 
 Now we need to run a unikernel using the new container runtime `uruncts`:
 
 ```bash
-sudo nerdctl run --rm --snapshotter devmapper --runtime io.containerd.uruncts.v2 harbor.nbfc.io/nubificus/urunc/hello-hvt-rumprun:latest
+sudo nerdctl run --rm --snapshotter devmapper --runtime io.containerd.uruncts.v2 \
+    harbor.nbfc.io/nubificus/urunc/hello-hvt-rumprun:latest
 ```
 
 The timestamp logs are located at `/tmp/urunc.zlog`:
@@ -85,7 +133,10 @@ $ cat /tmp/urunc.zlog | grep TS
 # ... (rest of the output)
 ```
 
-> Note: the timestamp destination (`/tmp/urunc.zlog`) is hardcoded for the time being.
+!!! note
+    The destination of the timestamps is the one in the configuration file.
+    However, the utilities below read the timestamps only from
+    `/tmp/urunc.zlog`.
 
 ## Gathering the timestamps
 
@@ -93,7 +144,7 @@ There are 3 Python utilities inside the `script/performance` directory to help g
 
 ### Measure single container execution
 
-To gather the timestamps produced by a single unikernel container execution, you can use the `measure_single.py` script, passing the desired container id.
+To gather the timestamps produced by a single container execution, you can use the `measure_single.py` script, passing the desired container id.
 
 ```bash
 cd urunc/script/performance
@@ -103,7 +154,7 @@ python3 measure_single.py 15c769b9be14c59174626521f7964a8ae06e75c48c5cfd91e28293
 If no container ID is specified, it will return an error:
 
 ```console
-$ python3 measure_single.py 
+$ python3 measure_single.py
 Error: Container ID not specified!
 
 Usage:
@@ -122,17 +173,17 @@ TS02 -> TS03:   119786 ns
 
 ### Automatically measure multiple containers
 
-To automatically gather the timestamps produced by multiple unikernel container executions you can use the `measure.py` script, passing the desired iterations amount. Make sure to use `sudo` or execute this script as root, as it relies on `nerdctl` for spawning the unikernel containers.
+To automatically gather the timestamps produced by multiple container executions you can use the `measure.py` script, passing the desired number of iterations. Make sure to use `sudo` or execute this script as root, as it relies on `nerdctl` for spawning the containers.
 
 ```bash
 cd urunc/script/performance
 sudo python3 measure.py 5
 ```
 
-If the amount of iterations is not specified, it will return an error:
+If the number of iterations is not specified, it will return an error:
 
 ```console
-$ sudo python3 measure.py 
+$ sudo python3 measure.py
 Error: Iterations not specified!
 
 Usage:
@@ -155,8 +206,7 @@ $ sudo python3 measure.py 2
 # ... (rest of the output)
 ```
 
-
-The same functionality is provided by `measure_to_json.py`, but instead of `stdout` the results are saved in a .json file:
+The same functionality is provided by `measure_to_json.py`, but instead of `stdout` the results are saved in a `.json` file:
 
 ```console
 $ sudo python3 measure_to_json.py 5 ts.json
@@ -174,10 +224,10 @@ $ cat ts.json | jq
 # ... (rest of the output)
 ```
 
-If the amount of iterations or output file are not specified, it will return an error:
+If the number of iterations or the output file is not specified, it will return an error:
 
 ```console
-$ sudo python3 measure_to_json.py 5 
+$ sudo python3 measure_to_json.py 5
 Error: Iterations or output file not specified!
 
 Usage:

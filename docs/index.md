@@ -1,95 +1,194 @@
-# urunc: A Lightweight Container Runtime for Unikernels
+---
+title: Unikernels and minimal VMs, as containers
+hide:
+    - navigation
+    - toc
+---
 
-The main goal of `urunc` is to bridge the gap between traditional unikernels and
-containerized environments, enabling seamless integration with cloud-native
-architectures. Designed to fully leverage the container semantics and benefits
-from the OCI tools and methodology, `urunc` aims to become
-“runc for unikernels”, while offering compatibility with the Container
-Runtime Interface (CRI). Unikernels are packaged inside OCI-compatible images
-and `urunc` launches the unikernel on top of the underlying Virtual Machine or
-seccomp monitors. Thus, developers and administrators can package, deliver,
-deploy and manage unikernels using familiar cloud-native practices.
+<div class="hero" markdown>
 
-For the above purpose `urunc` acts as any other OCI runtime. The main
-difference of `urunc` with other container runtimes is that instead of
-spawning a simple process, it uses a Virtual Machine Monitor (VMM) or a sandbox
-monitor to run the unikernel. It is important to note that `urunc` does not
-require any particular software running alongside the user's application inside
-or outside the unikernel. As a result, `urunc` is able to support any unikernel
-framework or similar technologies, while maintaining as low overhead as
-possible.
+<div class="hero-main" markdown>
 
-## Key features
+<p class="hero-badge"><a href="https://cncf.io">CNCF Sandbox project</a></p>
 
-- OCI Compatibility: Compatible with the Open Container Initiative (OCI) standards, enabling the use of existing container tools and workflows.
-- Container Runtime Interface (CRI) Support: Compatible with Kubernetes and other CRI-based systems for seamless integration into container orchestration platforms.
-- Unikernel Support: Run applications and user code as unikernels, unlocking the performance and security advantages of unikernel technology.
-- Integration with VMMs and other strong sandboxing mechanisms: Use lightweight VMMs or sandbox monitors to launch unikernels, facilitating efficient resource isolation and management.
-- Un-opinionated and Extensible: Straightforward and easy integration of new unikernel frameworks and sandboxing mechanisms without any porting overhead.
+# Every container in its own sandbox
+
+`urunc` is an open container runtime that runs every container as a guest,
+such as a unikernel or a minimal Linux kernel, on the sandbox monitor of your
+choice. Keep the OCI images, Docker and Kubernetes.
+{ .hero-text }
+
+[Get started](getting-started/index.md){ .md-button .md-button--primary }
+[What is urunc?](overview.md){ .md-button }
+
+</div>
+
+<div class="flex-card">
+<p class="flex-title">Pick per container</p>
+<p class="flex-label">Guests</p>
+<p class="pills"><a class="pill" href="unikernel-support/#unikraft">Unikraft</a><a class="pill" href="unikernel-support/#mirage">MirageOS</a><a class="pill" href="unikernel-support/#rumprun">Rumprun</a><a class="pill" href="unikernel-support/#hermit">Hermit</a><a class="pill" href="unikernel-support/#mewz">Mewz</a><a class="pill" href="unikernel-support/#linux">Linux</a><a class="pill" href="unikernel-support/#freebsd">FreeBSD</a></p>
+<p class="flex-label">Monitors</p>
+<p class="pills"><a class="pill" href="hypervisor-support/#qemu">QEMU</a><a class="pill" href="hypervisor-support/#aws-firecracker">Firecracker</a><a class="pill" href="hypervisor-support/#cloud-hypervisor">Cloud Hypervisor</a><a class="pill" href="hypervisor-support/#hyperlight">Hyperlight</a><a class="pill" href="hypervisor-support/#solo5-hvt">Solo5-hvt</a><a class="pill" href="hypervisor-support/#solo5-spt">Solo5-spt</a></p>
+<p class="flex-note">On x86_64 and aarch64, next to <code>runc</code> and the other runtimes of the cluster. See the <a href="supported-platforms/">supported platforms</a> and <a href="similar-projects/">similar projects</a>.</p>
+</div>
+
+</div>
+
+/// tab | Docker
+
+```bash
+docker run --rm -d --runtime io.containerd.urunc.v2 \
+    harbor.nbfc.io/nubificus/urunc/nginx-qemu-unikraft-initrd:latest
+```
+
+///
+
+/// tab | nerdctl
+
+```bash
+sudo nerdctl run -d --runtime io.containerd.urunc.v2 \
+    harbor.nbfc.io/nubificus/urunc/nginx-qemu-unikraft-initrd:latest
+```
+
+///
+
+/// tab | Kubernetes
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: nginx-urunc
+spec:
+  runtimeClassName: urunc
+  containers:
+  - name: nginx-urunc
+    image: harbor.nbfc.io/nubificus/urunc/nginx-firecracker-unikraft-initrd:latest
+```
+
+///
+
+<figure markdown>
+[![A client runs a container with Docker, nerdctl or Kubernetes. On the host, containerd pulls the image from a registry and starts the urunc shim, which invokes urunc. For every container, urunc executes a monitor with the guest and the application. The pause container of a pod and the other containers that are not for urunc are handed over to runc.](assets/images/urunc-overview-light.svg#only-light)](assets/images/urunc-overview-light.svg)
+[![A client runs a container with Docker, nerdctl or Kubernetes. On the host, containerd pulls the image from a registry and starts the urunc shim, which invokes urunc. For every container, urunc executes a monitor with the guest and the application. The pause container of a pod and the other containers that are not for urunc are handed over to runc.](assets/images/urunc-overview-dark.svg#only-dark)](assets/images/urunc-overview-dark.svg)
+</figure>
 
 ## Use cases
 
-Unikernels are well known as a good fit for a variety of use cases, such as:
+<div class="grid cards use-cases" markdown>
 
-- Microservices: The lightweight and almost diminished *OS noise* of unikernels
-  can significantly improve the execution of applications, making unikernels an
-  attractive fit for microservices.
-- Serverless and FaaS: The extremely fast instantiation time of unikernels
-  satisfies the event-driven, short-lived and scalable characteristics of
-  serverless computing
-- Edge computing: The lightweight notion of unikernels suits very well with edge
-  devices, where resource constraints and performance are critical.
-- Sensitive environments: The inherited strong VM-based isolation, along with
-  the minimized attack surface of unikernels, provides strong security guarantees
-  for sensitive applications which demand high security standards.
+-   :material-shield-lock-outline:{ .lg .middle } **Sandboxing**
 
-In all the above use cases, `urunc` facilitates the seamless integration of
-unikernels with existing cloud-native tools and technologies, enabling the effortless
-distribution and management of applications running as unikernels.
+    ---
 
-## Current support of unikernels and VM/Sandbox monitors
+    Run untrusted code, such as AI agents, behind a VM boundary, with a guest
+    kernel per container and a confined monitor on the host.
 
-The following table provides an overview of the currently supported VMMs and
-Sandbox monitors, along with the unikernels that can run on top of them.
+    [:octicons-arrow-right-24: Sandbox an AI agent](tutorials/ai-agent.md)
 
+-   :material-source-branch-check:{ .lg .middle } **CI/CD**
 
-| Unikernel                               | VM/Sandbox Monitor   | Arch         | Storage    |
-|---------------------------------------- |--------------------- |------------- |----------- |
-| [Rumprun](./unikernel-support#rumprun)  | [Solo5-hvt](./hypervisor-support#solo5-hvt), [Solo5-spt](./hypervisor-support#solo5-spt) | x86, aarch64  | Block/Devmapper  |
-| [Unikraft](./unikernel-support#unikraft)| [Qemu](./hypervisor-support#qemu), [Firecracker](./hypervisor-support#aws-firecracker), [Hyperlight](./hypervisor-support#hyperlight) | x86          | Initrd, 9pfs |
-| [MirageOS](./unikernel-support#mirage)| [Qemu](./hypervisor-support#qemu), [Solo5-hvt](./hypervisor-support#solo5-hvt), [Solo5-spt](./hypervisor-support#solo5-spt) | x86, aarch64          | Block/Devmapper |
-| [Mewz](./unikernel-support#mewz)| [Qemu](./hypervisor-support#qemu) | x86 | In-memory |
-| [Linux](./unikernel-support#linux)| [Qemu](./hypervisor-support#qemu), [Firecracker](./hypervisor-support#aws-firecracker), [Cloud-Hypervisor](./hypervisor-support#cloud-hypervisor) | x86, aarch64 | Initrd, Block/Devmapper, 9pfs, Virtiofs |
-| [Hermit](./unikernel-support#hermit)| [Qemu](./hypervisor-support#qemu) | x86 | Initrd |
-| [FreeBSD](./unikernel-support#freebsd)| [Firecracker](./hypervisor-support#aws-firecracker), [QEMU](./hypervisor-support#qemu) | x86 | Block/Devmapper/9pfs (Qemu) |
+    ---
 
-<!-- ## urunc and the CNCF -->
+    A throwaway VM for every build or test job. Jobs stay container images,
+    so they fit the pipelines and registries already in place.
 
-## Adopters
+    [:octicons-arrow-right-24: Run a container](getting-started/index.md)
 
-See [ADOPTERS.md](https://github.com/urunc-dev/urunc/blob/main/ADOPTERS.md) for
-organizations using `urunc`. If you use `urunc`, please consider adding
-yourself to the list.
+-   :material-lightning-bolt-outline:{ .lg .middle } **Serverless and FaaS**
 
-## Community and Meetings
+    ---
 
-Join us for our monthly open meetings, held every last Wednesday of the month.
-These sessions are a great opportunity to share ideas, ask questions, and stay
-connected with the project team and other contributors.
+    Small guests start fast and need little memory, so functions can scale
+    out and back to zero. `urunc` works with Knative Serving.
 
-- Meeting Frequency: Monthly (last Wednesday of the month)
-- Time: 15:00 UTC
-- Format: Open agenda + roadmap review [Minutes & Agenda](https://docs.google.com/document/d/1hyFtbIqN__O4epiot-avn5LPDXwOsAX_qAQc2cjhgTE)
-- Platform: [LF meetings](https://zoom-lfx.platform.linuxfoundation.org/meeting/91431746302?password=92a8b698-8d9d-43d3-9037-450804362208)
-- Invitation: [link](https://zoom-lfx.platform.linuxfoundation.org/meeting/91431746302?password=92a8b698-8d9d-43d3-9037-450804362208&invite=true)
-- [Slack channel](https://cloud-native.slack.com/archives/C08V201G35J)
+    [:octicons-arrow-right-24: Knative and urunc](tutorials/knative.md)
 
-## Quick links
+-   :material-raspberry-pi:{ .lg .middle } **Edge and low-resource devices**
 
-- [Urunc Slack channel](https://cloud-native.slack.com/archives/C08V201G35J)
-- [Contributing](developer-guide/contribute/)
-- [Getting metrics from `urunc`](developer-guide/timestamps)
-- [Integration with k8s](tutorials/How-to-urunc-on-k8s/)
+    ---
+
+    Small guests leave room for hundreds of sandboxes on a single board,
+    such as a Raspberry Pi 5.
+
+    [:octicons-arrow-right-24: The benchmark](https://nubificus.co.uk/blog/runtime_benchmarking_rpi/)
+
+</div>
+
+## Why urunc
+
+<div class="grid features" markdown>
+
+-   :material-package-variant-closed:{ .lg .middle } **The VM is the container**
+
+    ---
+
+    The monitor is the process of the container, with no agent in the guest.
+
+    [:octicons-arrow-right-24: Learn more](overview.md#the-vm-is-the-container)
+
+-   :material-timer-outline:{ .lg .middle } **Fast**
+
+    ---
+
+    A `urunc` microVM spawns in near-container time.
+
+    [:octicons-arrow-right-24: See the benchmarks](benchmarks.md)
+
+-   :material-feather:{ .lg .middle } **Lightweight**
+
+    ---
+
+    Over 250 microVMs or over 400 unikernels on a single Raspberry Pi 5.
+
+    [:octicons-arrow-right-24: See the numbers](benchmarks.md#density-on-a-raspberry-pi)
+
+-   :material-docker:{ .lg .middle } **The same tools**
+
+    ---
+
+    OCI images and registries, with Docker, nerdctl, Kubernetes and Knative.
+
+    [:octicons-arrow-right-24: Learn more](overview.md#the-same-tools-and-workflows)
+
+-   :material-puzzle-outline:{ .lg .middle } **Flexible and extensible**
+
+    ---
+
+    Pick the guest and the monitor per container, and add new ones as they come.
+
+    [:octicons-arrow-right-24: See the platforms](supported-platforms.md)
+
+-   :material-shield-check-outline:{ .lg .middle } **A confined monitor**
+
+    ---
+
+    Own namespaces and rootfs, no host libraries by default, non-root, seccomp.
+
+    [:octicons-arrow-right-24: Learn more](overview.md#a-confined-monitor)
+
+</div>
+
+Not sure if it fits? Check the [similar projects](similar-projects.md) and
+[when not to use it](overview.md#when-not-to-use-urunc).
+
+## Join the community
+
+<div class="grid cards links" markdown>
+
+-   :material-slack:{ .lg .middle } [**Slack**](https://cloud-native.slack.com/archives/C08V201G35J)
+
+-   :material-calendar-month-outline:{ .lg .middle } [**Monthly meeting**](community.md#community-and-meetings)
+
+-   :material-github:{ .lg .middle } [**GitHub**](https://github.com/urunc-dev/urunc)
+
+-   :material-source-pull:{ .lg .middle } [**Contribute**](developer-guide/contribute.md)
+
+-   :material-map-marker-path:{ .lg .middle } [**Roadmap**](https://github.com/orgs/urunc-dev/projects/2)
+
+-   :material-presentation:{ .lg .middle } [**Talks and papers**](community.md#publications-and-talks)
+
+</div>
 
 <hr>
 
@@ -98,6 +197,6 @@ urunc is a <a href="https://cncf.io">Cloud Native Computing Foundation</a> sandb
 </p>
 
 <p align="center">
-<img src="assets/images/cncf-color.svg#only-light" width="500px"/> 
-<img src="assets/images/cncf-white.svg#only-dark" width="500px"/>
+<img src="assets/images/cncf-color.svg#only-light" width="400" alt="Cloud Native Computing Foundation"/>
+<img src="assets/images/cncf-white.svg#only-dark" width="400" alt="Cloud Native Computing Foundation"/>
 </p>

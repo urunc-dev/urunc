@@ -299,6 +299,7 @@ rslave
 rumprun
 runbindable
 runp
+runtimeclass
 runtimeclasses
 runtimespec
 sandboxing
@@ -527,3 +528,12 @@ jsmin
 sdist
 sdists
 setuptools
+defconfig
+longterm
+netfilter
+kindnet
+MSHV
+opencode
+systrap
+cloudkernels
+knatives

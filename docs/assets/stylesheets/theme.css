@@ -1,44 +1,117 @@
 /*
- * urunc Custom Theme Styling for MkDocs Material
+ * Main theme
+ *
+ * Palette, as in the logo: navy #001524, teal #15616d, orange #ff7d00 and
+ * off-white #fafaff.
  */
 
-/* =======================
-   Light Theme: urunc
-   ======================= */
-[data-md-color-scheme="urunc"] {
-  --md-primary-fg-color: #fafaff;
-  --md-primary-fg-color--light: #001524;
-  --md-primary-fg-color--dark: #001524;
-  --md-primary-bg-color: #001524;
-  --md-primary-bg-color--light: #001524;
-  --md-primary-bg-color--dark: #001524;
+:root {
+  --urunc-navy: #001524;
+  --urunc-teal: #15616d;
+  --urunc-orange: #ff7d00;
+  --urunc-paper: #fafaff;
 
-  --md-accent-fg-color: #ff7d00;
-  --md-accent-fg-color--transparent: hsla(32, 100%, 55%, 0.1);
+  /* Orange for the text of hovered links. The logo orange has a contrast of
+   * 2.6:1 on white, so text takes a darker orange (4.8:1) in the light scheme.
+   * Links are already orange in the dark scheme, so the hover is lighter. */
+  --urunc-orange-dark: #b35900;
+  --urunc-orange-light: #ffb066;
+
+  /* Corners: one radius for the blocks of the content and a larger one for
+   * the cards of the home page. Pills stay round. */
+  --urunc-radius: 0.3rem;
+  --urunc-radius-lg: 0.6rem;
+}
+
+/* Surfaces of the cards and pills of the home page */
+:root {
+  --urunc-line: #d3dce1;
+  --urunc-surface: #ffffff;
+  --urunc-shadow: rgba(11, 37, 48, 0.08);
+  --urunc-track: #edf2f4;
+}
+
+[data-md-color-scheme="urunc"] {
+  --md-primary-fg-color: var(--urunc-paper);
+  --md-primary-fg-color--light: var(--urunc-navy);
+  --md-primary-fg-color--dark: var(--urunc-navy);
+  --md-primary-bg-color: var(--urunc-navy);
+  --md-primary-bg-color--light: var(--urunc-navy);
+  --md-primary-bg-color--dark: var(--urunc-navy);
+
+  --md-accent-fg-color: var(--urunc-orange-dark);
+  --md-accent-fg-color--transparent: hsla(29, 100%, 50%, 0.1);
+
+  --md-typeset-a-color: var(--urunc-teal);
 
   --md-footer-logo-dark-mode: none;
   --md-footer-logo-light-mode: block;
 }
 
-/* =======================
-   Dark Theme: Slate
-   ======================= */
 [data-md-color-scheme="slate"] {
-  --md-primary-fg-color: #001524;
-  --md-primary-fg-color--light: #841a6b;
-  --md-primary-fg-color--dark: #001524;
-  --md-primary-bg-color: #fff3f0;
+  --urunc-line: #3a4555;
+  --urunc-surface: #232a36;
+  --urunc-shadow: rgba(0, 0, 0, 0.25);
+  --urunc-track: #2e3644;
+  --md-primary-fg-color: var(--urunc-navy);
+  --md-primary-fg-color--light: var(--urunc-teal);
+  --md-primary-fg-color--dark: var(--urunc-navy);
+  --md-primary-bg-color: var(--urunc-paper);
 
-  --md-accent-fg-color: #ff7d00;
-  --md-accent-fg-color--transparent: hsla(32, 100%, 55%, 0.1);
+  --md-accent-fg-color: var(--urunc-orange-light);
+  --md-accent-fg-color--transparent: hsla(29, 100%, 50%, 0.1);
+  --md-accent-bg-color: var(--urunc-navy);
+
+  --md-typeset-a-color: var(--urunc-orange);
 
   --md-footer-logo-dark-mode: block;
   --md-footer-logo-light-mode: none;
 }
 
-/* =======================
-   Logo Sizing
-   ======================= */
+/* The footer is navy, as the header of the dark scheme and the terminals.
+ * The faint text of the footer is lighter, for contrast on navy. */
+.md-footer {
+  --md-footer-bg-color: var(--urunc-navy);
+  --md-footer-bg-color--dark: var(--urunc-navy);
+  --md-footer-fg-color--lighter: #fafaff99;
+}
+
+/* The header is off-white in the light scheme, so the default dark overlay of
+ * the search field has too little contrast */
+@media screen and (min-width: 60em) {
+  [data-md-color-scheme="urunc"] .md-search__form {
+    background-color: #00152412;
+  }
+
+  [data-md-color-scheme="urunc"] .md-search__form:hover {
+    background-color: #0015241f;
+  }
+}
+
+/* The hint above the search results sits on a tinted bar, so the light
+ * gray of the theme has too little contrast */
+.md-search-result__meta {
+  color: var(--md-default-fg-color);
+}
+
+/* The drawer title takes its background from the primary color */
+[data-md-color-scheme="urunc"] .md-nav__source {
+  background-color: var(--urunc-navy);
+  color: var(--urunc-paper);
+}
+
+/* A section with a page of its own looks like the sections next to it */
+@media screen and (min-width: 76.25em) {
+  .md-nav--primary .md-nav__item--section .md-nav__item--section
+    > .md-nav__container > a.md-nav__link:not(.md-nav__link--active, :hover) {
+    color: var(--md-default-fg-color--light);
+  }
+}
+
+/*
+ * Logo
+ */
+
 .md-nav__title .md-nav__button.md-logo img {
   height: 2rem;
 }
@@ -51,147 +124,1117 @@
   display: var(--md-footer-logo-dark-mode);
 }
 
-/* =======================
-   Breadcrumb Styling
-   ======================= */
-:root {
-  --md-path-icon: url('data:image/svg+xml;charset=utf-8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M8.59 16.58 13.17 12 8.59 7.41 10 6l6 6-6 6z"/></svg>');
+/*
+ * Images per color scheme
+ */
+
+[data-md-color-scheme="urunc"] img[src$="#only-dark"],
+[data-md-color-scheme="urunc"] img[src$="#gh-dark-mode-only"],
+[data-md-color-scheme="slate"] img[src$="#only-light"],
+[data-md-color-scheme="slate"] img[src$="#gh-light-mode-only"] {
+  display: none;
 }
 
-.md-path {
-  font-size: 0.75rem;
-  margin: 0 0.8rem;
-  overflow: auto;
-  padding-top: 1.2rem;
+/* A hidden image must not leave an empty link behind */
+[data-md-color-scheme="urunc"] a:has(> img[src$="#only-dark"]),
+[data-md-color-scheme="slate"] a:has(> img[src$="#only-light"]) {
+  display: none;
 }
 
-.md-path:not([hidden]) {
-  display: block;
+.md-typeset figure {
+  margin: 2em auto;
+  max-width: 44rem;
+  width: 100%;
 }
 
-@media screen and (min-width: 76.25em) {
-  .md-path {
-    margin: 0 1.2rem;
+.md-typeset figure img {
+  height: auto;
+  width: 100%;
+}
+
+.md-typeset figure img[src$=".gif"] {
+  border-radius: var(--urunc-radius);
+}
+
+.md-typeset figcaption {
+  max-width: none;
+}
+
+/* On phones, figures and recordings keep a readable size and scroll
+ * sideways. They run to the edge of the screen, as the tables do, so that
+ * they do not look cut. The caption stays in view, centered on the text. */
+@media screen and (max-width: 44.984375em) {
+  .md-typeset figure:has(img:is([src*=".svg"], [src$=".gif"])) {
+    margin-right: -0.8rem;
+    overflow-x: auto;
+    width: auto;
+  }
+
+  .md-typeset figure:has(img:is([src*=".svg"], [src$=".gif"])) figcaption {
+    left: 0;
+    padding-right: 0.8rem;
+    position: sticky;
+  }
+
+  .md-typeset figure img[src*=".svg"] {
+    max-width: none;
+    width: 40rem;
+  }
+
+  .md-typeset figure img[src$=".gif"] {
+    max-width: none;
+    width: 36rem;
   }
 }
 
+/* Figures and recordings link to the full-size file, for small screens */
+.md-typeset a:is([href$=".svg"], [href$=".gif"]):has(> img) {
+  cursor: zoom-in;
+}
+
+/*
+ * Layout
+ */
+
+/* The page ends with the space of a section above the footer */
+.md-content__inner {
+  margin-bottom: 2.4rem;
+}
+
+/* The text column keeps its desktop width when the sidebars are hidden.
+ * The home page hides the table of contents and keeps the full width. */
+@media screen and (min-width: 45em) {
+  .md-sidebar--secondary:not([hidden]) ~ .md-content
+    > :is(.md-path, .md-content__inner) {
+    margin-left: auto;
+    margin-right: auto;
+    max-width: 34.4rem;
+  }
+}
+
+/* The links of the breadcrumb are tall enough to tap. The negative margin
+ * keeps the line where it was. */
+.md-path__link {
+  margin: -0.3rem 0;
+  padding: 0.3rem 0;
+}
+
+/* The path holds the taller links and does not clip or scroll them, so the
+ * links and their focus ring stay whole. The negative margin keeps the page
+ * title where it was. A long path wraps. */
+.md-path {
+  margin-bottom: -0.3rem;
+  padding-bottom: 0.3rem;
+  overflow: visible;
+}
+
 .md-path__list {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
+  flex-wrap: wrap;
+}
+
+.md-path__link:focus-visible {
+  outline-color: var(--md-accent-fg-color);
+  outline-offset: 0.1rem;
+}
+
+/*
+ * Menus of the tabs
+ */
+
+/* The tab bar does not clip the menus */
+.md-tabs,
+.md-tabs__list {
+  overflow: visible;
+}
+
+.md-tabs__list {
+  contain: none;
+}
+
+.md-tabs__item--menu {
+  position: relative;
+}
+
+/* A small arrow marks a tab with a menu */
+.md-tabs__item--menu > .md-tabs__link::after {
+  align-self: center;
+  border: 0.2rem solid transparent;
+  border-top-color: currentColor;
+  content: "";
+  margin: 0.2rem 0 0 0.3rem;
+}
+
+/* The menu continues the header, so the menu takes the header colors */
+.urunc-menu {
+  background-color: var(--md-primary-fg-color);
+  border-radius: 0 0 var(--urunc-radius) var(--urunc-radius);
+  box-shadow: var(--md-shadow-z2);
+  color: var(--md-primary-bg-color);
+  font-size: 0.7rem;
+  left: 0;
+  list-style: none;
+  margin: 0;
+  min-width: 11rem;
+  opacity: 0;
+  padding: 0.3rem 0 0.4rem;
+  position: absolute;
+  top: 100%;
+  transition: opacity 0.15s, visibility 0s 0.15s;
+  visibility: hidden;
+  white-space: normal;
+  z-index: 1;
+}
+
+/* The menu opens on hover after a short delay, so a pointer that only
+ * crosses the tabs does not open it. The script sets the open class for
+ * touch and for the keyboard. */
+.md-tabs__item--menu:hover > .urunc-menu,
+.urunc-menu-open > .urunc-menu {
+  opacity: 1;
+  transition-delay: 0.1s;
+  visibility: visible;
+}
+
+.urunc-menu-open > .urunc-menu {
+  transition-delay: 0s;
+}
+
+/* The script closes the menu after a click on one of its links */
+[data-urunc-menu="closed"]
+  .md-tabs__item--menu:hover:not(.urunc-menu-open) > .urunc-menu {
+  opacity: 0;
+  transition: none;
+  visibility: hidden;
+}
+
+.urunc-menu ul {
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
-.md-path__item:not(:first-child) {
-  display: inline-flex;
-  gap: 0.25rem;
-  white-space: nowrap;
+.urunc-menu :is(.urunc-menu__link, .urunc-menu__title) {
+  color: inherit;
+  display: block;
+  padding: 0.3rem 0.6rem;
 }
 
-.md-path__item:not(:first-child)::before {
-  content: "";
-  width: 0.8rem;
-  height: 0.8rem;
-  display: inline;
-  background-color: var(--md-default-fg-color--lighter);
-  mask-image: var(--md-path-icon);
-  -webkit-mask-image: var(--md-path-icon);
+.urunc-menu__title {
+  font-weight: 700;
 }
 
-.md-path__link {
-  display: flex;
-  align-items: center;
-  color: var(--md-default-fg-color--light);
-}
-
-.md-path__link:hover,
-.md-path__link:focus {
+.urunc-menu a:is(:hover, :focus-visible) {
+  background-color: var(--md-accent-fg-color--transparent);
   color: var(--md-accent-fg-color);
 }
 
-/* =======================
-   Permalink Anchor Styling
-   ======================= */
-.md-typeset .headerlink {
-  font-size: 1rem;
-  display: inline-block;
-  vertical-align: middle;
+.urunc-menu a:focus-visible {
+  outline-color: var(--md-accent-fg-color);
+  outline-offset: -0.1rem;
 }
 
-/* =======================
-   Code Block Styling
-   ======================= */
+.urunc-menu .urunc-menu__link--active {
+  color: var(--md-typeset-a-color);
+  font-weight: 700;
+}
+
+/* The groups of a section fill two columns */
+.urunc-menu--groups {
+  column-gap: 0;
+  columns: 2;
+  width: 24rem;
+}
+
+.urunc-menu--groups > li {
+  break-inside: avoid;
+}
+
+.urunc-menu__group {
+  padding-top: 0.3rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .urunc-menu {
+    transition: none;
+  }
+}
+
+/*
+ * Text
+ */
+
+/* Avoid a single word on the last line */
+.md-typeset :is(h1, h2, h3) {
+  text-wrap: balance;
+}
+
+.md-typeset :is(p, li) {
+  text-wrap: pretty;
+}
+
+/* Headings get heavier and larger with their level. Only the loaded
+ * weights 300, 400 and 700 are used. */
+.md-typeset h1 {
+  color: var(--md-default-fg-color);
+  /* The minifier keeps the spaces of the sum only inside calc() */
+  font-size: clamp(1.6rem, calc(1.1rem + 2.4vw), 2rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  margin-bottom: 1.2rem;
+}
+
+.md-typeset h2 {
+  font-size: 1.4rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  margin-top: 2.4rem;
+}
+
+/* On phones, the second level stays clearly smaller than the page title */
+@media screen and (max-width: 44.984375em) {
+  .md-typeset h2 {
+    font-size: 1.25rem;
+  }
+}
+
+.md-typeset h3 {
+  font-size: 1.05rem;
+  font-weight: 700;
+  margin-top: 1.8rem;
+}
+
+/* Fourth-level headings are smaller than the third level, but larger than
+ * the body text. They sit closer to the block below them. */
+.md-typeset h4 {
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  margin: 1.4rem 0 0.4rem;
+}
+
+/* A fourth-level heading right after a third-level one stays close to it */
+.md-typeset h3 + h4 {
+  margin-top: 0.8rem;
+}
+
+/* Links in running text, in table cells and in the footer are underlined,
+ * so that they differ from the text by more than their color. Cards,
+ * pills, buttons and anchors keep their own look. The first column of a
+ * table is bold, so its links stand out already. */
+.md-typeset :is(p, li, dd, td:not(:first-child)) a:not(
+    .md-button, .pill, .headerlink, .footnote-ref, .footnote-backref,
+    .grid a, .hero-badge a, :has(img, .twemoji)
+  ),
+.md-copyright a {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  text-decoration-thickness: 0.05em;
+  text-underline-offset: 0.18em;
+}
+
+.md-typeset :is(p, li, dd, td:not(:first-child)) a:is(:hover, :focus-visible),
+.md-copyright a:is(:hover, :focus-visible) {
+  text-decoration-color: currentColor;
+}
+
+/*
+ * Permalink anchor
+ */
+
+.md-typeset .headerlink {
+  /* Do not let the link wrap to a line of its own */
+  position: absolute;
+}
+
+/* A link after a full line of a heading must not widen the page. The
+ * heading holds the link, so that the content can clip the link. */
+.md-typeset :is(h1, h2, h3, h4, h5, h6) {
+  position: relative;
+}
+
+.md-content {
+  overflow-x: clip;
+}
+
+/*
+ * Code blocks
+ *
+ * A strip at the top names the kind of the block: commands to run, a session
+ * of a terminal (commands with their output), a file or plain output.
+ */
+
+:root {
+  --urunc-code-border: #00152424;
+  --urunc-code-strip: #0015240d;
+}
+
+[data-md-color-scheme="slate"] {
+  --urunc-code-border: #fafaff24;
+  --urunc-code-strip: #fafaff0f;
+}
+
+.md-typeset div.highlight[class*="language-"] {
+  border: 0.05rem solid var(--urunc-code-border);
+  border-radius: var(--urunc-radius);
+  margin: 1em 0;
+  overflow: hidden;
+}
+
+.md-typeset div.highlight[class*="language-"] > pre {
+  margin: 0;
+}
+
+.md-typeset div.highlight[class*="language-"] > pre > code {
+  border-radius: 0;
+}
+
+.md-typeset div.highlight[class*="language-"]::before,
+.md-typeset div.highlight[class*="language-"] > .filename {
+  background-color: var(--urunc-code-strip);
+  border: 0;
+  border-radius: 0;
+  color: var(--md-code-fg-color);
+  content: "Code";
+  display: block;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.4;
+  margin: 0;
+  padding: 0.35rem 0.8rem;
+}
+
+/* The name of the file takes the place of the kind */
+.md-typeset div.highlight[class*="language-"]:has(> .filename)::before {
+  display: none;
+}
+
+.md-typeset div.highlight[class*="language-"] > .filename {
+  font-family: var(--md-code-font-family);
+  letter-spacing: 0;
+}
+
+.md-typeset div.language-bash::before {
+  content: "Shell" !important;
+}
+
+.md-typeset div.language-console::before {
+  content: "Terminal" !important;
+}
+
+.md-typeset div.language-text::before {
+  content: "Output" !important;
+}
+
+.md-typeset div.language-toml::before {
+  content: "TOML" !important;
+}
+
+.md-typeset div.language-yaml::before {
+  content: "YAML" !important;
+}
+
+.md-typeset div.language-json::before {
+  content: "JSON" !important;
+}
+
+.md-typeset div.language-html::before {
+  content: "HTML" !important;
+}
+
+.md-typeset div.language-markdown::before {
+  content: "Markdown" !important;
+}
+
+.md-typeset div.language-Dockerfile::before {
+  content: "Dockerfile" !important;
+}
+
+.md-typeset div.language-Nix::before {
+  content: "Nix" !important;
+}
+
+/* Syntax colors from the palette: teal for keywords and names, a dark
+ * orange for numbers and constants. Comments and punctuation keep a
+ * contrast of at least 4.5:1. */
+[data-md-color-scheme="urunc"] {
+  --md-code-hl-keyword-color: var(--urunc-teal);
+  --md-code-hl-name-color: var(--urunc-teal);
+  --md-code-hl-number-color: #a04f00;
+  --md-code-hl-constant-color: #a04f00;
+  --md-code-hl-special-color: #a04f00;
+  --md-code-hl-string-color: #1c7d4d;
+  --md-code-hl-function-color: var(--urunc-navy);
+  --md-code-hl-comment-color: #00000099;
+  --md-code-hl-punctuation-color: #00000099;
+  --md-code-hl-operator-color: #00000099;
+  --md-code-hl-variable-color: #00000099;
+  --md-code-hl-generic-color: #00000099;
+}
+
+[data-md-color-scheme="slate"] {
+  --md-code-hl-keyword-color: #6fc0cc;
+  --md-code-hl-name-color: #6fc0cc;
+  --md-code-hl-number-color: var(--urunc-orange-light);
+  --md-code-hl-constant-color: var(--urunc-orange-light);
+  --md-code-hl-special-color: var(--urunc-orange-light);
+  --md-code-hl-string-color: #8fd0c4;
+  --md-code-hl-function-color: var(--urunc-paper);
+  --md-code-hl-comment-color: #e2e4e9a6;
+  --md-code-hl-punctuation-color: #e2e4e9a6;
+  --md-code-hl-operator-color: #e2e4e9a6;
+  --md-code-hl-variable-color: #e2e4e9a6;
+  --md-code-hl-generic-color: #e2e4e9a6;
+}
+
+/* In commands, numbers are mostly parts of addresses and modes, not
+ * values. They take the color of the text around them. */
+.md-typeset div:is(.language-bash, .language-console) code .m {
+  color: inherit;
+}
+
+/* Terminal: dark in both color schemes */
+.md-typeset div.language-console {
+  --md-code-bg-color: var(--urunc-navy);
+  --md-code-bg-color--light: #001524b3;
+  --md-code-bg-color--lighter: #0015244d;
+  --md-code-fg-color: #c9d4db;
+  --md-code-hl-color: var(--urunc-teal);
+  --md-code-hl-generic-color: #8fa1ad;
+  --md-code-hl-punctuation-color: #c9d4db;
+  --md-code-hl-operator-color: #c9d4db;
+  --md-code-hl-string-color: #8fd0c4;
+  --md-code-hl-name-color: var(--urunc-paper);
+  --md-code-hl-comment-color: #8fa1ad;
+  --md-code-hl-variable-color: #c9d4db;
+  --md-code-hl-keyword-color: #ffb066;
+  --md-code-hl-function-color: var(--urunc-paper);
+  --md-code-hl-constant-color: #8fd0c4;
+  --md-code-hl-number-color: #c9d4db;
+  --md-code-hl-special-color: #8fd0c4;
+  --md-default-fg-color--lighter: #fafaff66;
+  --md-default-fg-color--lightest: #fafaff33;
+}
+
+.md-typeset div.language-console::before {
+  background-color: #00263f !important;
+  color: #c9d4db !important;
+}
+
+.md-typeset div.language-console .gp {
+  color: var(--urunc-orange);
+  font-weight: 700;
+}
+
+.md-typeset div.language-console .go {
+  color: #8fa1ad;
+}
+
+/* Make '$' non-copyable */
 .language-console span.gp {
   user-select: none;
   -webkit-user-select: none;
   pointer-events: none;
 }
 
-/* =======================
-   General Typography (Optional)
-   ======================= */
-.md-typeset h1 {
-  font-size: 2rem;
-  border-bottom: 2px solid var(--md-accent-fg-color--transparent);
-  padding-bottom: 0.25em;
+/* The copy button sits in the strip, clear of the first line of the code */
+.md-typeset div.highlight[class*="language-"] {
+  position: relative;
 }
 
-.md-typeset h2 {
-  font-size: 1.5rem;
-  margin-top: 2em;
+.md-typeset div.highlight[class*="language-"] > pre {
+  position: static;
 }
 
-.md-typeset code,
-.md-typeset pre {
-  font-family: "JetBrains Mono", "Fira Code", monospace;
+.md-typeset div.highlight[class*="language-"] .md-code__nav {
+  background-color: transparent;
+  padding: 0;
+  right: 0.3rem;
+  top: 0;
 }
 
-/* Fix active link color in dark mode sidebar */
-[data-md-color-scheme="slate"] .md-nav__link--active {
-  color: var(--md-primary-bg-color) !important;
-  font-weight: bold;
-}
-
-[data-md-color-scheme="slate"] .md-nav__link:hover,
-[data-md-color-scheme="slate"] .md-nav__link:focus {
-  color: var(--md-primary-bg-color);
-}
-
-/* Improve contrast for all links in dark mode */
-[data-md-color-scheme="slate"] a {
-  color: var(--md-primary-bg-color);
-}
-
-/* Optional: Slight hover effect for links */
-[data-md-color-scheme="slate"] a:hover {
-  text-decoration: underline;
-}
-
-[data-md-color-scheme="urunc"] img[src$="#only-dark"],
-[data-md-color-scheme="urunc"] img[src$="#gh-dark-mode-only"] {
-  display: none; /* Hide dark images in light mode */
-}
-
-[data-md-color-scheme="slate"] img[src$="#only-light"],
-[data-md-color-scheme="slate"] img[src$="#gh-light-mode-only"] {
-  display: none; /* Hide light images in dark mode */
-}
-
-.md-clipboard {
-  opacity: 1 !important;
-}
-
-.md-clipboard:hover {
-  background-color: var(--md-accent-fg-color--transparent);
-}
-
-[data-md-color-scheme="slate"] .md-clipboard:not(:hover) {
+/* The copy button is visible without a pointer over the code, and it is
+ * large enough to tap. The strip of a terminal is navy in both schemes. */
+.md-typeset div.highlight[class*="language-"] .md-code__button {
   color: var(--md-default-fg-color--light);
+  display: grid;
+  height: 1.6rem;
+  place-content: center;
+  width: 1.6rem;
 }
 
-/* Hide copy button for console blocks (commands with output) */
-.language-console .md-code__nav {
+.md-typeset div.highlight.language-console .md-code__button {
+  color: #c9d4db;
+}
+
+.md-typeset div.highlight[class*="language-"]
+  .md-code__button:is(:hover, :focus-visible, .focus-visible) {
+  color: var(--md-accent-fg-color);
+}
+
+.md-typeset div.highlight.language-console
+  .md-code__button:is(:hover, :focus-visible, .focus-visible) {
+  color: var(--urunc-orange);
+}
+
+/* On phones, the tabs line up with the block below them instead of running
+ * to the edges of the screen */
+@media screen and (max-width: 44.984375em) {
+  .md-content__inner > .tabbed-set .tabbed-labels {
+    margin: 0;
+    max-width: 100%;
+    padding: 0;
+  }
+}
+
+/* Blocks inside tabs start right below the tab */
+.md-typeset .tabbed-block > div.highlight[class*="language-"]:only-child {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+  margin-top: 0;
+}
+
+/*
+ * Notes
+ */
+
+/* Close to the size of the body text, so that code in a note stays legible */
+.md-typeset :is(.admonition, details) {
+  border-radius: var(--urunc-radius);
+  font-size: 0.75rem;
+}
+
+/* The title bar follows the corners of the note, inside its border */
+.md-typeset :is(.admonition, details) > :is(.admonition-title, summary) {
+  border-top-left-radius: calc(var(--urunc-radius) - 0.075rem);
+  border-top-right-radius: calc(var(--urunc-radius) - 0.075rem);
+}
+
+.md-typeset :is(.admonition, details):not([open]) > summary {
+  border-radius: calc(var(--urunc-radius) - 0.075rem);
+}
+
+/* Notes take the colors of the palette instead of the colors of the theme:
+ * a muted navy for notes, teal for examples and tips. Warnings are already
+ * orange. */
+:root {
+  --urunc-note: #4a6072;
+  --urunc-example: var(--urunc-teal);
+}
+
+[data-md-color-scheme="slate"] {
+  --urunc-note: #9fb3c2;
+  --urunc-example: #4fa3b0;
+}
+
+.md-typeset :is(.admonition, details):is(.note, .info) {
+  --urunc-callout: var(--urunc-note);
+}
+
+.md-typeset :is(.admonition, details):is(.example, .tip) {
+  --urunc-callout: var(--urunc-example);
+}
+
+.md-typeset :is(.admonition, details):is(.note, .info, .example, .tip) {
+  border-color: var(--urunc-callout);
+}
+
+.md-typeset :is(.note, .info, .example, .tip) > :is(.admonition-title, summary) {
+  background-color: color-mix(in srgb, var(--urunc-callout) 10%, transparent);
+}
+
+.md-typeset
+  :is(.note, .info, .example, .tip)
+  > :is(.admonition-title, summary)::before {
+  background-color: var(--urunc-callout);
+}
+
+.md-typeset
+  :is(.note, .info, .example, .tip)
+  > :is(.admonition-title, summary)::after {
+  color: var(--urunc-callout);
+}
+
+.md-typeset :is(.admonition, details):focus-within {
+  box-shadow: 0 0 0 0.2rem var(--md-accent-fg-color--transparent);
+}
+
+/*
+ * Tables
+ */
+
+:root {
+  --urunc-table-head: #0015240d;
+  --urunc-table-stripe: #00152406;
+  --urunc-table-hover: #15616d14;
+  --urunc-table-mark: #ff7d0014;
+}
+
+[data-md-color-scheme="slate"] {
+  --urunc-table-head: #fafaff12;
+  --urunc-table-stripe: #fafaff06;
+  --urunc-table-hover: #15616d40;
+  --urunc-table-mark: #ff7d001f;
+}
+
+/* The wrapper of a table sits on the top of its line and has no margin of
+ * its own, so a table has the same space above and below */
+.md-typeset .md-typeset__table {
+  margin-bottom: 0;
+  min-width: 100%;
+  vertical-align: top;
+}
+
+.md-typeset table:not([class]) {
+  border-collapse: separate;
+  border-radius: var(--urunc-radius);
+  border-spacing: 0;
+  display: table;
+  font-size: 0.75rem;
+  min-width: 100%;
+  overflow: hidden;
+}
+
+.md-typeset table:not([class]) th {
+  background-color: var(--urunc-table-head);
+  border-bottom: 0.1rem solid var(--urunc-orange);
+  min-width: 0;
+  padding: 0.6em 1em;
+  vertical-align: middle;
+}
+
+.md-typeset table:not([class]) td {
+  padding: 0.6em 1em;
+  vertical-align: middle;
+}
+
+.md-typeset table:not([class]) tbody tr:first-child td {
+  border-top: 0;
+}
+
+.md-typeset table:not([class]) tbody tr:nth-child(even) {
+  background-color: var(--urunc-table-stripe);
+}
+
+.md-typeset table:not([class]) tbody tr:hover {
+  background-color: var(--urunc-table-hover);
+  box-shadow: none;
+}
+
+.md-typeset table:not([class]) td:first-child {
+  font-weight: 700;
+}
+
+.md-typeset table:not([class]) code {
+  font-size: 0.8em;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+/* Do not break the names of fields and images in the middle */
+.md-typeset table:not([class]) :is(td:first-child, td:last-child) > code:only-child {
+  white-space: nowrap;
+}
+
+/* Numbers stay on one line and line up */
+.md-typeset table:not([class]) :is(th, td)[style*="text-align: right"] {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* A table of long names has less space at the sides of its cells, so that
+ * it fits the text column */
+.md-typeset .table-tight table:not([class]) :is(th, td) {
+  padding-left: 0.6em;
+  padding-right: 0.6em;
+}
+
+/* A header row without text is not shown */
+.md-typeset table:not([class]) thead:not(:has(th:not(:empty))) {
   display: none;
+}
+
+/* The last column is the one to compare with */
+.md-typeset .table-compare table:not([class]) :is(th, td):last-child {
+  background-color: var(--urunc-table-mark);
+}
+
+.md-typeset .table-compare table:not([class]) th:last-child {
+  color: var(--md-typeset-a-color);
+}
+
+.md-typeset .table-compare table:not([class]) td {
+  vertical-align: top;
+}
+
+.md-typeset .table-compare th a,
+.md-typeset .table-matrix th a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--md-default-fg-color--lighter);
+  text-underline-offset: 0.2em;
+}
+
+/* A grid of check marks */
+.md-typeset .table-matrix table:not([class]) :is(th, td):not(:first-child) {
+  padding: 0.6em 0.4em;
+  text-align: center;
+}
+
+.md-typeset .table-matrix .yes svg {
+  color: var(--urunc-teal);
+}
+
+[data-md-color-scheme="slate"] .md-typeset .table-matrix .yes svg {
+  color: var(--urunc-orange);
+}
+
+/* The first column of the wide tables stays in view on small screens */
+.md-typeset :is(.table-matrix, .table-compare) table:not([class]) {
+  overflow: visible;
+}
+
+.md-typeset :is(.table-matrix, .table-compare) :is(th, td):first-child {
+  background-color: var(--md-default-bg-color);
+  background-image:
+    linear-gradient(var(--urunc-table-head), var(--urunc-table-head));
+  left: 0;
+  position: sticky;
+  z-index: 1;
+}
+
+@media screen and (max-width: 44.984375em) {
+  .md-typeset table:not([class]) :is(th, td) {
+    padding: 0.5em 0.6em;
+  }
+
+  /* A table with four or more columns scrolls sideways. The first column
+   * stays in view and the last column keeps a width that reads well. */
+  .md-typeset table:not([class]):has(tr > :nth-child(4)) {
+    overflow: visible;
+  }
+
+  .md-typeset table:not([class]) tr:has(> :nth-child(4)) > :first-child {
+    background-color: var(--md-default-bg-color);
+    background-image:
+      linear-gradient(var(--urunc-table-head), var(--urunc-table-head));
+    left: 0;
+    position: sticky;
+    z-index: 1;
+  }
+
+  .md-typeset table:not([class])
+    tr:has(> :nth-child(4)) > td:last-child:not([style*="text-align: right"]) {
+    min-width: 11rem;
+  }
+
+  .md-typeset table:not([class]) tr:has(> :nth-child(4)) > td:last-child code {
+    overflow-wrap: anywhere;
+  }
+}
+
+/*
+ * Home page
+ */
+
+.md-typeset .grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  margin: 2em 0;
+}
+
+/* Three cards share one row, or stack when the row gets narrow */
+.md-typeset .grid.trio {
+  grid-template-columns:
+    repeat(auto-fit, minmax(clamp(30%, (30rem - 100%) * 999, 100%), 1fr));
+}
+
+.md-typeset .grid.cards code {
+  white-space: nowrap;
+}
+
+/* The link at the end of a card is tall enough to tap */
+.md-typeset .grid li > p:last-child > a:last-child {
+  display: inline-block;
+  padding: 0.15rem 0;
+}
+
+.md-typeset .grid.cards > ol > li,
+.md-typeset .grid.cards > ul > li {
+  border-radius: var(--urunc-radius);
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.md-typeset .grid.cards > ul > li > hr {
+  margin-top: 0.5em;
+  margin-bottom: 0.5em;
+}
+
+.md-typeset .grid.cards > ul > li > p:last-of-type {
+  margin-top: auto;
+}
+
+/* The title, the rule, the text and the link of the cards in one row
+ * share their rows, so a title of two lines moves all the rules. */
+@supports (grid-template-rows: subgrid) {
+  .md-typeset .grid.cards:is(.use-cases, .trio) > ul > li {
+    display: grid;
+    grid-row: span 4;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+  }
+}
+
+/* Hero: the claim on the left, the evidence on the right */
+.md-typeset .hero {
+  align-items: center;
+  display: grid;
+  gap: 2.4rem;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  margin: 1.6rem 0 2.4rem;
+}
+
+@media screen and (max-width: 60em) {
+  .md-typeset .hero {
+    gap: 1.6rem;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.md-typeset .hero h1 {
+  color: var(--md-default-fg-color);
+  font-size: clamp(1.9rem, 4.2vw, 2.9rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.08;
+  margin: 0 0 0.8rem;
+  text-wrap: balance;
+}
+
+.md-typeset .hero h1 .headerlink {
+  display: none;
+}
+
+.md-typeset .hero-badge {
+  margin: 0 0 0.8rem;
+}
+
+.md-typeset .hero-badge a {
+  border: 0.05rem solid var(--urunc-line);
+  border-radius: 1rem;
+  color: var(--md-default-fg-color--light);
+  display: inline-block;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 0.2rem 0.6rem;
+}
+
+.md-typeset .hero-text {
+  color: var(--md-default-fg-color--light);
+  font-size: 0.95rem;
+  line-height: 1.55;
+  margin: 0 0 1.2rem;
+  max-width: 30rem;
+  text-wrap: pretty;
+}
+
+.md-typeset .hero .md-button {
+  margin: 0.2rem 0.4rem 0.2rem 0;
+}
+
+/* Guests and monitors card */
+.md-typeset .flex-card {
+  background: var(--urunc-surface);
+  border: 0.05rem solid var(--urunc-line);
+  border-radius: var(--urunc-radius-lg);
+  box-shadow: 0 0.1rem 0.6rem var(--urunc-shadow);
+  padding: 1.2rem;
+}
+
+.md-typeset .flex-card p {
+  margin: 0;
+}
+
+.md-typeset .flex-title {
+  color: var(--md-default-fg-color);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.md-typeset .flex-label {
+  color: var(--md-default-fg-color--light);
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  margin-top: 0.8rem !important;
+  text-transform: uppercase;
+}
+
+.md-typeset .pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.4rem !important;
+}
+
+.md-typeset .pills .pill {
+  background: var(--urunc-track);
+  border: 0.05rem solid var(--urunc-line);
+  border-radius: 1rem;
+  color: var(--md-default-fg-color);
+  font-size: 0.7rem;
+  font-weight: 400;
+  padding: 0.2rem 0.6rem;
+  transition: border-color 150ms, color 150ms;
+}
+
+.md-typeset .pills .pill:focus,
+.md-typeset .pills .pill:hover {
+  border-color: var(--md-accent-fg-color);
+  color: var(--md-accent-fg-color);
+}
+
+.md-typeset .flex-note {
+  border-top: 0.05rem solid var(--urunc-line);
+  color: var(--md-default-fg-color--light);
+  font-size: 0.7rem;
+  line-height: 1.5;
+  margin-top: 1.2rem !important;
+  padding-top: 0.8rem;
+}
+
+/* Use cases: the only boxed section of the page. The four cards sit in
+ * one, two or four columns, so that no card is left on a row alone. */
+.md-typeset .grid.use-cases {
+  grid-template-columns: 1fr;
+}
+
+@media screen and (min-width: 37.5em) {
+  .md-typeset .grid.use-cases {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media screen and (min-width: 60em) {
+  .md-typeset .grid.use-cases {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.md-typeset .grid.use-cases > ul > li {
+  background: var(--urunc-surface);
+  border: 0.05rem solid var(--urunc-line);
+  border-radius: var(--urunc-radius-lg);
+  box-shadow: 0 0.1rem 0.6rem var(--urunc-shadow);
+  transition: border-color 150ms, transform 150ms;
+}
+
+.md-typeset .grid.use-cases > ul > li:hover {
+  border-color: var(--urunc-orange);
+  transform: translateY(-0.1rem);
+}
+
+.md-typeset .grid.use-cases .lg {
+  color: var(--urunc-orange);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .md-typeset .grid.use-cases > ul > li {
+    transition: none;
+  }
+  .md-typeset .grid.use-cases > ul > li:hover {
+    transform: none;
+  }
+}
+
+/* Why urunc: a feature list without boxes */
+.md-typeset .grid.features {
+  gap: 1.6rem 2.4rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+}
+
+.md-typeset .grid.features > ul {
+  display: contents;
+}
+
+.md-typeset .grid.features > ul > li {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.md-typeset .grid.features > ul > li > hr {
+  display: none;
+}
+
+.md-typeset .grid.features > ul > li > p {
+  margin: 0.2rem 0;
+}
+
+.md-typeset .grid.features > ul > li > p:last-of-type {
+  margin-top: auto;
+}
+
+.md-typeset .grid.features .lg {
+  color: var(--md-typeset-a-color);
+}
+
+/* Explore the documentation: one row of links. The six links sit in one,
+ * two, three or six columns, so that the rows are full. */
+.md-typeset .grid.links {
+  gap: 0.4rem;
+  grid-template-columns: 1fr;
+}
+
+@media screen and (min-width: 30em) {
+  .md-typeset .grid.links {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media screen and (min-width: 37.5em) {
+  .md-typeset .grid.links {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media screen and (min-width: 76.25em) {
+  .md-typeset .grid.links {
+    grid-template-columns: repeat(6, 1fr);
+  }
+}
+
+.md-typeset .grid.links > ul > li {
+  border-radius: var(--urunc-radius);
+  padding: 0.6rem 0.8rem;
+}
+
+.md-typeset .md-button {
+  border-color: var(--urunc-orange);
+  border-radius: var(--urunc-radius);
+  color: var(--md-default-fg-color);
+  margin: 0.2rem;
+}
+
+.md-typeset .md-button--primary {
+  background-color: var(--urunc-orange);
+  border-color: var(--urunc-orange);
+  color: var(--urunc-navy);
+}
+
+.md-typeset .md-button:focus,
+.md-typeset .md-button:hover {
+  background-color: var(--urunc-teal);
+  border-color: var(--urunc-teal);
+  color: var(--urunc-paper);
+}
+
+/* Tables with many columns: keep the headings and the numbers on one line. */
+.md-typeset .table-nowrap th,
+.md-typeset .table-nowrap td[style*="right"] {
+  white-space: nowrap;
 }

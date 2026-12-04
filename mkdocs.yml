@@ -13,30 +13,24 @@
 # limitations under the License.
 
 site_name: urunc Documentation
+site_description: >-
+  urunc is an OCI container runtime that runs unikernels and minimal VMs as
+  containers, with Docker, containerd and Kubernetes.
 site_url: https://urunc.io/
 site_author: urunc, a Series of LF Projects, LLC
 
 repo_url: https://github.com/urunc-dev/urunc
 repo_name: urunc-dev/urunc
 
-#not_in_nav: /index.md
+not_in_nav: /index.md
 
-nav:
-  - Overview: index.md
-  - Quickstart: quickstart.md
-  - Installation: installation.md
-  - Configuration: configuration.md
-  - VMM/Sandbox Support: hypervisor-support.md
-  - Unikernel Support: unikernel-support.md
-  - Building/Packaging unikernels:
-      - package/*.md
-  - Design:
-      - design/*.md
-  - Developer Guide: 
-      - developer-guide/*.md
-      - API Reference: https://pkg.go.dev/github.com/urunc-dev/urunc/pkg/unikontainers
-  - Tutorials:
-      - tutorials/*.md
+# The templates, the hook, the variables and the tapes (the sources of the
+# recordings) are read by the build, but they are not pages of the site
+exclude_docs: |
+  /overrides/
+  /hooks/
+  /variables/
+  *.tape
 
 theme:
   name: material
@@ -66,34 +60,34 @@ theme:
       scheme: slate
       primary: custom
       accent: custom
-      #primary: black
-      #accent: light blue
       toggle:
         icon: material/brightness-4
         name: Switch to light mode
 
   features:
     - navigation.instant
+    - navigation.instant.progress
+    - navigation.tabs
+    - navigation.tabs.sticky
+    - navigation.sections
+    - navigation.indexes
+    - navigation.path
+    - navigation.tracking
+    - navigation.top
+    - toc.follow
     - content.code.copy
-
-markdown_extensions:
-  - footnotes
-  - attr_list
-
-toc:
-  - permalink: true
-
-copyright: "2022"
+    - content.tabs.link
+    - search.highlight
+    - search.suggest
+    - search.share
 
 extra_css:
   - assets/stylesheets/theme.css
 extra_javascript:
   - assets/javascripts/console-copy.js
+  - assets/javascripts/nav-menu.js
 
 extra:
-  version:
-    provider: mike
-    alias: true
   analytics:
     provider: google
     property: G-X2S0PFR6ZY
@@ -104,7 +98,7 @@ markdown_extensions:
   - footnotes
   - md_in_html
   - toc:
-      permalink: '🔗'
+      permalink: '#'
       toc_depth: 3
   - pymdownx.blocks.tab:
       alternate_style: True
@@ -127,8 +121,6 @@ markdown_extensions:
           class: console
           validator: ^.*
           format: !!python/name:pymdownx.superfences.fence_code_format
-          validator: ^.*
-          format: !!python/name:pymdownx.superfences.fence_code_format
         - name: mermaid
           class: mermaid
           format: !!python/name:pymdownx.superfences.fence_code_format
@@ -136,10 +128,17 @@ markdown_extensions:
       emoji_index: !!python/name:material.extensions.emoji.twemoji
       emoji_generator: !!python/name:material.extensions.emoji.to_svg
 
+validation:
+  links:
+    not_found: warn
+    anchors: warn
+    absolute_links: warn
+    unrecognized_links: warn
+
 plugins:
   - search
   - section-index
-  - literate-nav
+  - awesome-nav
   - macros:
       include_yaml: [docs/variables/versions.yml]
       j2_block_start_string: "[%"

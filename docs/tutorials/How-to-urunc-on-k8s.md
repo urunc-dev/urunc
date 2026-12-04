@@ -1,13 +1,34 @@
-# How to use urunc with k8s
+# urunc on Kubernetes
 
 This guide assumes you have a working Kubernetes cluster.
 
-To use `urunc` in a k8s cluster there are 2 options:
+To use `urunc` in a Kubernetes cluster there are 2 options:
 
 - [Manual installation](#manual-installation)
 - [Using urunc-deploy](#urunc-deploy)
 
-## Manual Installation
+<figure markdown>
+[![A terminal that installs urunc in a kind cluster with urunc-deploy and runs an NGINX unikernel as a pod](../assets/images/urunc-k8s.gif){ loading=lazy width=1120 height=760 }](../assets/images/urunc-k8s.gif)
+<figcaption>urunc-deploy and an NGINX unikernel in a kind cluster</figcaption>
+</figure>
+
+???+ example "The commands of the recording"
+
+    ```bash
+    R=https://raw.githubusercontent.com/urunc-dev/urunc/main/deployment
+    kubectl apply -f $R/urunc-deploy/urunc-rbac/urunc-rbac.yaml
+    kubectl apply -f $R/urunc-deploy/urunc-deploy/base/urunc-deploy.yaml
+    kubectl apply -f $R/urunc-deploy/runtimeclasses/runtimeclass.yaml
+    kubectl wait node --all \
+        --for=jsonpath='{.metadata.labels.urunc\.io/urunc-runtime}'=true
+    cat nginx-urunc.yaml
+    kubectl apply -f nginx-urunc.yaml -f nginx-urunc-svc.yaml
+    kubectl wait --for=condition=Ready pod/nginx-urunc
+    kubectl get pods
+    curl http://127.0.0.1:8080
+    ```
+
+## Manual installation
 
 ### Install urunc
 
@@ -15,7 +36,7 @@ Before we start, we need to have a working Kubernetes cluster with [urunc instal
 
 ### Add urunc as a RuntimeClass
 
-First, we need to add `urunc` as a runtime class for the k8s cluster:
+First, we need to add `urunc` as a runtime class for the Kubernetes cluster:
 
 ```bash
 cat << EOF | tee urunc-runtimeClass.yaml
@@ -31,13 +52,15 @@ kubectl apply -f urunc-runtimeClass.yaml
 
 To verify the runtimeClass was added:
 
-```bash
-kubectl get runtimeClass
+```console
+$ kubectl get runtimeClass
+NAME    HANDLER   AGE
+urunc   urunc     10s
 ```
 
 ### Create a test deployment
 
-To properly test the newly added k8s runtime class, create a test deployment:
+To properly test the newly added Kubernetes runtime class, create a test deployment:
 
 ```bash
 cat <<EOF | tee nginx-urunc.yaml
@@ -87,16 +110,17 @@ kubectl apply -f nginx-urunc.yaml
 
 Now, we should be able to see the created Pod:
 
-```bash
-kubectl get pods
+```console
+$ kubectl get pods
+NAME                           READY   STATUS    RESTARTS   AGE
+nginx-urunc-64c45d5d67-k5g8p   1/1     Running   0          2s
 ```
 
 ## urunc-deploy
 
-[`urunc-deploy`](https://github.com/urunc-dev/urunc/tree/main/deployment/urunc-deploy) provides a Dockerfile, which contains all of the binaries
+[`urunc-deploy`](https://github.com/urunc-dev/urunc/tree/main/deployment/urunc-deploy) provides a Dockerfile for an image with all the binaries
 and artifacts required to run `urunc`, as well as reference DaemonSets, which can
-be utilized to install `urunc` runtime on a running Kubernetes cluster.
-
+be used to install the `urunc` runtime on a running Kubernetes cluster.
 
 ### urunc-deploy in k3s
 
@@ -108,7 +132,7 @@ kubectl apply -f https://raw.githubusercontent.com/urunc-dev/urunc/main/deployme
 
 Then, we create the `urunc-deploy` Daemonset, followed by the k3s customization.
 
-The below command will install the latest version from the main branch. If you want to deploy a specific version, follow the instructions below this command.
+The command below will install the latest version from the main branch. If you want to deploy a specific version, follow the instructions below this command.
 
 ```bash
 kubectl apply -k https://github.com/urunc-dev/urunc//deployment/urunc-deploy/urunc-deploy/overlays/k3s?ref=main
@@ -129,7 +153,7 @@ keeps its data elsewhere (`--data-dir`); change the path in
 `deployment/urunc-deploy/urunc-deploy/overlays/k3s/mount_k3s_conf.yaml`
 accordingly.
 
-Finally, we need to create the appropriate k8s runtime class:
+Finally, we need to create the appropriate Kubernetes runtime class:
 
 ```bash
 kubectl apply -f https://raw.githubusercontent.com/urunc-dev/urunc/refs/heads/main/deployment/urunc-deploy/runtimeclasses/runtimeclass.yaml
@@ -155,9 +179,10 @@ On k3s, the cleanup restarts the k3s service instead of `containerd`. On server
 nodes this briefly takes down the API server, so `kubectl` may report a
 connection error for a few seconds; just retry the command.
 
-> **Note:** Do not delete the cleanup DaemonSet before the label is gone.
-> Doing so interrupts the restart, leaving any running `urunc` Pods
-> stuck in `Terminating`.
+!!! warning
+    Do not delete the cleanup DaemonSet before the label is gone.
+    Doing so interrupts the restart, leaving any running `urunc` Pods
+    stuck in `Terminating`.
 
 Then remove the remaining resources:
 
@@ -167,9 +192,9 @@ kubectl delete -f https://raw.githubusercontent.com/urunc-dev/urunc/refs/heads/m
 kubectl delete -f https://raw.githubusercontent.com/urunc-dev/urunc/main/deployment/urunc-deploy/urunc-rbac/urunc-rbac.yaml
 ```
 
-### urunc-deploy in k8s with containerd
+### urunc-deploy in Kubernetes with containerd { #urunc-deploy-in-k8s-with-containerd }
 
-To install in a k8s cluster, first we need to create the RBAC:
+To install in a Kubernetes cluster, first we need to create the RBAC:
 
 ```bash
 kubectl apply -f https://raw.githubusercontent.com/urunc-dev/urunc/main/deployment/urunc-deploy/urunc-rbac/urunc-rbac.yaml
@@ -181,7 +206,7 @@ Then, we create the `urunc-deploy` Daemonset:
 kubectl apply -f https://raw.githubusercontent.com/urunc-dev/urunc/main/deployment/urunc-deploy/urunc-deploy/base/urunc-deploy.yaml
 ```
 
-Finally, we need to create the appropriate k8s runtime class:
+Finally, we need to create the appropriate Kubernetes runtime class:
 
 ```bash
 kubectl apply -f https://raw.githubusercontent.com/urunc-dev/urunc/refs/heads/main/deployment/urunc-deploy/runtimeclasses/runtimeclass.yaml
@@ -203,9 +228,10 @@ anymore, i.e. the following command prints `No resources found`:
 kubectl get nodes -l urunc.io/urunc-runtime
 ```
 
-> **Note:** Do not delete the cleanup DaemonSet before that. Doing so
-> interrupts the `containerd` restart, leaving any running `urunc` Pods
-> stuck in `Terminating`.
+!!! warning
+    Do not delete the cleanup DaemonSet before that. Doing so
+    interrupts the `containerd` restart, leaving any running `urunc` Pods
+    stuck in `Terminating`.
 
 Then remove the remaining resources:
 
@@ -215,25 +241,26 @@ kubectl delete -f https://raw.githubusercontent.com/urunc-dev/urunc/refs/heads/m
 kubectl delete -f https://raw.githubusercontent.com/urunc-dev/urunc/main/deployment/urunc-deploy/urunc-rbac/urunc-rbac.yaml
 ```
 
-Now, we can create new `urunc` deployments using the [instruction provided in manual installation](#create-a-test-deployment).
+Now, we can create new `urunc` deployments using the [instructions provided in manual installation](#create-a-test-deployment).
 
 ### How urunc-deploy works
 
 `urunc-deploy` consists of several components and steps that install `urunc` along with the supported hypervisors,
-configure `containerd` and Kubernetes (k8s) to use `urunc`, and provide a simple way to remove those components from the cluster.
+configure `containerd` and Kubernetes to use `urunc`, and provide a simple way to remove those components from the cluster.
 
 The daemonset automatically installs all required artifacts under `/opt/urunc` and configures `urunc` via a configuration file at `/etc/urunc/config.toml`.
 
 During installation, the following steps take place:
 
-- A RBAC role is created to allow `urunc-deploy` to run with privileged access.
+- An RBAC role is created to allow `urunc-deploy` to run with privileged access.
 - The `urunc-deploy` Pod is deployed with privileges on the host, and the `containerd` configuration is mounted inside the Pod.
 - `urunc-deploy` performs the following tasks:
     * Copies `urunc` and `containerd-shim-urunc-v2` binaries to the host under `/usr/local/bin`.
-    * Copies the hypervisor binaries to the host under `/opt/urunc/bin`. The
+    * Copies the monitor binaries to the host under `/opt/urunc/bin`. The
       `HYPERVISORS` environment variable of the DaemonSet names the ones to
       install, all of them by default.
-    * Copies QEMU data files to `/opt/urunc/share`.
+    * Copies QEMU data files to `/opt/urunc/share` and `virtiofsd` to
+      `/opt/urunc/libexec`, if QEMU is one of them.
     * Installs a configuration file at `/etc/urunc/config.toml`.
     * Registers `urunc` as a `containerd` runtime: with containerd 2.x through a
       drop-in file, and with containerd 1.x or k0s by adding the runtime to the
@@ -249,12 +276,12 @@ During installation, the following steps take place:
       it on every install and deletes it on uninstall.
     * Restarts `containerd`, if necessary.
     * Labels the Node with label `urunc.io/urunc-runtime=true`.
-- Finally, `urunc` is added as a runtime class in k8s.
+- Finally, `urunc` is added as a runtime class in Kubernetes.
 
 During cleanup, these changes are reverted:
 
 - The `urunc` and `containerd-shim-urunc-v2` binaries are deleted from `/usr/local/bin`.
-- The `/opt/urunc` directory containing hypervisor binaries and QEMU data files is deleted.
+- The `/opt/urunc` directory containing the monitor binaries, QEMU data files and `virtiofsd` is deleted.
 - The `/etc/urunc` configuration directory is deleted.
 - The `urunc` changes are removed from the `containerd` configuration:
     * The `urunc-deploy` drop-in file is deleted.
@@ -270,11 +297,12 @@ During cleanup, these changes are reverted:
 - The `urunc.io/urunc-runtime=true` label is removed from the Node.
 - The RBAC role, the `urunc-deploy` Pod and the runtime class are removed.
 
-> **Note:** Whenever `urunc-deploy` edits a `containerd` configuration file
-> (to add the runtime or the import line, or to remove them during cleanup),
-> the comments and formatting of that file are lost. With containerd 2.x,
-> configurations that already import `conf.d` (or `config-v3.toml.d` on
-> k3s/rke2) are never edited.
+!!! note
+    Whenever `urunc-deploy` edits a `containerd` configuration file
+    (to add the runtime or the import line, or to remove them during cleanup),
+    the comments and formatting of that file are lost. With containerd 2.x,
+    configurations that already import `conf.d` (or `config-v3.toml.d` on
+    k3s/rke2) are never edited.
 
 ### Customizing the urunc configuration
 
@@ -286,6 +314,8 @@ shipped default.
 
 Each variable name is the TOML path of the setting, upper-cased, with `.` and `-`
 replaced by `_`, and prefixed with `URUNC_`:
+
+<div class="table-tight" markdown>
 
 | Configuration key | Environment variable | Type |
 | --- | --- | --- |
@@ -306,6 +336,8 @@ replaced by `_`, and prefixed with `URUNC_`:
 | `extra_binaries.virtiofsd.options` | `URUNC_EXTRA_BINARIES_VIRTIOFSD_OPTIONS` | string |
 | `extra_binaries.virtiofsd.host_libs` | `URUNC_EXTRA_BINARIES_VIRTIOFSD_HOST_LIBS` | pathlist |
 
+</div>
+
 `<monitor>` is one of the monitors declared in `config.toml` (`qemu`,
 `firecracker`, `cloud-hypervisor`, `spt`, `hvt`, `hyperlight-unikraft`), e.g.
 `URUNC_MONITORS_HVT_DEFAULT_VCPUS`. Only the keys actually present for a monitor
@@ -316,7 +348,7 @@ trailing `/`. A `pathlist` variable sets a list of such paths, separated by `:`,
 e.g.
 `URUNC_MONITORS_QEMU_HOST_LIBS=/lib/x86_64-linux-gnu/libc.so.6:/lib64/ld-linux-x86-64.so.2`.
 
-Example — raise the default QEMU memory and enable debug logging:
+For instance, to raise the default QEMU memory and enable debug logging:
 
 ```yaml
         env:
@@ -327,7 +359,7 @@ Example — raise the default QEMU memory and enable debug logging:
 ```
 
 Overrides are validated before any change is made to the host. An invalid
-override aborts the installation with a descriptive error, leaving no urunc
+override aborts the installation with a descriptive error, leaving no `urunc`
 artifacts, configuration, or `containerd` changes behind. The following are
 rejected:
 
