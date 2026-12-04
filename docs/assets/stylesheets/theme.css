@@ -212,6 +212,31 @@
   }
 }
 
+/* The links of the breadcrumb are tall enough to tap. The negative margin
+ * keeps the line where it was. */
+.md-path__link {
+  margin: -0.3rem 0;
+  padding: 0.3rem 0;
+}
+
+/* The path holds the taller links and does not clip or scroll them, so the
+ * links and their focus ring stay whole. The negative margin keeps the page
+ * title where it was. A long path wraps. */
+.md-path {
+  margin-bottom: -0.3rem;
+  padding-bottom: 0.3rem;
+  overflow: visible;
+}
+
+.md-path__list {
+  flex-wrap: wrap;
+}
+
+.md-path__link:focus-visible {
+  outline-color: var(--md-accent-fg-color);
+  outline-offset: 0.1rem;
+}
+
 /*
  * Text
  */
