@@ -129,6 +129,7 @@
 }
 
 .md-typeset figure img {
+  height: auto;
   width: 100%;
 }
 
