@@ -815,6 +815,17 @@
   margin-top: auto;
 }
 
+/* The title, the rule, the text and the link of the cards in one row
+ * share their rows, so a title of two lines moves all the rules. */
+@supports (grid-template-rows: subgrid) {
+  .md-typeset .grid.cards:is(.use-cases, .trio) > ul > li {
+    display: grid;
+    grid-row: span 4;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+  }
+}
+
 /* Hero: the claim on the left, the evidence on the right */
 .md-typeset .hero {
   align-items: center;
@@ -934,9 +945,22 @@
   padding-top: 0.8rem;
 }
 
-/* Use cases: the only boxed section of the page */
+/* Use cases: the only boxed section of the page. The four cards sit in
+ * one, two or four columns, so that no card is left on a row alone. */
 .md-typeset .grid.use-cases {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  grid-template-columns: 1fr;
+}
+
+@media screen and (min-width: 37.5em) {
+  .md-typeset .grid.use-cases {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media screen and (min-width: 60em) {
+  .md-typeset .grid.use-cases {
+    grid-template-columns: repeat(4, 1fr);
+  }
 }
 
 .md-typeset .grid.use-cases > ul > li {
@@ -997,10 +1021,29 @@
   color: var(--md-typeset-a-color);
 }
 
-/* Explore the documentation: one row of links */
+/* Explore the documentation: one row of links. The six links sit in one,
+ * two, three or six columns, so that the rows are full. */
 .md-typeset .grid.links {
   gap: 0.4rem;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  grid-template-columns: 1fr;
+}
+
+@media screen and (min-width: 30em) {
+  .md-typeset .grid.links {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media screen and (min-width: 37.5em) {
+  .md-typeset .grid.links {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media screen and (min-width: 76.25em) {
+  .md-typeset .grid.links {
+    grid-template-columns: repeat(6, 1fr);
+  }
 }
 
 .md-typeset .grid.links > ul > li {
