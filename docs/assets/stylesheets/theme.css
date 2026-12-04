@@ -499,6 +499,16 @@
   color: var(--urunc-orange);
 }
 
+/* On phones, the tabs line up with the block below them instead of running
+ * to the edges of the screen */
+@media screen and (max-width: 44.984375em) {
+  .md-content__inner > .tabbed-set .tabbed-labels {
+    margin: 0;
+    max-width: 100%;
+    padding: 0;
+  }
+}
+
 /* Blocks inside tabs start right below the tab */
 .md-typeset .tabbed-block > div.highlight[class*="language-"]:only-child {
   border-top-left-radius: 0;
