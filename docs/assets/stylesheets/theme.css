@@ -277,6 +277,14 @@
   margin: 0.2rem 0 0 0.3rem;
 }
 
+/* A keyboard focus on a tab shows the same ring as the buttons. The down
+ * arrow key then opens the menu of the tab. */
+.md-tabs__link:focus-visible {
+  border-radius: 0.1rem;
+  outline: 0.1rem solid var(--md-accent-fg-color);
+  outline-offset: 0.15rem;
+}
+
 /* The menu continues the header, so the menu takes the header colors */
 .urunc-menu {
   background-color: var(--md-primary-fg-color);
@@ -348,7 +356,7 @@
 }
 
 .urunc-menu a:focus-visible {
-  outline-color: var(--md-accent-fg-color);
+  outline: 0.1rem solid var(--md-accent-fg-color);
   outline-offset: -0.1rem;
 }
 
