@@ -179,19 +179,12 @@
 }
 
 /* On phones, figures and recordings keep a readable size and scroll
- * sideways. They run to the edge of the screen, as the tables do, so that
- * they do not look cut. The caption stays in view, centered on the text. */
+ * sideways. Only the image scrolls, so the caption stays in view. The image
+ * runs to the edge of the screen, as the tables do, so it does not look cut. */
 @media screen and (max-width: 44.984375em) {
-  .md-typeset figure:has(img:is([src*=".svg"], [src$=".gif"])) {
+  .md-typeset figure:has(img:is([src*=".svg"], [src$=".gif"])) > p {
     margin-right: -0.8rem;
     overflow-x: auto;
-    width: auto;
-  }
-
-  .md-typeset figure:has(img:is([src*=".svg"], [src$=".gif"])) figcaption {
-    left: 0;
-    padding-right: 0.8rem;
-    position: sticky;
   }
 
   /* At this width, the 12-unit labels of the figures show at 10 px */
@@ -206,9 +199,10 @@
   }
 }
 
-/* The right edge of a wide figure fades out, so the figure looks cut and
- * invites a scroll. The fade goes away at the end of the figure. A figure
- * that fits has no scroll timeline, so the figure shows no fade. */
+/* The right edge of a wide image fades out, so the image looks cut and
+ * invites a scroll. The fade goes away at the end of the image. An image
+ * that fits has no scroll timeline, so the image shows no fade. The fade
+ * leaves the caption alone. */
 @keyframes urunc-scroll-fade {
   from {
     mask-position: 100% 0;
@@ -221,7 +215,7 @@
 
 @supports (animation-timeline: scroll()) {
   @media screen and (max-width: 44.984375em) {
-    .md-typeset figure:has(img:is([src*=".svg"], [src$=".gif"])) {
+    .md-typeset figure:has(img:is([src*=".svg"], [src$=".gif"])) > p {
       animation: urunc-scroll-fade linear both;
       animation-timeline: scroll(self inline);
       mask-image: linear-gradient(to left, transparent, #000 2.4rem);
