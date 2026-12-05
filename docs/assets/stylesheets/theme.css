@@ -302,6 +302,12 @@
   z-index: 1;
 }
 
+/* The shadow does not show on the dark page, so a line outlines the menu */
+[data-md-color-scheme="slate"] .urunc-menu {
+  border: 0.05rem solid var(--urunc-line);
+  border-top: 0;
+}
+
 /* The menu opens on hover after a short delay, so a pointer that only
  * crosses the tabs does not open it. The script sets the open class for
  * touch and for the keyboard. */
