@@ -298,11 +298,12 @@ body:has(.home) .md-header__title {
   outline-offset: 0.15rem;
 }
 
-/* The menu continues the header, so the menu takes the header colors */
+/* The menu continues the header, so the menu takes the header colors. A
+ * soft shadow lifts the menu off the page, which has a similar color. */
 .urunc-menu {
   background-color: var(--md-primary-fg-color);
   border-radius: 0 0 var(--urunc-radius) var(--urunc-radius);
-  box-shadow: var(--md-shadow-z2);
+  box-shadow: 0 0.6rem 1.6rem #0015241f, var(--md-shadow-z2);
   color: var(--md-primary-bg-color);
   font-size: 0.7rem;
   left: 0;
