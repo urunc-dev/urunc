@@ -32,6 +32,9 @@ type SPT struct {
 }
 
 func (s *SPT) Signal(pid int, signal unix.Signal) error {
+	if signal == unix.SIGTERM || signal == unix.SIGINT {
+		return s.Stop(pid)
+	}
 	return signalProcess(pid, signal)
 }
 
