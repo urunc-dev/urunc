@@ -46,5 +46,11 @@ nav:
           - developer-guide/development.md
           - developer-guide/debugging.md
           - developer-guide/timestamps.md
-          - developer-guide/*
           - API reference: https://pkg.go.dev/github.com/urunc-dev/urunc/pkg/unikontainers
+      # A title keeps the first page a link of its own, not the section page
+      - Project:
+          - Code of Conduct: developer-guide/Code-of-Conduct.md
+          - developer-guide/governance.md
+          - developer-guide/llm-policy.md
+          - developer-guide/maintainers.md
+          - developer-guide/security.md
