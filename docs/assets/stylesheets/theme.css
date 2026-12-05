@@ -1656,16 +1656,18 @@ body:has(.home) .md-header__title {
 }
 
 /* On wide screens the pills fill four columns, so the guests break 4 + 3
- * and the monitors 4 + 2, and no pill sits alone on a row. The pills of a
- * column share its width, so the columns line up. */
+ * and the monitors 4 + 2, and no pill sits alone on a row. Both groups
+ * share four equal columns, so the picker reads as a matrix. */
 @media screen and (min-width: 76.25em) {
   .md-typeset .pills {
     display: grid;
-    grid-template-columns: repeat(4, max-content);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   .md-typeset .pills .pill {
+    padding-inline: 0.3rem;
     text-align: center;
+    white-space: nowrap;
   }
 }
 
