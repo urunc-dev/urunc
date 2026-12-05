@@ -1253,8 +1253,15 @@
   --urunc-kicker: #8fd0c4;
 }
 
+/* The light text of the sections is darker than the theme default, so the
+ * text keeps a contrast of at least 4.5:1 on the tint as well */
 .home-section {
+  --md-default-fg-color--light: #000000b8;
   padding: 5rem 0;
+}
+
+[data-md-color-scheme="slate"] .home-section {
+  --md-default-fg-color--light: hsla(var(--md-hue), 15%, 90%, 0.72);
 }
 
 .home-section--tint {
