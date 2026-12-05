@@ -1741,6 +1741,14 @@ body:has(.home) .md-header__title {
   margin: 0;
 }
 
+/* On medium screens the wide drawing is narrower than the text above, so
+ * the figure is centered in the section */
+@media screen and (min-width: 45em) and (max-width: 76.234375em) {
+  .md-typeset .home figure {
+    margin-inline: auto;
+  }
+}
+
 .md-typeset .home-more {
   display: block;
   margin-top: 1.2rem;
