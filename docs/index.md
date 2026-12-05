@@ -225,7 +225,7 @@ registries, and it works with Docker, nerdctl, Kubernetes and Knative, next to
 A pod selects `urunc` with its RuntimeClass. `urunc` boots the workload
 container in a guest and hands the pause container and the sidecars over to
 `runc`. So untrusted code sits behind a guest boundary, and the proxies and
-agents of the platform keep working next to it.
+agents of the platform keep working next&nbsp;to&nbsp;it.
 
 </div>
 
