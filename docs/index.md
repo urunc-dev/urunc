@@ -64,8 +64,7 @@ spec:
 
 </div>
 
-NGINX as a Unikraft unikernel, on QEMU or Firecracker. The monitor is the
-process of the container.
+NGINX as a Unikraft unikernel, on QEMU or Firecracker.
 { .home-hero__note }
 
 </div>
@@ -90,9 +89,8 @@ process of the container.
 
 ## Two walls: the guest and the confined monitor { #sandboxed }
 
-The application runs on its own guest kernel, behind the boundary of a virtual
-machine or of a software sandbox. On the host, the monitor is the process of
-the container, and `urunc` confines the monitor as well: own namespaces and
+The application runs on its own guest kernel, behind a VM or a software
+sandbox. On the host, `urunc` confines the monitor as well: own namespaces and
 rootfs, no host libraries by default, a non-root user and seccomp filters.
 
 [:octicons-arrow-right-24: How urunc confines the monitor](overview.md#a-confined-monitor)
@@ -120,11 +118,10 @@ rootfs, no host libraries by default, a non-root user and seccomp filters.
 
 ## Starts like a container, and stays as small { #fast-and-lightweight }
 
-The monitor is the process of the container. There is no agent in the guest
-and no helper process on the host, so a sandbox costs little more than the
-application. NGINX in a Linux guest on Firecracker answers 30 ms after the
-same container with `runc`, and a Raspberry Pi 5 ran up to 430 pods, each in
-a sandbox of its own.
+The monitor is the process of the container: no agent in the guest, no helper
+process on the host. NGINX in a Linux guest on Firecracker answers 30 ms after
+the same container with `runc`, and a Raspberry Pi 5 ran up to 430 pods, each
+in its own sandbox.
 
 [:octicons-arrow-right-24: See the benchmarks](benchmarks.md)
 
@@ -136,7 +133,7 @@ a sandbox of its own.
 <div class="bars__row"><span class="bars__name"><code>urunc</code><small>Linux on Firecracker</small></span><span class="bars__track"><span class="bars__fill" style="--value: 440"></span></span><span class="bars__value">440 ms</span></div>
 <div class="bars__row"><span class="bars__name"><code>urunc</code><small>Unikraft on Firecracker</small></span><span class="bars__track"><span class="bars__fill" style="--value: 457"></span></span><span class="bars__value">457 ms</span></div>
 </div>
-<p class="home-visual__note">Median of 10 runs, from <code>nerdctl run</code> to the first HTTP answer. See the <a href="benchmarks/#time-to-the-first-response">setup and the method</a>.</p>
+<p class="home-visual__note">Median of 10 runs, from <code>nerdctl run</code> to the first HTTP answer. <a href="benchmarks/#time-to-the-first-response">Setup and method</a>.</p>
 </div>
 </div>
 
@@ -147,9 +144,9 @@ a sandbox of its own.
 
 ## Your guest and your monitor, per container { #flexible }
 
-The image names the guest to boot and the monitor to boot the guest on. So
-one node can run a Unikraft unikernel on Firecracker next to an unmodified
-container image over Linux on QEMU. New guests and monitors plug in behind
+Two annotations of the image name the guest and the monitor. So one node runs
+a Unikraft unikernel on Firecracker next to an unmodified container image over
+Linux on QEMU. New guests and monitors plug in behind
 two small interfaces, on x86_64 and aarch64.
 
 [:octicons-arrow-right-24: See the supported platforms](supported-platforms.md)
@@ -181,7 +178,7 @@ two small interfaces, on x86_64 and aarch64.
 <div><dt>com.urunc.unikernel.<wbr>hypervisor</dt><dd data-out="monitor">firecracker</dd></div>
 </dl>
 </div>
-<p class="home-visual__note">Dashed pills do not go with the last pick. Two annotations of the image name the pair. Read about <a data-out="guest-link" href="unikernel-support/#unikraft">Unikraft</a> and <a data-out="monitor-link" href="hypervisor-support/#aws-firecracker">Firecracker</a>.</p>
+<p class="home-visual__note">Dashed pills do not go with the last pick. Read about <a data-out="guest-link" href="unikernel-support/#unikraft">Unikraft</a> and <a data-out="monitor-link" href="hypervisor-support/#aws-firecracker">Firecracker</a>.</p>
 </div>
 </div>
 
@@ -224,10 +221,10 @@ registries, and it works with Docker, nerdctl, Kubernetes and Knative, next to
 
 ## Sandbox the workload, keep the sidecars { #kubernetes }
 
-A pod selects `urunc` with its RuntimeClass. `urunc` boots the container of
-the workload in a guest, and hands the pause container and the sidecars over
-to `runc`. So the untrusted code sits behind the boundary of a guest, and the
-proxies and agents of the platform keep working next to it.
+A pod selects `urunc` with its RuntimeClass. `urunc` boots the workload
+container in a guest and hands the pause container and the sidecars over to
+`runc`. So untrusted code sits behind a guest boundary, and the proxies and
+agents of the platform keep working next to it.
 
 </div>
 
@@ -260,8 +257,8 @@ proxies and agents of the platform keep working next to it.
 
     ---
 
-    Run code that nobody reviewed behind a VM boundary, with access only to
-    the files that the container shares.
+    Unreviewed code runs behind a VM boundary and sees only the files that
+    the container shares.
 
     [:octicons-arrow-right-24: Sandbox an AI agent](tutorials/ai-agent.md)
 
@@ -270,7 +267,7 @@ proxies and agents of the platform keep working next to it.
     ---
 
     Small guests start fast and need little memory, so functions scale out
-    and back to zero. `urunc` works with Knative Serving.
+    and back to zero.
 
     [:octicons-arrow-right-24: Knative and urunc](tutorials/knative.md)
 
@@ -278,8 +275,8 @@ proxies and agents of the platform keep working next to it.
 
     ---
 
-    A throwaway VM for every build or test job. Jobs stay container images,
-    so they fit the pipelines and registries already in place.
+    A throwaway VM for every build or test job. Jobs stay container images
+    in the same pipelines.
 
     [:octicons-arrow-right-24: Run a container](getting-started/index.md)
 
@@ -287,8 +284,7 @@ proxies and agents of the platform keep working next to it.
 
     ---
 
-    Small guests leave room for hundreds of sandboxes on a single board,
-    such as a Raspberry Pi 5.
+    Hundreds of sandboxes fit on a single board, such as a Raspberry Pi 5.
 
     [:octicons-arrow-right-24: The density benchmark](benchmarks.md#density-on-a-raspberry-pi)
 
@@ -309,7 +305,7 @@ and [when not to use urunc](overview.md#when-not-to-use-urunc).
 ## Built in the open
 
 `urunc` is a [Cloud Native Computing Foundation](https://cncf.io) sandbox
-project. Join the monthly meeting, ask in Slack, or open a pull request.
+project.
 
 <ul class="home-links">
 <li><a href="https://cloud-native.slack.com/archives/C08V201G35J">Slack</a></li>
