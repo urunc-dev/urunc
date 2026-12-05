@@ -332,6 +332,8 @@
   break-inside: avoid;
 }
 
+/* A margin separates a group from the links above it. The top of a column
+ * drops the margin, so the two columns start on one line. */
 .urunc-menu__group {
   margin-top: 0.3rem;
 }
@@ -341,8 +343,6 @@
     transition: none;
   }
 }
-/* A margin separates a group from the links above it. The top of a column
- * drops the margin, so the two columns start on one line. */
 
 /*
  * Text
@@ -410,7 +410,8 @@
  * table is bold, so its links stand out already. */
 .md-typeset :is(p, li, dd, td:not(:first-child)) a:not(
     .md-button, .pill, .headerlink, .footnote-ref, .footnote-backref,
-    .grid a, .hero-badge a, :has(img, .twemoji)
+    .grid a, .home-eyebrow a, .home-claims a, .home-links a,
+    :has(img, .twemoji)
   ),
 .md-copyright a {
   text-decoration: underline;
@@ -581,7 +582,8 @@
 }
 
 /* Terminal: dark in both color schemes */
-.md-typeset div.language-console {
+.md-typeset div.language-console,
+.md-typeset .home-demo div.highlight {
   --md-code-bg-color: var(--urunc-navy);
   --md-code-bg-color--light: #001524b3;
   --md-code-bg-color--lighter: #0015244d;
@@ -973,89 +975,471 @@
   }
 }
 
-/* Hero: the claim on the left, the evidence on the right */
-.md-typeset .hero {
-  align-items: center;
-  display: grid;
-  gap: 2.4rem;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-  margin: 1.6rem 0 2.4rem;
+/* The bands of the home page are as wide as the window. The content of a
+ * band stays on the grid of the header. */
+.md-main__inner:has(.home) {
+  margin: 0;
+  max-width: none;
 }
 
-@media screen and (max-width: 60em) {
-  .md-typeset .hero {
-    gap: 1.6rem;
-    grid-template-columns: minmax(0, 1fr);
-  }
+.md-content__inner:has(> .home) {
+  margin: 0;
+  padding: 0;
 }
 
-.md-typeset .hero h1 {
-  color: var(--md-default-fg-color);
-  font-size: clamp(1.9rem, 4.2vw, 2.9rem);
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 1.08;
-  margin: 0 0 0.8rem;
-  text-wrap: balance;
-}
-
-.md-typeset .hero h1 .headerlink {
+.md-content__inner:has(> .home)::before {
   display: none;
 }
 
-.md-typeset .hero-badge {
-  margin: 0 0 0.8rem;
+.home-wrap {
+  margin: 0 auto;
+  max-width: 61rem;
+  padding: 0 0.8rem;
 }
 
-.md-typeset .hero-badge a {
-  border: 0.05rem solid var(--urunc-line);
-  border-radius: 1rem;
-  color: var(--md-default-fg-color--light);
-  display: inline-block;
-  font-size: 0.65rem;
+/* Hero: the claim and a command to run, on the navy of the palette */
+.home-hero,
+.home-band {
+  --md-default-fg-color: var(--urunc-paper);
+  --md-default-fg-color--light: #fafaffc7;
+  --md-typeset-a-color: var(--urunc-orange);
+  --md-accent-fg-color: var(--urunc-orange-light);
+  --md-code-bg-color: #fafaff1a;
+  --md-code-fg-color: var(--urunc-paper);
+  background-color: var(--urunc-navy);
+  color: var(--urunc-paper);
+  overflow: hidden;
+  position: relative;
+}
+
+.home-hero {
+  padding-top: 4rem;
+}
+
+/* A glow in the teal of the palette and a faint grid behind the hero */
+.home-hero::before,
+.home-band::before {
+  background-image:
+    radial-gradient(
+      50rem 28rem at 88% 0%,
+      #15616d99,
+      transparent 70%
+    ),
+    linear-gradient(#fafaff0a 0.05rem, transparent 0.05rem),
+    linear-gradient(90deg, #fafaff0a 0.05rem, transparent 0.05rem);
+  background-size: auto, 2.4rem 2.4rem, 2.4rem 2.4rem;
+  content: "";
+  inset: 0;
+  mask-image: linear-gradient(105deg, transparent 25%, #000 90%);
+  pointer-events: none;
+  position: absolute;
+}
+
+.home-hero > .home-wrap,
+.home-band > .home-wrap {
+  position: relative;
+}
+
+.home-hero__grid {
+  align-items: center;
+  display: grid;
+  gap: 2.4rem;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+}
+
+.home-eyebrow,
+.home-kicker {
+  font-family: var(--md-code-font-family);
+  font-size: 0.6rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
-  padding: 0.2rem 0.6rem;
+  letter-spacing: 0.1em;
+  line-height: 1.4;
+  margin: 0 0 0.8rem;
+  text-transform: uppercase;
 }
 
-.md-typeset .hero-text {
+.md-typeset .home-eyebrow a {
+  color: var(--urunc-orange);
+  text-decoration: none;
+}
+
+.md-typeset .home-eyebrow a::before {
+  background-color: currentColor;
+  border-radius: 50%;
+  content: "";
+  display: inline-block;
+  height: 0.35rem;
+  margin-right: 0.5rem;
+  vertical-align: 0.05rem;
+  width: 0.35rem;
+}
+
+.md-typeset .home-hero h1 {
+  color: var(--urunc-paper);
+  font-size: clamp(2rem, calc(1rem + 3.4vw), 3rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.05;
+  margin: 0 0 1.2rem;
+  max-width: 11em;
+}
+
+.md-typeset .home-lead {
   color: var(--md-default-fg-color--light);
   font-size: 0.95rem;
-  line-height: 1.55;
-  margin: 0 0 1.2rem;
-  max-width: 30rem;
-  text-wrap: pretty;
+  line-height: 1.6;
+  margin: 0 0 1.6rem;
+  max-width: 28em;
 }
 
-.md-typeset .hero .md-button {
-  margin: 0.2rem 0.4rem 0.2rem 0;
+.md-typeset .home-hero .md-button {
+  margin: 0 0.4rem 0.4rem 0;
 }
 
-/* Guests and monitors card */
-.md-typeset .flex-card {
-  background: var(--urunc-surface);
-  border: 0.05rem solid var(--urunc-line);
+.md-typeset .home-hero .md-button:not(.md-button--primary) {
+  border-color: #fafaff4d;
+}
+
+/* The command to run: a terminal with a tab for every client */
+.home-demo {
+  background-color: #04202fd9;
+  border: 0.05rem solid #fafaff24;
   border-radius: var(--urunc-radius-lg);
-  box-shadow: 0 0.1rem 0.6rem var(--urunc-shadow);
-  padding: 1.2rem;
+  box-shadow: 0 1.2rem 3rem #00000059;
+  min-width: 0;
+  overflow: hidden;
 }
 
-.md-typeset .flex-card p {
+/* The terminal keeps its place when a longer tab opens */
+.home-hero__side {
+  align-self: start;
+  margin-top: 3.2rem;
+  min-width: 0;
+}
+
+.md-typeset .home-hero__note {
+  color: var(--md-default-fg-color--light);
+  font-size: 0.7rem;
+  margin: 0.9rem 0 0;
+}
+
+.md-typeset .home-demo .tabbed-set {
   margin: 0;
 }
 
-.md-typeset .flex-title {
-  color: var(--md-default-fg-color);
-  font-size: 0.85rem;
-  font-weight: 700;
+.md-typeset .home-demo .tabbed-labels {
+  box-shadow: 0 -0.05rem #fafaff24 inset;
+  padding: 0 0.4rem;
 }
 
-.md-typeset .flex-label {
+.md-typeset .home-demo div.highlight[class*="language-"] {
+  --md-code-bg-color: transparent;
+  border: 0;
+  border-radius: 0;
+  margin: 0;
+}
+
+.md-typeset .home-demo div.highlight[class*="language-"]::before {
+  display: none;
+}
+
+.md-typeset .home-demo pre > code {
+  font-size: 0.65rem;
+  line-height: 1.7;
+  padding: 1rem 1.2rem 1.2rem;
+}
+
+.md-typeset .home-demo .md-code__nav {
+  top: 0.3rem;
+}
+
+/* The three claims of the page close the hero and lead to their sections */
+.md-typeset .home ul.home-claims {
+  border-top: 0.05rem solid #fafaff24;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  list-style: none;
+  margin: 3.6rem 0 0;
+  padding: 0;
+}
+
+.md-typeset .home ul.home-claims li {
+  margin: 0;
+}
+
+.md-typeset .home ul.home-claims li + li {
+  border-left: 0.05rem solid #fafaff24;
+}
+
+.md-typeset .home ul.home-claims a {
+  color: var(--md-default-fg-color--light);
+  display: block;
+  font-size: 0.75rem;
+  height: 100%;
+  line-height: 1.5;
+  padding: 1.2rem 1.2rem 1.5rem;
+  text-decoration: none;
+  transition: background-color 150ms, color 150ms;
+}
+
+.md-typeset .home ul.home-claims li:first-child a {
+  padding-left: 0;
+}
+
+.md-typeset .home ul.home-claims a:is(:hover, :focus-visible) {
+  color: var(--urunc-paper);
+}
+
+.md-typeset .home ul.home-claims li:not(:first-child) a:is(:hover, :focus-visible) {
+  background-color: #fafaff0d;
+}
+
+.home-claims__key {
+  color: var(--urunc-orange);
+  display: block;
+  font-family: var(--md-code-font-family);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  margin-bottom: 0.3rem;
+  text-transform: uppercase;
+}
+
+.home-claims__key::after {
+  content: "\2192";
+  display: inline-block;
+  margin-left: 0.4rem;
+  transition: transform 150ms;
+}
+
+.home-claims a:is(:hover, :focus-visible) .home-claims__key::after {
+  transform: translateX(0.2rem);
+}
+
+/* Sections: a kicker, a heading and one idea each */
+:root {
+  --urunc-kicker: var(--urunc-teal);
+}
+
+[data-md-color-scheme="slate"] {
+  --urunc-kicker: #8fd0c4;
+}
+
+.home-section {
+  padding: 5rem 0;
+}
+
+.home-section--tint {
+  background-color: var(--urunc-track);
+}
+
+.home-kicker {
+  color: var(--urunc-kicker);
+}
+
+.md-typeset .home h2 {
+  font-size: clamp(1.4rem, calc(1rem + 1.4vw), 1.8rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  margin: 0 0 0.9rem;
+}
+
+.md-typeset .home h2 .headerlink {
+  display: none;
+}
+
+.home-head {
+  margin-bottom: 2.4rem;
+  max-width: 32rem;
+}
+
+.md-typeset :is(.home-head, .home-row__text) > p:not([class]) {
+  color: var(--md-default-fg-color--light);
+  font-size: 0.85rem;
+  line-height: 1.65;
+}
+
+/* A claim next to its evidence. Every second row is mirrored. */
+.home-row {
+  align-items: center;
+  display: grid;
+  gap: 3.6rem;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+}
+
+.home-row + .home-row {
+  margin-top: 5.5rem;
+}
+
+.home-row:nth-of-type(even) > .home-row__text {
+  order: 2;
+}
+
+.md-typeset .home-row__text > p:last-child {
+  margin-bottom: 0;
+}
+
+.md-typeset .home :is(.home-row__text, .home-wrap) > p > a:has(> .twemoji) {
+  display: inline-block;
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 0.15rem 0;
+  text-decoration: none;
+}
+
+.home-visual {
+  background-color: var(--urunc-surface);
+  border: 0.05rem solid var(--urunc-line);
+  border-radius: var(--urunc-radius-lg);
+  box-shadow:
+    0 0.1rem 0.4rem var(--urunc-shadow),
+    0 1.6rem 2.4rem -1.4rem var(--urunc-shadow);
+  padding: 1.4rem;
+}
+
+.md-typeset .home-visual__note {
   color: var(--md-default-fg-color--light);
   font-size: 0.65rem;
+  line-height: 1.5;
+  margin: 1rem 0 0;
+}
+
+/* Sandboxed: the boundaries around the application, from the host inwards */
+.rings__ring {
+  border: 0.05rem solid var(--urunc-line);
+  border-radius: var(--urunc-radius-lg);
+  padding: 1.8rem 0.7rem 0.7rem;
+  position: relative;
+}
+
+.rings > .rings__ring {
+  background-color: var(--urunc-track);
+}
+
+.rings > .rings__ring > .rings__ring {
+  background-color: var(--urunc-surface);
+}
+
+.rings > .rings__ring > .rings__ring > .rings__ring {
+  background-color: #15616d14;
+  border-color: #15616d66;
+}
+
+.rings > .rings__ring > .rings__ring > .rings__ring > .rings__ring {
+  background-color: #ff7d0014;
+  border-color: #ff7d0099;
+}
+
+.rings__label {
+  color: var(--md-default-fg-color--light);
+  font-size: 0.65rem;
+  left: 0.8rem;
+  line-height: 1.4;
+  position: absolute;
+  right: 0.8rem;
+  top: 0.5rem;
+}
+
+.rings__label b {
+  color: var(--md-default-fg-color);
+  font-family: var(--md-code-font-family);
+  font-size: 0.6rem;
+  letter-spacing: 0.08em;
+  margin-right: 0.3rem;
+  text-transform: uppercase;
+}
+
+.rings__core {
+  background-color: var(--urunc-orange);
+  border-radius: var(--urunc-radius);
+  color: var(--urunc-navy);
+  font-size: 0.75rem;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  margin-top: 0.8rem !important;
+  padding: 0.7rem;
+  text-align: center;
+}
+
+/* Fast: the time of urunc next to the time of runc, on one scale */
+.md-typeset .bars__title {
+  font-size: 0.75rem;
+  font-weight: 700;
+  margin: 0 0 0.6rem;
+}
+
+.bars__row {
+  align-items: center;
+  display: grid;
+  gap: 0.8rem;
+  grid-template-columns: 8.2rem minmax(0, 1fr) 3.2rem;
+  padding: 0.5rem 0;
+}
+
+.bars__row + .bars__row {
+  border-top: 0.05rem solid var(--urunc-track);
+}
+
+.md-typeset .bars__name code {
+  background: none;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0;
+}
+
+.md-typeset .bars__name small {
+  color: var(--md-default-fg-color--light);
+  display: block;
+  font-size: 0.6rem;
+  line-height: 1.3;
+}
+
+.bars__track {
+  background-color: var(--urunc-track);
+  border-radius: 1rem;
+  height: 0.6rem;
+  overflow: hidden;
+}
+
+.bars__fill {
+  background-color: var(--urunc-orange);
+  border-radius: inherit;
+  display: block;
+  height: 100%;
+  width: calc(var(--value) / 500 * 100%);
+}
+
+.bars__fill--base {
+  background-color: var(--urunc-teal);
+}
+
+.bars__value {
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  text-align: right;
+}
+
+/* On phones, the bar takes a line of its own below the name */
+@media screen and (max-width: 29.9844em) {
+  .bars__row {
+    gap: 0.4rem 0.8rem;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .bars__track {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+/* Flexible: the guests and the monitors, as links to their sections */
+.md-typeset .matrix__label {
+  color: var(--md-default-fg-color--light);
+  font-family: var(--md-code-font-family);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  margin: 0 0 0.5rem;
   text-transform: uppercase;
 }
 
@@ -1063,39 +1447,46 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;
-  margin-top: 0.4rem !important;
+  margin: 0;
+}
+
+.md-typeset .pills + .matrix__label {
+  margin-top: 1.2rem;
 }
 
 .md-typeset .pills .pill {
-  background: var(--urunc-track);
+  background-color: var(--urunc-track);
   border: 0.05rem solid var(--urunc-line);
-  border-radius: 1rem;
+  border-radius: 2rem;
   color: var(--md-default-fg-color);
   font-size: 0.7rem;
-  font-weight: 400;
-  padding: 0.2rem 0.6rem;
+  padding: 0.3rem 0.75rem;
+  text-decoration: none;
   transition: border-color 150ms, color 150ms;
 }
 
-.md-typeset .pills .pill:focus,
-.md-typeset .pills .pill:hover {
-  border-color: var(--md-accent-fg-color);
+.md-typeset .pills .pill:is(:hover, :focus-visible) {
+  border-color: var(--urunc-orange);
   color: var(--md-accent-fg-color);
 }
 
-.md-typeset .flex-note {
-  border-top: 0.05rem solid var(--urunc-line);
-  color: var(--md-default-fg-color--light);
-  font-size: 0.7rem;
-  line-height: 1.5;
-  margin-top: 1.2rem !important;
-  padding-top: 0.8rem;
+/* The figure of the stack sits on the tint of its section */
+.md-typeset .home figure {
+  margin: 0 auto;
+  max-width: 40rem;
 }
 
-/* Use cases: the only boxed section of the page. The four cards sit in
- * one, two or four columns, so that no card is left on a row alone. */
+.md-typeset .home-more {
+  display: block;
+  margin-top: 2rem;
+  text-align: center;
+}
+
+/* Use cases: four cards in one, two or four columns, so that no card is
+ * left on a row alone */
 .md-typeset .grid.use-cases {
   grid-template-columns: 1fr;
+  margin: 0;
 }
 
 @media screen and (min-width: 37.5em) {
@@ -1114,7 +1505,7 @@
   background: var(--urunc-surface);
   border: 0.05rem solid var(--urunc-line);
   border-radius: var(--urunc-radius-lg);
-  box-shadow: 0 0.1rem 0.6rem var(--urunc-shadow);
+  box-shadow: 0 0.1rem 0.4rem var(--urunc-shadow);
   transition: border-color 150ms, transform 150ms;
 }
 
@@ -1127,75 +1518,136 @@
   color: var(--urunc-orange);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .md-typeset .grid.use-cases > ul > li {
-    transition: none;
-  }
-  .md-typeset .grid.use-cases > ul > li:hover {
-    transform: none;
-  }
+.md-typeset .home-aside {
+  color: var(--md-default-fg-color--light);
+  font-size: 0.75rem;
+  margin: 2rem 0 0;
 }
 
-/* Why urunc: a feature list without boxes */
-.md-typeset .grid.features {
-  gap: 1.6rem 2.4rem;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+/* Community: the page ends on the navy of the hero */
+.home-band {
+  padding: 4.5rem 0;
 }
 
-.md-typeset .grid.features > ul {
-  display: contents;
+.home-band > .home-wrap {
+  align-items: center;
+  display: grid;
+  gap: 3rem;
+  grid-template-columns: minmax(0, 1fr) auto;
 }
 
-.md-typeset .grid.features > ul > li {
+.md-typeset .home-band h2 {
+  color: var(--urunc-paper);
+}
+
+.md-typeset .home-band__text > p {
+  color: var(--md-default-fg-color--light);
+  font-size: 0.85rem;
+  max-width: 30em;
+}
+
+.md-typeset .home ul.home-links {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  list-style: none;
+  margin: 1.4rem 0 0;
+  padding: 0;
+}
+
+.md-typeset .home ul.home-links li {
   margin: 0;
 }
 
-.md-typeset .grid.features > ul > li > hr {
-  display: none;
+.md-typeset .home ul.home-links a {
+  border: 0.05rem solid #fafaff4d;
+  border-radius: 2rem;
+  color: var(--urunc-paper);
+  display: block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0.4rem 0.9rem;
+  text-decoration: none;
+  transition: border-color 150ms, color 150ms;
 }
 
-.md-typeset .grid.features > ul > li > p {
-  margin: 0.2rem 0;
+.md-typeset .home ul.home-links a:is(:hover, :focus-visible) {
+  border-color: var(--urunc-orange);
+  color: var(--urunc-orange);
 }
 
-.md-typeset .grid.features > ul > li > p:last-of-type {
-  margin-top: auto;
+.home-band__cncf img {
+  display: block;
+  height: auto;
+  width: 16rem;
 }
 
-.md-typeset .grid.features .lg {
-  color: var(--md-typeset-a-color);
+/* The footer follows a navy band, so a line separates the two */
+.md-main:has(.home) + .md-footer {
+  border-top: 0.05rem solid #fafaff24;
 }
 
-/* Explore the documentation: one row of links. The six links sit in one,
- * two, three or six columns, so that the rows are full. */
-.md-typeset .grid.links {
-  gap: 0.4rem;
-  grid-template-columns: 1fr;
-}
+/* On tablets and phones, the columns of a band stack */
+@media screen and (max-width: 59.9844em) {
+  .home-hero__grid,
+  .home-row,
+  .home-band > .home-wrap {
+    gap: 2rem;
+    grid-template-columns: minmax(0, 1fr);
+  }
 
-@media screen and (min-width: 30em) {
-  .md-typeset .grid.links {
-    grid-template-columns: repeat(2, 1fr);
+  .home-row:nth-of-type(even) > .home-row__text {
+    order: 0;
+  }
+
+  .home-hero {
+    padding-top: 2.4rem;
+  }
+
+  .home-hero__side {
+    margin-top: 0;
+  }
+
+  .md-typeset .home ul.home-claims {
+    grid-template-columns: 1fr;
+    margin-top: 2.4rem;
+  }
+
+  .md-typeset .home ul.home-claims li + li {
+    border-left: 0;
+    border-top: 0.05rem solid #fafaff24;
+  }
+
+  .md-typeset .home ul.home-claims a {
+    padding: 0.9rem 0;
+  }
+
+  .home-section {
+    padding: 3.2rem 0;
+  }
+
+  .home-row + .home-row {
+    margin-top: 3.6rem;
+  }
+
+  .home-band {
+    padding: 3.2rem 0;
   }
 }
 
-@media screen and (min-width: 37.5em) {
-  .md-typeset .grid.links {
-    grid-template-columns: repeat(3, 1fr);
+@media (prefers-reduced-motion: reduce) {
+  .md-typeset .grid.use-cases > ul > li,
+  .md-typeset .home ul.home-claims a,
+  .home-claims__key::after,
+  .md-typeset .pills .pill,
+  .md-typeset .home ul.home-links a {
+    transition: none;
   }
-}
 
-@media screen and (min-width: 76.25em) {
-  .md-typeset .grid.links {
-    grid-template-columns: repeat(6, 1fr);
+  .md-typeset .grid.use-cases > ul > li:hover,
+  .home-claims a:is(:hover, :focus-visible) .home-claims__key::after {
+    transform: none;
   }
-}
-
-.md-typeset .grid.links > ul > li {
-  border-radius: var(--urunc-radius);
-  padding: 0.6rem 0.8rem;
 }
 
 .md-typeset .md-button {
