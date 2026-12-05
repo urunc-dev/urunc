@@ -123,13 +123,12 @@ body:has(.home) .md-header__title {
   color: var(--urunc-paper);
 }
 
-/* A section with a page of its own looks like the sections next to it.
- * The title of the tab in the side bar is gray as well, so only the current
- * page stands out. */
+/* A section with a page of its own has the color of the text, so its title
+ * reads as a link. The titles of the other sections stay gray labels. */
 @media screen and (min-width: 76.25em) {
   .md-nav--primary .md-nav__item--section
     > .md-nav__container > a.md-nav__link:not(.md-nav__link--active, :hover) {
-    color: var(--md-default-fg-color--light);
+    color: var(--md-default-fg-color);
   }
 }
 
@@ -403,6 +402,13 @@ body:has(.home) .md-header__title {
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+}
+
+/* A group title that opens a page ends in the arrow of the claims, so the
+ * title reads as a link */
+.urunc-menu a.urunc-menu__title::after {
+  content: "\2192";
+  margin-left: 0.4rem;
 }
 
 /* The first entry opens the page of the section, so a line sets it apart
