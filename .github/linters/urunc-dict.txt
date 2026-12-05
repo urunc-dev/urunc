@@ -27,6 +27,7 @@ Ifindex
 Inclusivity
 Infof
 Knative
+KubeVirt
 LAZYTIME
 LIBCONTAINER
 LOGLEVEL
@@ -34,8 +35,8 @@ LOGPIPE
 MANDLOCK
 Mainas
 Mewz
-cgroupfs
 Plex
+cgroupfs
 SECURITYFS
 DEBUGFS
 TRACEFS
@@ -45,6 +46,7 @@ BINFMTFS
 NSFS
 configfs
 fusectl
+libvirt
 mqueue
 uapi
 Mirred

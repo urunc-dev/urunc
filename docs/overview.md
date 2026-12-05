@@ -54,6 +54,12 @@ The containers that are not packaged for `urunc`, such as the pause container
 and the sidecars of a pod, are handed over to `runc`. As a result, both kinds of
 containers can live in the same pod.
 
+<figure markdown>
+[![In a pod with the urunc runtime class, the container of the workload runs inside a guest, a VM or a sandbox, and its process on the host is the monitor. The sidecars and the pause container of the pod are plain containers on the kernel of the host. The kubelet asks containerd through CRI, containerd starts the urunc shim and the shim invokes urunc for every container. urunc executes the monitor for the workload and hands the other containers over to runc.](assets/images/urunc-pod-light.svg#only-light)](assets/images/urunc-pod-light.svg)
+[![In a pod with the urunc runtime class, the container of the workload runs inside a guest, a VM or a sandbox, and its process on the host is the monitor. The sidecars and the pause container of the pod are plain containers on the kernel of the host. The kubelet asks containerd through CRI, containerd starts the urunc shim and the shim invokes urunc for every container. urunc executes the monitor for the workload and hands the other containers over to runc.](assets/images/urunc-pod-dark.svg#only-dark)](assets/images/urunc-pod-dark.svg)
+<figcaption>A pod with the urunc runtime class: the workload in a guest, the sidecars next to it</figcaption>
+</figure>
+
 ### The guest and the monitor that fit the application
 
 `urunc` is not tied to a specific guest or monitor. The choice is made per
