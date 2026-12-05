@@ -1525,6 +1525,20 @@ body:has(.home) .md-header__title {
   margin: 0;
 }
 
+/* On wide screens the pills fill four columns, so the guests break 4 + 3
+ * and the monitors 4 + 2, and no pill sits alone on a row. The pills of a
+ * column share its width, so the columns line up. */
+@media screen and (min-width: 76.25em) {
+  .md-typeset .pills {
+    display: grid;
+    grid-template-columns: repeat(4, max-content);
+  }
+
+  .md-typeset .pills .pill {
+    text-align: center;
+  }
+}
+
 .md-typeset .pills + .matrix__label {
   margin-top: 1.2rem;
 }
