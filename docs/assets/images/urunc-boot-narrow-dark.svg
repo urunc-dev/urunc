@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 590" width="360" height="590" role="img" aria-labelledby="t d">
+<title id="t">Time from nerdctl run to the first HTTP answer</title>
+<desc id="d">Median time until NGINX answers, as a multiple of the runc time. Each bar, except the one of Kata Containers, is split into the phases of the run.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1.5L9 5L1 8.5z" fill="#9eaab3"/></marker></defs>
+<rect x="12" y="12" width="14" height="14" rx="3" fill="#5b6878"/>
+<text x="34" y="24" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="400" fill="#a3afb8" text-anchor="start">to create: snapshot, CNI and shim</text>
+<rect x="12" y="34" width="14" height="14" rx="3" fill="#4fa3b0"/>
+<text x="34" y="46" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="400" fill="#a3afb8" text-anchor="start">create and start</text>
+<rect x="160" y="34" width="14" height="14" rx="3" fill="#ff7d00"/>
+<text x="182" y="46" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="400" fill="#a3afb8" text-anchor="start">to answer</text>
+<text x="12" y="78" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="15" font-weight="600" fill="#e8edf0" text-anchor="start">runc</text>
+<text x="348" y="78" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" fill="#a3afb8" text-anchor="end"><tspan font-weight="600" fill="#e8edf0">1.00×</tspan><tspan dx="7">410 ms</tspan></text>
+<text x="12" y="94" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="start">nginx:alpine</text>
+<path d="M12.0 98V128" stroke="#3a4555" stroke-width="1"/>
+<path d="M66.0 98V128" stroke="#3a4555" stroke-width="1"/>
+<path d="M120.0 98V128" stroke="#3a4555" stroke-width="1"/>
+<path d="M174.0 98V128" stroke="#3a4555" stroke-width="1"/>
+<path d="M228.0 98V128" stroke="#9eaab3" stroke-width="1" stroke-dasharray="3 3"/>
+<path d="M282.0 98V128" stroke="#3a4555" stroke-width="1"/>
+<path d="M336.0 98V128" stroke="#3a4555" stroke-width="1"/>
+<rect x="12.0" y="102" width="93.1" height="22" fill="#5b6878"/>
+<rect x="105.1" y="102" width="102.5" height="22" fill="#4fa3b0"/>
+<rect x="207.6" y="102" width="20.4" height="22" fill="#ff7d00"/>
+<text x="12" y="150" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="15" font-weight="600" fill="#e8edf0" text-anchor="start">urunc</text>
+<text x="348" y="150" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" fill="#a3afb8" text-anchor="end"><tspan font-weight="600" fill="#e8edf0">1.07×</tspan><tspan dx="7">440 ms</tspan></text>
+<text x="12" y="166" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="start">Linux on Firecracker, initrd (slim)</text>
+<path d="M12.0 170V200" stroke="#3a4555" stroke-width="1"/>
+<path d="M66.0 170V200" stroke="#3a4555" stroke-width="1"/>
+<path d="M120.0 170V200" stroke="#3a4555" stroke-width="1"/>
+<path d="M174.0 170V200" stroke="#3a4555" stroke-width="1"/>
+<path d="M228.0 170V200" stroke="#9eaab3" stroke-width="1" stroke-dasharray="3 3"/>
+<path d="M282.0 170V200" stroke="#3a4555" stroke-width="1"/>
+<path d="M336.0 170V200" stroke="#3a4555" stroke-width="1"/>
+<rect x="12.0" y="174" width="96.9" height="22" fill="#5b6878"/>
+<rect x="108.9" y="174" width="79.6" height="22" fill="#4fa3b0"/>
+<rect x="188.5" y="174" width="55.3" height="22" fill="#ff7d00"/>
+<text x="12" y="222" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="15" font-weight="600" fill="#e8edf0" text-anchor="start">gVisor</text>
+<text x="348" y="222" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" fill="#a3afb8" text-anchor="end"><tspan font-weight="600" fill="#e8edf0">1.09×</tspan><tspan dx="7">447 ms</tspan></text>
+<text x="12" y="238" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="start">KVM platform</text>
+<path d="M12.0 242V272" stroke="#3a4555" stroke-width="1"/>
+<path d="M66.0 242V272" stroke="#3a4555" stroke-width="1"/>
+<path d="M120.0 242V272" stroke="#3a4555" stroke-width="1"/>
+<path d="M174.0 242V272" stroke="#3a4555" stroke-width="1"/>
+<path d="M228.0 242V272" stroke="#9eaab3" stroke-width="1" stroke-dasharray="3 3"/>
+<path d="M282.0 242V272" stroke="#3a4555" stroke-width="1"/>
+<path d="M336.0 242V272" stroke="#3a4555" stroke-width="1"/>
+<rect x="12.0" y="246" width="92.8" height="22" fill="#5b6878"/>
+<rect x="104.8" y="246" width="100.9" height="22" fill="#4fa3b0"/>
+<rect x="205.7" y="246" width="41.8" height="22" fill="#ff7d00"/>
+<text x="12" y="294" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="15" font-weight="600" fill="#e8edf0" text-anchor="start">urunc</text>
+<text x="348" y="294" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" fill="#a3afb8" text-anchor="end"><tspan font-weight="600" fill="#e8edf0">1.11×</tspan><tspan dx="7">457 ms</tspan></text>
+<text x="12" y="310" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="start">Unikraft on Firecracker, initrd</text>
+<path d="M12.0 314V344" stroke="#3a4555" stroke-width="1"/>
+<path d="M66.0 314V344" stroke="#3a4555" stroke-width="1"/>
+<path d="M120.0 314V344" stroke="#3a4555" stroke-width="1"/>
+<path d="M174.0 314V344" stroke="#3a4555" stroke-width="1"/>
+<path d="M228.0 314V344" stroke="#9eaab3" stroke-width="1" stroke-dasharray="3 3"/>
+<path d="M282.0 314V344" stroke="#3a4555" stroke-width="1"/>
+<path d="M336.0 314V344" stroke="#3a4555" stroke-width="1"/>
+<rect x="12.0" y="318" width="88.7" height="22" fill="#5b6878"/>
+<rect x="100.7" y="318" width="75.0" height="22" fill="#4fa3b0"/>
+<rect x="175.7" y="318" width="77.1" height="22" fill="#ff7d00"/>
+<text x="12" y="366" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="15" font-weight="600" fill="#e8edf0" text-anchor="start">urunc</text>
+<text x="348" y="366" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" fill="#a3afb8" text-anchor="end"><tspan font-weight="600" fill="#e8edf0">1.24×</tspan><tspan dx="7">510 ms</tspan></text>
+<text x="12" y="382" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="start">Linux on Cloud Hypervisor, virtiofs</text>
+<path d="M12.0 386V416" stroke="#3a4555" stroke-width="1"/>
+<path d="M66.0 386V416" stroke="#3a4555" stroke-width="1"/>
+<path d="M120.0 386V416" stroke="#3a4555" stroke-width="1"/>
+<path d="M174.0 386V416" stroke="#3a4555" stroke-width="1"/>
+<path d="M228.0 386V416" stroke="#9eaab3" stroke-width="1" stroke-dasharray="3 3"/>
+<path d="M282.0 386V416" stroke="#3a4555" stroke-width="1"/>
+<path d="M336.0 386V416" stroke="#3a4555" stroke-width="1"/>
+<rect x="12.0" y="390" width="100.5" height="22" fill="#5b6878"/>
+<rect x="112.5" y="390" width="80.4" height="22" fill="#4fa3b0"/>
+<rect x="192.9" y="390" width="87.8" height="22" fill="#ff7d00"/>
+<text x="12" y="438" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="15" font-weight="600" fill="#e8edf0" text-anchor="start">Kata Containers</text>
+<text x="348" y="438" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" fill="#a3afb8" text-anchor="end"><tspan font-weight="600" fill="#e8edf0">3.86×</tspan><tspan dx="7">1582 ms</tspan></text>
+<text x="12" y="454" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="start">Cloud Hypervisor, initrd</text>
+<path d="M12.0 458V488" stroke="#3a4555" stroke-width="1"/>
+<path d="M66.0 458V488" stroke="#3a4555" stroke-width="1"/>
+<path d="M120.0 458V488" stroke="#3a4555" stroke-width="1"/>
+<path d="M174.0 458V488" stroke="#3a4555" stroke-width="1"/>
+<path d="M228.0 458V488" stroke="#9eaab3" stroke-width="1" stroke-dasharray="3 3"/>
+<path d="M282.0 458V488" stroke="#3a4555" stroke-width="1"/>
+<path d="M336.0 458V488" stroke="#3a4555" stroke-width="1"/>
+<rect x="12" y="462" width="324.0" height="22" fill="#76838d"/>
+<path d="M310.0 487L318.0 459" stroke="#232a36" stroke-width="4"/>
+<path d="M320.0 487L328.0 459" stroke="#232a36" stroke-width="4"/>
+<text x="12.0" y="506" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12.5" font-weight="400" fill="#a3afb8" text-anchor="start">0</text>
+<text x="120.0" y="506" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12.5" font-weight="400" fill="#a3afb8" text-anchor="middle">0.5×</text>
+<text x="228.0" y="506" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12.5" font-weight="600" fill="#e8edf0" text-anchor="middle">1×</text>
+<text x="336.0" y="506" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12.5" font-weight="400" fill="#a3afb8" text-anchor="middle">1.5×</text>
+<text x="12" y="534" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="start">Each phase is a median, scaled to the median</text>
+<text x="12" y="550" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="start">of the total. Kata Containers has no phases,</text>
+<text x="12" y="566" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="start">and its bar is cut at 1.5×.</text>
+</svg>

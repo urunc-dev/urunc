@@ -114,8 +114,10 @@ package guests in OCI images with `urunc`'s annotations.
 The following figure shows how [bunny](https://github.com/nubificus/bunny) builds an image for `urunc`:
 
 <figure markdown>
-[![docker build with the bunny frontend reads a Containerfile or a bunnyfile. bunny fetches the base image, the kernel or unikernel and the other files, and produces an OCI image that contains the kernel, the rootfs or an initrd, urunit for Linux guests and the urunc annotations.](../assets/images/urunc-build-light.svg#only-light)](../assets/images/urunc-build-light.svg)
-[![docker build with the bunny frontend reads a Containerfile or a bunnyfile. bunny fetches the base image, the kernel or unikernel and the other files, and produces an OCI image that contains the kernel, the rootfs or an initrd, urunit for Linux guests and the urunc annotations.](../assets/images/urunc-build-dark.svg#only-dark)](../assets/images/urunc-build-dark.svg)
+[![docker build with the bunny frontend reads a Containerfile or a bunnyfile. bunny fetches the base image, the kernel or unikernel and the other files, and produces an OCI image that contains the kernel, the rootfs or an initrd, urunit for Linux guests and the urunc annotations.](../assets/images/urunc-build-light.svg#only-light)](../assets/images/urunc-build-light.svg){ .only-wide }
+[![docker build with the bunny frontend reads a Containerfile or a bunnyfile. bunny fetches the base image, the kernel or unikernel and the other files, and produces an OCI image that contains the kernel, the rootfs or an initrd, urunit for Linux guests and the urunc annotations.](../assets/images/urunc-build-dark.svg#only-dark)](../assets/images/urunc-build-dark.svg){ .only-wide }
+[![docker build with the bunny frontend reads a Containerfile or a bunnyfile. bunny fetches the base image, the kernel or unikernel and the other files, and produces an OCI image that contains the kernel, the rootfs or an initrd, urunit for Linux guests and the urunc annotations.](../assets/images/urunc-build-narrow-light.svg#only-light)](../assets/images/urunc-build-narrow-light.svg){ .only-narrow }
+[![docker build with the bunny frontend reads a Containerfile or a bunnyfile. bunny fetches the base image, the kernel or unikernel and the other files, and produces an OCI image that contains the kernel, the rootfs or an initrd, urunit for Linux guests and the urunc annotations.](../assets/images/urunc-build-narrow-dark.svg#only-dark)](../assets/images/urunc-build-narrow-dark.svg){ .only-narrow }
 </figure>
 
 

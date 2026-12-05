@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 808" width="360" height="808" role="img" aria-labelledby="t d">
+<title id="t">A container of urunc</title>
+<desc id="d">urunc runs the monitor inside the namespaces of the container, with a dedicated rootfs that contains the monitor binary, the devices that it needs and the rootfs of the container. The traffic of the network interface of the container is redirected with tc to a tap device of the guest. The snapshot of the container reaches the guest as a block device, through virtiofs or 9pfs, or the guest uses an initrd from the image.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1.5L9 5L1 8.5z" fill="#4d6470"/></marker></defs>
+<rect x="0.5" y="10.5" width="359" height="63" rx="8" fill="#ff7d00" stroke="#ff7d00" stroke-width="1"/>
+<text x="180.0" y="31.4" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="15" font-weight="600" fill="#001524" text-anchor="middle">urunc</text>
+<text x="180.0" y="47.0" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#001524" text-anchor="middle">sets up the rootfs and the network,</text>
+<text x="180.0" y="63.0" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#001524" text-anchor="middle">then executes the monitor</text>
+<rect x="0.5" y="98.5" width="359" height="611" rx="12" fill="#ffffff" stroke="#cdd7dd" stroke-width="1"/>
+<text x="16" y="125" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="12" font-weight="600" fill="#15616d" text-anchor="start" letter-spacing="0.1em">NAMESPACES OF THE CONTAINER</text>
+<rect x="12.5" y="140.5" width="335" height="405" rx="10" fill="#f3f6f8" stroke="#cdd7dd" stroke-width="1"/>
+<text x="26" y="164" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" fill="#001524" text-anchor="start">Monitor rootfs</text>
+<text x="26" y="182" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#4d6470" text-anchor="start">the monitor binary and the devices</text>
+<text x="26" y="198" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#4d6470" text-anchor="start">that the monitor needs</text>
+<rect x="22.5" y="210.5" width="315" height="249" rx="10" fill="#fff4e8" stroke="#ffab57" stroke-width="1"/>
+<text x="180" y="232" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" fill="#001524" text-anchor="middle">Monitor process</text>
+<text x="180" y="249" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#4d6470" text-anchor="middle">the process of the container</text>
+<path d="M308 74 L308 207" fill="none" stroke="#4d6470" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#a)"/>
+<rect x="32.5" y="260.5" width="295" height="189" rx="10" fill="#ffffff" stroke="#cdd7dd" stroke-width="1"/>
+<text x="180" y="282" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" fill="#001524" text-anchor="middle">Guest (VM or sandbox)</text>
+<rect x="42.5" y="294.5" width="275" height="35" rx="8" fill="#f3f6f8" stroke="#cdd7dd" stroke-width="1"/>
+<text x="180.0" y="317.04" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" fill="#001524" text-anchor="middle">Application</text>
+<rect x="42.5" y="338.5" width="275" height="35" rx="8" fill="#f3f6f8" stroke="#cdd7dd" stroke-width="1"/>
+<text x="180.0" y="360.68" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#001524" text-anchor="middle">Unikernel, or Linux or FreeBSD kernel</text>
+<rect x="42.5" y="382.5" width="133" height="57" rx="8" fill="#f3f6f8" stroke="#cdd7dd" stroke-width="1"/>
+<text x="109.0" y="400.04" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" fill="#001524" text-anchor="middle">virtio-net</text>
+<text x="109.0" y="416.0" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#4d6470" text-anchor="middle">or a Solo5</text>
+<text x="109.0" y="432.0" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#4d6470" text-anchor="middle">net device</text>
+<rect x="184.5" y="382.5" width="133" height="57" rx="8" fill="#f3f6f8" stroke="#cdd7dd" stroke-width="1"/>
+<text x="251.0" y="400.04" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" fill="#001524" text-anchor="middle">virtio-block</text>
+<text x="251.0" y="416.0" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#4d6470" text-anchor="middle">or virtiofs, 9pfs</text>
+<text x="251.0" y="432.0" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#4d6470" text-anchor="middle">or an initrd</text>
+<rect x="150.5" y="490.5" width="187" height="43" rx="8" fill="#ffffff" stroke="#cdd7dd" stroke-width="1"/>
+<text x="244.0" y="508.68" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#001524" text-anchor="middle">Rootfs of the container</text>
+<text x="244.0" y="525.0" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#4d6470" text-anchor="middle">/cntrRootfs or a block device</text>
+<path d="M251 490 L251 443" fill="none" stroke="#4d6470" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="42.5" y="566.5" width="133" height="43" rx="8" fill="#f3f6f8" stroke="#cdd7dd" stroke-width="1"/>
+<text x="109.0" y="585.04" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="14" font-weight="600" fill="#001524" text-anchor="middle">tap0_urunc</text>
+<text x="109.0" y="601.0" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#4d6470" text-anchor="middle">tap device</text>
+<path d="M109 563 L109 443" fill="none" stroke="#4d6470" stroke-width="1.5" marker-start="url(#a)" marker-end="url(#a)"/>
+<rect x="42.5" y="650.5" width="133" height="43" rx="8" fill="#f3f6f8" stroke="#cdd7dd" stroke-width="1"/>
+<text x="109.0" y="669.04" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="14" font-weight="600" fill="#001524" text-anchor="middle">eth0</text>
+<text x="109.0" y="685.0" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#4d6470" text-anchor="middle">interface from CNI</text>
+<path d="M109 647 L109 613" fill="none" stroke="#4d6470" stroke-width="1.5" marker-start="url(#a)" marker-end="url(#a)"/>
+<rect x="117" y="623" width="88.3" height="17" fill="#ffffff"/>
+<text x="121" y="635" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="12" font-weight="500" fill="#4d6470" text-anchor="start">tc redirect</text>
+<rect x="150.5" y="740.5" width="187" height="57" rx="8" fill="#e4eff1" stroke="#8fb7bd" stroke-width="1"/>
+<text x="244.0" y="758.04" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" fill="#001524" text-anchor="middle">containerd snapshot</text>
+<text x="244.0" y="774.0" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#4d6470" text-anchor="middle">directory or block device</text>
+<text x="244.0" y="790.0" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#4d6470" text-anchor="middle">of the image</text>
+<path d="M251 740 L251 537" fill="none" stroke="#4d6470" stroke-width="1.5" marker-end="url(#a)"/>
+</svg>

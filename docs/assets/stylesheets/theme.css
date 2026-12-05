@@ -185,19 +185,33 @@ body:has(.home) .md-header__title {
   max-width: none;
 }
 
-/* On phones, figures and recordings keep a readable size and scroll
- * sideways. Only the image scrolls, so the caption stays in view. The image
- * runs to the edge of the screen, as the tables do, so it does not look cut. */
+/* A drawn figure has a second, narrow drawing for phones. A screen shows
+ * one of the two, and print shows the wide one. The links hide with their
+ * images, so no empty link is left behind. */
+@media print, screen and (min-width: 45em) {
+  .md-typeset a.only-narrow {
+    display: none;
+  }
+}
+
 @media screen and (max-width: 44.984375em) {
-  .md-typeset figure:has(img:is([src*=".svg"], [src$=".gif"])) > p {
-    margin-right: -0.8rem;
-    overflow-x: auto;
+  .md-typeset a.only-wide {
+    display: none;
   }
 
-  /* At this width, the 12-unit labels of the figures show at 10 px */
-  .md-typeset figure img[src*=".svg"] {
-    max-width: none;
-    width: 31rem;
+  /* The narrow drawing is 360 units wide and stays near that size */
+  .md-typeset figure a.only-narrow img {
+    display: block;
+    margin-inline: auto;
+    max-width: 24rem;
+  }
+
+  /* A recording keeps a readable size and scrolls sideways. Only the
+   * recording scrolls, so the caption stays in view. The recording runs
+   * to the edge of the screen, as the tables do, so it does not look cut. */
+  .md-typeset figure:has(img[src$=".gif"]) > p {
+    margin-right: -0.8rem;
+    overflow-x: auto;
   }
 
   .md-typeset figure img[src$=".gif"] {
@@ -222,7 +236,7 @@ body:has(.home) .md-header__title {
 
 @supports (animation-timeline: scroll()) {
   @media screen and (max-width: 44.984375em) {
-    .md-typeset figure:has(img:is([src*=".svg"], [src$=".gif"])) > p {
+    .md-typeset figure:has(img[src$=".gif"]) > p {
       animation: urunc-scroll-fade linear both;
       animation-timeline: scroll(self inline);
       mask-image: linear-gradient(to left, transparent, #000 2.4rem);

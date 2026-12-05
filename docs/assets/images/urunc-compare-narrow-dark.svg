@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 916" width="360" height="916" role="img" aria-labelledby="t d">
+<title id="t">Where the application runs with each runtime</title>
+<desc id="d">With runc, the application is a process on the kernel of the host. With gVisor, the application runs on the Sentry, a kernel in user space. Kata Containers runs the containers of a pod and its agent on a Linux kernel in one VM. KubeVirt runs a guest operating system from a disk image in a VM, with QEMU and libvirt in a pod. urunc boots one guest per container, a unikernel or a minimal kernel, and the monitor is the process of the container.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1.5L9 5L1 8.5z" fill="#9eaab3"/></marker></defs>
+<text x="86.0" y="18" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="15" font-weight="600" fill="#e8edf0" text-anchor="middle">runc</text>
+<text x="86.0" y="35" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="middle">shares the host kernel</text>
+<rect x="0.5" y="46.5" width="171" height="137" rx="10" fill="#232a36" stroke="#4a5668" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="86.0" y="65" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="10.5" font-weight="600" fill="#a3afb8" text-anchor="middle" letter-spacing="0.08em">NAMESPACES</text>
+<rect x="8.5" y="76.5" width="155" height="45" rx="8" fill="#2e3644" stroke="#4a5668" stroke-width="1"/>
+<text x="86.0" y="103.68" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#e8edf0" text-anchor="middle">application</text>
+<text x="86.0" y="222" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="middle">no other process</text>
+<text x="274.0" y="18" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="15" font-weight="600" fill="#e8edf0" text-anchor="middle">gVisor</text>
+<text x="274.0" y="35" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="middle">a kernel in user space</text>
+<rect x="188.5" y="46.5" width="171" height="137" rx="10" fill="#232a36" stroke="#4a5668" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="274.0" y="65" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="10.5" font-weight="600" fill="#a3afb8" text-anchor="middle" letter-spacing="0.08em">SANDBOX</text>
+<rect x="196.5" y="76.5" width="155" height="45" rx="8" fill="#2e3644" stroke="#4a5668" stroke-width="1"/>
+<text x="274.0" y="103.68" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#e8edf0" text-anchor="middle">application</text>
+<rect x="196.5" y="130.5" width="155" height="45" rx="8" fill="#2e3644" stroke="#4a5668" stroke-width="1"/>
+<text x="274.0" y="149.68" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#e8edf0" text-anchor="middle">Sentry</text>
+<text x="274.0" y="166.0" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="middle">kernel in user space</text>
+<rect x="188.5" y="194.5" width="171" height="45" rx="8" fill="#2e3644" stroke="#4a5668" stroke-width="1"/>
+<text x="274.0" y="213.68" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#e8edf0" text-anchor="middle">Gofer</text>
+<text x="274.0" y="230.0" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="middle">file access</text>
+<rect x="0.5" y="252.5" width="359" height="33" rx="8" fill="#1f3d45" stroke="#4a8f99" stroke-width="1"/>
+<text x="180.0" y="274.04" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" fill="#e8edf0" text-anchor="middle">Linux kernel of the host</text>
+<text x="86.0" y="332" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="15" font-weight="600" fill="#e8edf0" text-anchor="middle">Kata Containers</text>
+<text x="86.0" y="349" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="middle">a VM per pod</text>
+<rect x="0.5" y="360.5" width="171" height="191" rx="10" fill="#232a36" stroke="#4a5668" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="86.0" y="379" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="10.5" font-weight="600" fill="#a3afb8" text-anchor="middle" letter-spacing="0.08em">VM</text>
+<rect x="8.5" y="390.5" width="155" height="45" rx="8" fill="#2e3644" stroke="#4a5668" stroke-width="1"/>
+<text x="86.0" y="409.68" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#e8edf0" text-anchor="middle">containers</text>
+<text x="86.0" y="426.0" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="middle">of one pod</text>
+<rect x="8.5" y="444.5" width="155" height="45" rx="8" fill="#2e3644" stroke="#4a5668" stroke-width="1"/>
+<text x="86.0" y="471.68" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#e8edf0" text-anchor="middle">kata-agent</text>
+<rect x="8.5" y="498.5" width="155" height="45" rx="8" fill="#2e3644" stroke="#4a5668" stroke-width="1"/>
+<text x="86.0" y="525.68" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#e8edf0" text-anchor="middle">Linux kernel</text>
+<rect x="0.5" y="562.5" width="171" height="45" rx="8" fill="#2e3644" stroke="#4a5668" stroke-width="1"/>
+<text x="86.0" y="581.68" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#e8edf0" text-anchor="middle">VMM</text>
+<text x="86.0" y="598.0" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="middle">and virtiofsd</text>
+<text x="274.0" y="332" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="15" font-weight="600" fill="#e8edf0" text-anchor="middle">KubeVirt</text>
+<text x="274.0" y="349" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="middle">a VM as the workload</text>
+<rect x="188.5" y="360.5" width="171" height="191" rx="10" fill="#232a36" stroke="#4a5668" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="274.0" y="379" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="10.5" font-weight="600" fill="#a3afb8" text-anchor="middle" letter-spacing="0.08em">VM</text>
+<rect x="196.5" y="390.5" width="155" height="45" rx="8" fill="#2e3644" stroke="#4a5668" stroke-width="1"/>
+<text x="274.0" y="417.68" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#e8edf0" text-anchor="middle">applications</text>
+<rect x="196.5" y="444.5" width="155" height="45" rx="8" fill="#2e3644" stroke="#4a5668" stroke-width="1"/>
+<text x="274.0" y="463.68" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#e8edf0" text-anchor="middle">guest OS</text>
+<text x="274.0" y="480.0" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="middle">from a disk image</text>
+<rect x="188.5" y="562.5" width="171" height="45" rx="8" fill="#2e3644" stroke="#4a5668" stroke-width="1"/>
+<text x="274.0" y="581.68" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#e8edf0" text-anchor="middle">QEMU and libvirt</text>
+<text x="274.0" y="598.0" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="middle">in the launcher pod</text>
+<rect x="0.5" y="620.5" width="359" height="33" rx="8" fill="#1f3d45" stroke="#4a8f99" stroke-width="1"/>
+<text x="180.0" y="642.04" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" fill="#e8edf0" text-anchor="middle">Linux kernel of the host</text>
+<text x="180.0" y="700" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="15" font-weight="600" fill="#e8edf0" text-anchor="middle">urunc</text>
+<text x="180.0" y="717" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="middle">a guest per container</text>
+<rect x="0.5" y="728.5" width="359" height="83" rx="10" fill="#3b2c1d" stroke="#b8661a" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="180.0" y="747" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="10.5" font-weight="600" fill="#a3afb8" text-anchor="middle" letter-spacing="0.08em">VM OR SANDBOX</text>
+<rect x="8.5" y="758.5" width="167.0" height="45" rx="8" fill="#232a36" stroke="#4a5668" stroke-width="1"/>
+<text x="92.0" y="785.68" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#e8edf0" text-anchor="middle">application</text>
+<rect x="184.5" y="758.5" width="167.0" height="45" rx="8" fill="#232a36" stroke="#4a5668" stroke-width="1"/>
+<text x="268.0" y="777.68" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#e8edf0" text-anchor="middle">unikernel</text>
+<text x="268.0" y="794.0" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="middle">or a minimal kernel</text>
+<rect x="0.5" y="822.5" width="359" height="45" rx="8" fill="#ff7d00" stroke="#ff7d00" stroke-width="1"/>
+<text x="180.0" y="841.68" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#001524" text-anchor="middle">monitor</text>
+<text x="180.0" y="858.0" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#001524" text-anchor="middle">the container process</text>
+<rect x="0.5" y="880.5" width="359" height="33" rx="8" fill="#1f3d45" stroke="#4a8f99" stroke-width="1"/>
+<text x="180.0" y="902.04" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" fill="#e8edf0" text-anchor="middle">Linux kernel of the host</text>
+</svg>

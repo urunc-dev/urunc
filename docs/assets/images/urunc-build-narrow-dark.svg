@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 844" width="360" height="844" role="img" aria-labelledby="t d">
+<title id="t">Building an image for urunc with bunny</title>
+<desc id="d">docker build with the bunny frontend reads a Containerfile or a bunnyfile. bunny fetches the base image, the kernel or unikernel and the other files, and produces an OCI image that contains the kernel, the rootfs or an initrd, urunit for Linux guests and the urunc annotations.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1.5L9 5L1 8.5z" fill="#9eaab3"/></marker></defs>
+<rect x="0.5" y="10.5" width="359" height="217" rx="12" fill="#232a36" stroke="#414b5c" stroke-width="1"/>
+<text x="16" y="37" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="12" font-weight="600" fill="#8fd0c4" text-anchor="start" letter-spacing="0.1em">INPUT</text>
+<rect x="12.5" y="52.5" width="163" height="35" rx="8" fill="#2e3644" stroke="#4a5668" stroke-width="1"/>
+<text x="94.0" y="75.04" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="14" font-weight="600" fill="#e8edf0" text-anchor="middle">Containerfile</text>
+<rect x="184.5" y="52.5" width="163" height="35" rx="8" fill="#2e3644" stroke="#4a5668" stroke-width="1"/>
+<text x="266.0" y="75.04" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="14" font-weight="600" fill="#e8edf0" text-anchor="middle">bunnyfile</text>
+<text x="180" y="112" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="middle">refer to</text>
+<rect x="12.5" y="124.5" width="163" height="47" rx="8" fill="#2e3644" stroke="#4a5668" stroke-width="1"/>
+<text x="94.0" y="145.04" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" fill="#e8edf0" text-anchor="middle">Base image</text>
+<text x="94.0" y="161.0" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="middle">e.g. redis:alpine</text>
+<rect x="184.5" y="124.5" width="163" height="47" rx="8" fill="#2e3644" stroke="#4a5668" stroke-width="1"/>
+<text x="266.0" y="153.04" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" fill="#e8edf0" text-anchor="middle">Kernel or unikernel</text>
+<rect x="12.5" y="180.5" width="335" height="35" rx="8" fill="#2e3644" stroke="#4a5668" stroke-width="1"/>
+<text x="180.0" y="203.04" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" fill="#e8edf0" text-anchor="middle">Other files</text>
+<path d="M180 228 L180 259" fill="none" stroke="#9eaab3" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="191" y="249" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="12" font-weight="500" fill="#a3afb8" text-anchor="start">reads</text>
+<rect x="0.5" y="262.5" width="359" height="305" rx="12" fill="#232a36" stroke="#414b5c" stroke-width="1"/>
+<text x="16" y="289" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="12" font-weight="600" fill="#8fd0c4" text-anchor="start" letter-spacing="0.1em">DOCKER BUILD</text>
+<rect x="12.5" y="304.5" width="335" height="47" rx="8" fill="#1f3d45" stroke="#4a8f99" stroke-width="1"/>
+<text x="180.0" y="325.04" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" fill="#e8edf0" text-anchor="middle">BuildKit</text>
+<text x="180.0" y="341.0" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="middle">runs the frontend of #syntax</text>
+<path d="M180 352 L180 373" fill="none" stroke="#9eaab3" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="12.5" y="376.5" width="335" height="47" rx="8" fill="#ff7d00" stroke="#ff7d00" stroke-width="1"/>
+<text x="180.0" y="397.04" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" fill="#001524" text-anchor="middle">bunny frontend</text>
+<text x="180.0" y="413.0" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#001524" text-anchor="middle">harbor.nbfc.io/nubificus/bunny</text>
+<text x="180" y="452" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="middle">for a Containerfile, adds</text>
+<rect x="12.5" y="464.5" width="163" height="47" rx="8" fill="#2e3644" stroke="#4a5668" stroke-width="1"/>
+<text x="94.0" y="485.04" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" fill="#e8edf0" text-anchor="middle">Linux kernel</text>
+<text x="94.0" y="501.0" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="middle">if the file sets none</text>
+<rect x="184.5" y="464.5" width="163" height="47" rx="8" fill="#2e3644" stroke="#4a5668" stroke-width="1"/>
+<text x="266.0" y="485.04" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" fill="#e8edf0" text-anchor="middle">urunit as init</text>
+<text x="266.0" y="501.0" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="middle">for Linux guests</text>
+<rect x="12.5" y="520.5" width="335" height="35" rx="8" fill="#2e3644" stroke="#4a5668" stroke-width="1"/>
+<text x="180.0" y="543.04" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" fill="#e8edf0" text-anchor="middle">default annotations</text>
+<path d="M180 568 L180 599" fill="none" stroke="#9eaab3" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="191" y="589" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="12" font-weight="500" fill="#a3afb8" text-anchor="start">builds</text>
+<rect x="0.5" y="602.5" width="359" height="157" rx="12" fill="#232a36" stroke="#414b5c" stroke-width="1"/>
+<text x="16" y="629" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="12" font-weight="600" fill="#8fd0c4" text-anchor="start" letter-spacing="0.1em">OCI IMAGE</text>
+<rect x="12.5" y="644.5" width="163" height="47" rx="8" fill="#2e3644" stroke="#4a5668" stroke-width="1"/>
+<text x="94.0" y="665.04" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="14" font-weight="600" fill="#e8edf0" text-anchor="middle">/.boot/kernel</text>
+<text x="94.0" y="681.0" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="middle">kernel or unikernel</text>
+<rect x="184.5" y="644.5" width="163" height="47" rx="8" fill="#2e3644" stroke="#4a5668" stroke-width="1"/>
+<text x="266.0" y="665.04" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="14" font-weight="600" fill="#e8edf0" text-anchor="middle">/urunit</text>
+<text x="266.0" y="681.0" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="middle">init for Linux guests</text>
+<rect x="12.5" y="700.5" width="163" height="47" rx="8" fill="#2e3644" stroke="#4a5668" stroke-width="1"/>
+<text x="94.0" y="721.04" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" fill="#e8edf0" text-anchor="middle">rootfs or initrd</text>
+<text x="94.0" y="737.0" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="middle">files of the application</text>
+<rect x="184.5" y="700.5" width="163" height="47" rx="8" fill="#2e3644" stroke="#4a5668" stroke-width="1"/>
+<text x="266.0" y="720.68" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#e8edf0" text-anchor="middle">urunc.json, annotations</text>
+<text x="266.0" y="737.0" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="middle">type, hypervisor, binary</text>
+<path d="M94 760 L94 791" fill="none" stroke="#9eaab3" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="105" y="781" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="12" font-weight="500" fill="#a3afb8" text-anchor="start">push</text>
+<rect x="12.5" y="794.5" width="163" height="39" rx="8" fill="#1f3d45" stroke="#4a8f99" stroke-width="1"/>
+<text x="94.0" y="819.04" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" fill="#e8edf0" text-anchor="middle">registry</text>
+<path d="M176 814 L229 814" fill="none" stroke="#9eaab3" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="203" y="805" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="12" font-weight="500" fill="#a3afb8" text-anchor="middle">pull</text>
+<rect x="232.5" y="794.5" width="115" height="39" rx="8" fill="#ff7d00" stroke="#ff7d00" stroke-width="1"/>
+<text x="290.0" y="819.4" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="15" font-weight="600" fill="#001524" text-anchor="middle">urunc</text>
+</svg>
