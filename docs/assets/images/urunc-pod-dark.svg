@@ -22,15 +22,15 @@
 <rect x="428.5" y="196.5" width="135" height="47" rx="8" fill="#2e3644" stroke="#4a5668" stroke-width="1"/>
 <text x="496.0" y="217.04" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" fill="#e8edf0" text-anchor="middle">Sidecar</text>
 <text x="496.0" y="233.0" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="middle">e.g. a proxy</text>
-<text x="496" y="165" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="middle">no guest: a process</text>
-<text x="496" y="182" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="middle">on the host kernel</text>
+<text x="496" y="134" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="middle">no guest: a process</text>
+<text x="496" y="151" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="middle">on the host kernel</text>
 <rect x="576.5" y="52.5" width="143" height="203" rx="10" fill="none" stroke="#4a5668" stroke-width="1" stroke-dasharray="4 3"/>
 <text x="648" y="75" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="10.5" font-weight="600" fill="#a3afb8" text-anchor="middle" letter-spacing="0.08em">CONTAINER</text>
 <rect x="580.5" y="196.5" width="135" height="47" rx="8" fill="#2e3644" stroke="#4a5668" stroke-width="1"/>
 <text x="648.0" y="217.04" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="14" font-weight="600" fill="#e8edf0" text-anchor="middle">pause</text>
 <text x="648.0" y="233.0" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="middle">keeps the namespaces</text>
-<text x="648" y="165" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="middle">no guest: a process</text>
-<text x="648" y="182" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="middle">on the host kernel</text>
+<text x="648" y="134" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="middle">no guest: a process</text>
+<text x="648" y="151" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="middle">on the host kernel</text>
 <rect x="16.5" y="306.5" width="311" height="43" rx="8" fill="#ff7d00" stroke="#ff7d00" stroke-width="1"/>
 <text x="172.0" y="333.4" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="15" font-weight="600" fill="#001524" text-anchor="middle">urunc</text>
 <rect x="424.5" y="306.5" width="295" height="43" rx="8" fill="#2e3644" stroke="#4a5668" stroke-width="1"/>
