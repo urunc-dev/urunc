@@ -1280,7 +1280,9 @@
   margin: 0 0 0.9rem;
 }
 
-.md-typeset .home h2 .headerlink {
+/* The headings of the home page have no permalink. The sections have
+ * anchors for the claims, and a hidden link must not take a tab stop. */
+.md-typeset .home :is(h1, h2) .headerlink {
   display: none;
 }
 
