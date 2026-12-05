@@ -1713,6 +1713,16 @@ body:has(.home) .md-header__title {
   color: var(--urunc-orange);
 }
 
+/* On touch screens the pills and the community links are 44px tall, so a
+ * finger hits them easily */
+@media screen and (max-width: 47.984375em) {
+  .md-typeset .pills .pill,
+  .md-typeset .home ul.home-links a {
+    padding-bottom: 0.5rem;
+    padding-top: 0.5rem;
+  }
+}
+
 .home-band__cncf img {
   display: block;
   height: auto;
