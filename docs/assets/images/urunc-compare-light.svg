@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 736 392" width="736" height="392" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 736 372" width="736" height="372" role="img" aria-labelledby="t d">
 <title id="t">Where the application runs with each runtime</title>
 <desc id="d">With runc, the application is a process on the kernel of the host. With gVisor, the application runs on the Sentry, a kernel in user space. Kata Containers runs the containers of a pod and its agent on a Linux kernel in one VM. KubeVirt runs a guest operating system from a disk image in a VM, with QEMU and libvirt in a pod. urunc boots one guest per container, a unikernel or a minimal kernel, and the monitor is the process of the container.</desc>
 <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1.5L9 5L1 8.5z" fill="#4d6470"/></marker></defs>
@@ -61,5 +61,4 @@
 <text x="666.0" y="298.0" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#001524" text-anchor="middle">the container process</text>
 <rect x="0.5" y="322.5" width="735" height="39" rx="8" fill="#e4eff1" stroke="#8fb7bd" stroke-width="1"/>
 <text x="368.0" y="347.04" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" fill="#001524" text-anchor="middle">Linux kernel of the host</text>
-<text x="368" y="384" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#4d6470" text-anchor="middle">Top: what runs inside the boundary of each runtime. Below: its other processes on the host.</text>
 </svg>
