@@ -1575,6 +1575,35 @@ body:has(.home) .md-header__title {
   margin-top: 1.2rem;
 }
 
+/* On wide screens the text of the stack sits next to the figure, as in the
+ * rows above. The figure keeps its full width of 40rem. The outer rows take
+ * the spare height, so the text stays centered next to the figure. */
+@media screen and (min-width: 76.25em) {
+  .home-section--tint > .home-wrap {
+    column-gap: 3.2rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 40rem;
+    grid-template-rows: 1fr auto auto 1fr;
+  }
+
+  .home-section--tint .home-head {
+    grid-column: 1;
+    grid-row: 2;
+    margin-bottom: 0;
+  }
+
+  .md-typeset .home-section--tint figure {
+    grid-column: 2;
+    grid-row: 1 / -1;
+  }
+
+  .md-typeset .home-section--tint .home-wrap > p {
+    grid-column: 1;
+    grid-row: 3;
+    margin: 0;
+  }
+}
+
 /* Use cases: four cards in one, two or four columns, so that no card is
  * left on a row alone */
 .md-typeset .grid.use-cases {
