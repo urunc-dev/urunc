@@ -116,9 +116,11 @@
   color: var(--urunc-paper);
 }
 
-/* A section with a page of its own looks like the sections next to it */
+/* A section with a page of its own looks like the sections next to it.
+ * The title of the tab in the side bar is gray as well, so only the current
+ * page stands out. */
 @media screen and (min-width: 76.25em) {
-  .md-nav--primary .md-nav__item--section .md-nav__item--section
+  .md-nav--primary .md-nav__item--section
     > .md-nav__container > a.md-nav__link:not(.md-nav__link--active, :hover) {
     color: var(--md-default-fg-color--light);
   }
