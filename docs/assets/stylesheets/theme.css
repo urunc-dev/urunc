@@ -1705,6 +1705,20 @@
   color: var(--urunc-paper);
 }
 
+/* The main button stays orange when it is targeted, a little darker */
+.md-typeset .md-button--primary:is(:focus, :hover) {
+  background-color: #e06d00;
+  border-color: #e06d00;
+  color: var(--urunc-navy);
+}
+
+/* A keyboard focus shows a clear ring around the buttons and the links of
+ * the home page */
+.md-typeset :is(.md-button, .home a):focus-visible {
+  outline: 0.1rem solid var(--md-accent-fg-color);
+  outline-offset: 0.15rem;
+}
+
 /* Tables with many columns: keep the headings and the numbers on one line. */
 .md-typeset .table-nowrap th,
 .md-typeset .table-nowrap td[style*="right"] {
