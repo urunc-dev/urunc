@@ -1677,6 +1677,7 @@
   }
 
   .home-hero {
+    padding-bottom: 2.4rem;
     padding-top: 2.4rem;
   }
 
@@ -1684,18 +1685,9 @@
     margin-top: 0;
   }
 
+  /* The rows below the hero follow at once, so the claims would repeat them */
   .md-typeset .home ul.home-claims {
-    grid-template-columns: 1fr;
-    margin-top: 2.4rem;
-  }
-
-  .md-typeset .home ul.home-claims li + li {
-    border-left: 0;
-    border-top: 0.05rem solid #fafaff24;
-  }
-
-  .md-typeset .home ul.home-claims a {
-    padding: 0.9rem 0;
+    display: none;
   }
 
   .home-section {
