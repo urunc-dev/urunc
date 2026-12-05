@@ -23,6 +23,20 @@
     link.href = pill.dataset.href;
   }
 
+  // A pill that moved by itself rings once. A reflow between the removal
+  // and the addition of the class restarts the ring.
+  function ring(pill) {
+    pill.classList.remove("pill--moved");
+    void pill.offsetWidth;
+    pill.classList.add("pill--moved");
+  }
+
+  document.addEventListener("animationend", (event) => {
+    if (event.animationName === "urunc-pill-moved") {
+      event.target.classList.remove("pill--moved");
+    }
+  });
+
   document.addEventListener("click", (event) => {
     const pill = event.target.closest(".picker .pill");
     if (!pill) {
@@ -38,6 +52,7 @@
     // one that fits, unless the current one fits already.
     let guest = pressed(guests);
     let monitor = pressed(monitors);
+    const before = pill.dataset.guest ? monitor : guest;
     if (pill.dataset.guest) {
       guest = pill;
       if (!fits(guest, monitor)) {
@@ -52,6 +67,10 @@
 
     press(guests, guest);
     press(monitors, monitor);
+    const after = pill.dataset.guest ? monitor : guest;
+    if (after !== before) {
+      ring(after);
+    }
     guests.forEach((other) => {
       const off = !pill.dataset.guest && !fits(other, monitor);
       other.classList.toggle("pill--off", off);

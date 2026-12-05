@@ -1722,6 +1722,24 @@ body:has(.home) .md-header__title {
   color: var(--urunc-navy);
 }
 
+/* A pill that the picker moves by itself rings once, so the jump is seen */
+@keyframes urunc-pill-moved {
+  from {
+    box-shadow: 0 0 0 0.3rem
+      color-mix(in srgb, var(--urunc-orange) 45%, transparent);
+  }
+
+  to {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  .md-typeset .pills .pill--moved {
+    animation: urunc-pill-moved 700ms ease-out;
+  }
+}
+
 /* The annotations that name the picked pair, as a strip of a terminal */
 .md-typeset .picker__out {
   background-color: var(--urunc-navy);
