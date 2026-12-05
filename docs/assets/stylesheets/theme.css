@@ -94,6 +94,15 @@
   color: var(--md-default-fg-color);
 }
 
+/* The logo holds the name of the project, so the header does not repeat
+ * the name next to the logo. The title of the page still takes the place
+ * when the page scrolls. Phones show no logo and keep the name. */
+@media screen and (min-width: 76.25em) {
+  .md-header__title > .md-header__ellipsis > .md-header__topic:first-child {
+    visibility: hidden;
+  }
+}
+
 /* The drawer title takes its background from the primary color */
 [data-md-color-scheme="urunc"] .md-nav__source {
   background-color: var(--urunc-navy);
