@@ -222,7 +222,7 @@ registries, and it works with Docker, nerdctl, Kubernetes and Knative, next to
 
 <p class="home-kicker">Kubernetes</p>
 
-## The workload in a sandbox, the sidecars next to it { #kubernetes }
+## Sandbox the workload, keep the sidecars { #kubernetes }
 
 A pod selects `urunc` with its RuntimeClass. `urunc` boots the container of
 the workload in a guest, and hands the pause container and the sidecars over
