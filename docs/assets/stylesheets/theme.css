@@ -1198,6 +1198,16 @@ body:has(.home) .md-header__title {
   padding: 0 0.4rem;
 }
 
+/* A keyboard focus on a tab of the terminal shows the same ring as the
+ * other controls. The focus sits on a hidden radio input, so the rule
+ * draws the ring on the label of that input. */
+.md-typeset .home-demo .tabbed-set > input:nth-child(1):focus-visible ~ .tabbed-labels > :nth-child(1),
+.md-typeset .home-demo .tabbed-set > input:nth-child(2):focus-visible ~ .tabbed-labels > :nth-child(2),
+.md-typeset .home-demo .tabbed-set > input:nth-child(3):focus-visible ~ .tabbed-labels > :nth-child(3) {
+  outline: 0.1rem solid var(--md-accent-fg-color);
+  outline-offset: -0.1rem;
+}
+
 .md-typeset .home-demo div.highlight[class*="language-"] {
   --md-code-bg-color: transparent;
   border: 0;
