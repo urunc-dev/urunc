@@ -1715,8 +1715,8 @@ body:has(.home) .md-header__title {
   margin: 0;
 }
 
-/* The figure of the stack sits on the tint of its section. The figure and
- * the link below it line up with the heading on the left. */
+/* A figure of the home page and the link below it line up with the heading
+ * on the left */
 .md-typeset .home figure {
   margin: 0;
   max-width: 40rem;
@@ -1731,34 +1731,47 @@ body:has(.home) .md-header__title {
   margin-top: 1.2rem;
 }
 
-/* On wide screens the text of the stack sits next to the figure, as in the
- * rows above. The figure column is 35rem, so the text column keeps a
- * readable measure and the figure stays above its 690px minimum. The outer
- * rows take the spare height, so the text stays centered next to the
- * figure. */
+/* On wide screens the text of a section with a figure sits next to the
+ * figure, as in the rows above. The figure column is 35rem, so the text
+ * column keeps a readable measure and the figure stays above its 690px
+ * minimum. The outer rows take the spare height, so the text stays centered
+ * next to the figure. A flipped section has the figure on the left. */
 @media screen and (min-width: 76.25em) {
-  .home-section--tint > .home-wrap {
+  .home-section--figure > .home-wrap {
     column-gap: 3.2rem;
     display: grid;
     grid-template-columns: minmax(0, 1fr) 35rem;
     grid-template-rows: 1fr auto auto 1fr;
   }
 
-  .home-section--tint .home-head {
+  .home-section--flip > .home-wrap {
+    grid-template-columns: 35rem minmax(0, 1fr);
+  }
+
+  .home-section--figure .home-head {
     grid-column: 1;
     grid-row: 2;
     margin-bottom: 0;
   }
 
-  .md-typeset .home-section--tint figure {
+  .md-typeset .home-section--figure figure {
     grid-column: 2;
     grid-row: 1 / -1;
   }
 
-  .md-typeset .home-section--tint .home-wrap > p {
+  .md-typeset .home-section--figure .home-wrap > p {
     grid-column: 1;
     grid-row: 3;
     margin: 0;
+  }
+
+  .home-section--flip .home-head,
+  .md-typeset .home-section--flip .home-wrap > p {
+    grid-column: 2;
+  }
+
+  .md-typeset .home-section--flip figure {
+    grid-column: 1;
   }
 }
 

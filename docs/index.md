@@ -188,7 +188,7 @@ two small interfaces, on x86_64 and aarch64.
 </div>
 </section>
 
-<section class="home-section home-section--tint" markdown>
+<section class="home-section home-section--tint home-section--figure" markdown>
 <div class="home-wrap" markdown>
 
 <div class="home-head" markdown>
@@ -215,7 +215,35 @@ registries, and it works with Docker, nerdctl, Kubernetes and Knative, next to
 </div>
 </section>
 
-<section class="home-section" markdown>
+<section class="home-section home-section--figure home-section--flip" markdown>
+<div class="home-wrap" markdown>
+
+<div class="home-head" markdown>
+
+<p class="home-kicker">Kubernetes</p>
+
+## The workload in a sandbox, the sidecars next to it { #kubernetes }
+
+A pod selects `urunc` with its RuntimeClass. `urunc` boots the container of
+the workload in a guest, and hands the pause container and the sidecars over
+to `runc`. So the untrusted code sits behind the boundary of a guest, and the
+proxies and agents of the platform keep working next to it.
+
+</div>
+
+<figure markdown>
+[![In a pod with the urunc runtime class, the container of the workload runs inside a guest, a VM or a sandbox, and its process on the host is the monitor. The sidecars and the pause container of the pod are plain containers on the kernel of the host. The kubelet asks containerd through CRI, containerd starts the urunc shim and the shim invokes urunc for every container. urunc executes the monitor for the workload and hands the other containers over to runc.](assets/images/urunc-pod-light.svg#only-light)](assets/images/urunc-pod-light.svg){ .only-wide }
+[![In a pod with the urunc runtime class, the container of the workload runs inside a guest, a VM or a sandbox, and its process on the host is the monitor. The sidecars and the pause container of the pod are plain containers on the kernel of the host. The kubelet asks containerd through CRI, containerd starts the urunc shim and the shim invokes urunc for every container. urunc executes the monitor for the workload and hands the other containers over to runc.](assets/images/urunc-pod-dark.svg#only-dark)](assets/images/urunc-pod-dark.svg){ .only-wide }
+[![In a pod with the urunc runtime class, the container of the workload runs inside a guest, a VM or a sandbox, and its process on the host is the monitor. The sidecars and the pause container of the pod are plain containers on the kernel of the host. The kubelet asks containerd through CRI, containerd starts the urunc shim and the shim invokes urunc for every container. urunc executes the monitor for the workload and hands the other containers over to runc.](assets/images/urunc-pod-narrow-light.svg#only-light)](assets/images/urunc-pod-narrow-light.svg){ .only-narrow }
+[![In a pod with the urunc runtime class, the container of the workload runs inside a guest, a VM or a sandbox, and its process on the host is the monitor. The sidecars and the pause container of the pod are plain containers on the kernel of the host. The kubelet asks containerd through CRI, containerd starts the urunc shim and the shim invokes urunc for every container. urunc executes the monitor for the workload and hands the other containers over to runc.](assets/images/urunc-pod-narrow-dark.svg#only-dark)](assets/images/urunc-pod-narrow-dark.svg){ .only-narrow }
+</figure>
+
+[:octicons-arrow-right-24: Run urunc on Kubernetes](tutorials/How-to-urunc-on-k8s.md){ .home-more }
+
+</div>
+</section>
+
+<section class="home-section home-section--tint" markdown>
 <div class="home-wrap" markdown>
 
 <div class="home-head" markdown>
