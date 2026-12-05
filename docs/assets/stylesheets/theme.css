@@ -407,6 +407,17 @@ body:has(.home) .md-header__title {
   break-inside: avoid;
 }
 
+/* The page of the section spans both columns, so the line below it runs
+ * across the menu and both columns start below it */
+.urunc-menu--groups > li:first-child:not(.urunc-menu__group) {
+  column-span: all;
+}
+
+/* The first group then starts a column, so the group drops its margin */
+.urunc-menu--groups > li:first-child:not(.urunc-menu__group) + .urunc-menu__group {
+  margin-top: 0;
+}
+
 /* A margin separates a group from the links above it. The top of a column
  * drops the margin, so the two columns start on one line. */
 .urunc-menu__group {
