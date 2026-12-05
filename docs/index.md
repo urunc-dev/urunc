@@ -71,8 +71,8 @@ NGINX as a Unikraft unikernel. The process of the container is the monitor.
 </div>
 
 <ul class="home-claims">
-<li><a href="#sandboxed"><span class="home-claims__key">Sandboxed</span> A guest kernel for every container, behind a VM boundary</a></li>
-<li><a href="#fast-and-lightweight"><span class="home-claims__key">Fast and lightweight</span> 1.07 times the start time of <code>runc</code>, with no agent in the guest</a></li>
+<li><a href="#sandboxed"><span class="home-claims__key">Sandboxed</span> A VM boundary around every container, and a confined monitor</a></li>
+<li><a href="#fast-and-lightweight"><span class="home-claims__key">Fast and lightweight</span> Answers 30 ms after <code>runc</code>, with no agent in the guest</a></li>
 <li><a href="#flexible"><span class="home-claims__key">Flexible</span> 7 guests and 6 monitors, to pick per container</a></li>
 </ul>
 
@@ -87,7 +87,7 @@ NGINX as a Unikraft unikernel. The process of the container is the monitor.
 
 <p class="home-kicker">Sandboxed</p>
 
-## A kernel of its own for every container { #sandboxed }
+## Two walls: the guest and the confined monitor { #sandboxed }
 
 The application runs on its own guest kernel, behind the boundary of a virtual
 machine or of a software sandbox. On the host, the monitor is the process of
