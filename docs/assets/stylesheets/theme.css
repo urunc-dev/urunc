@@ -1581,8 +1581,11 @@ body:has(.home) .md-header__title {
   text-align: right;
 }
 
-/* On phones, the bar takes a line of its own below the name */
-@media screen and (max-width: 29.9844em) {
+/* On phones, the bar takes a line of its own below the name. The card is
+ * also narrow next to the text on medium screens, so the bar takes its own
+ * line there as well. */
+@media screen and (max-width: 29.9844em),
+  screen and (min-width: 60em) and (max-width: 76.234375em) {
   .bars__row {
     gap: 0.4rem 0.8rem;
     grid-template-columns: minmax(0, 1fr) auto;
