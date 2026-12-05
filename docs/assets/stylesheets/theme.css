@@ -1250,6 +1250,19 @@ body:has(.home) .md-header__title {
   top: 0.3rem;
 }
 
+/* A long line of the terminal fades out at the right edge, as a wide
+ * figure does, so the cut line invites a scroll */
+@supports (animation-timeline: scroll()) {
+  .md-typeset .home-demo pre > code {
+    animation: urunc-scroll-fade linear both;
+    animation-timeline: scroll(self inline);
+    mask-image: linear-gradient(to left, transparent, #000 2.4rem);
+    mask-position: 0 0;
+    mask-repeat: no-repeat;
+    mask-size: calc(100% + 2.4rem) 100%;
+  }
+}
+
 /* The three claims of the page close the hero and lead to their sections */
 .md-typeset .home ul.home-claims {
   border-top: 0.05rem solid #fafaff24;
