@@ -1036,6 +1036,11 @@ body:has(.home) .md-header__title {
   height: 100%;
 }
 
+/* A card under the pointer gets an orange border, as on the home page */
+.md-typeset .grid.cards > :is(ol, ul) > li:is(:focus-within, :hover) {
+  border-color: var(--urunc-orange);
+}
+
 .md-typeset .grid.cards > ul > li > hr {
   margin-top: 0.5em;
   margin-bottom: 0.5em;
