@@ -2,15 +2,15 @@
 <title id="t">Where urunc sits on a node</title>
 <desc id="d">Docker, nerdctl and Kubernetes talk to containerd. containerd starts containers with runc and with urunc on the same node. A container of runc is a process on the kernel of the host. Every container of urunc is a guest on a monitor, such as Unikraft on Firecracker, Linux on QEMU or MirageOS on Solo5-hvt.</desc>
 <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1.5L9 5L1 8.5z" fill="#4d6470"/></marker></defs>
-<rect x="17.5" y="8.5" width="199" height="39" rx="20.0" fill="#001524" stroke="#001524" stroke-width="1"/>
-<text x="117.0" y="33.0" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="14" fill="#fafaff" text-anchor="middle"><tspan fill="#ff7d00" font-weight="600">$</tspan><tspan dx="7">docker</tspan></text>
-<path d="M117 48 L117 73" fill="none" stroke="#4d6470" stroke-width="1.5" marker-end="url(#a)"/>
-<rect x="268.5" y="8.5" width="199" height="39" rx="20.0" fill="#001524" stroke="#001524" stroke-width="1"/>
+<rect x="94.5" y="8.5" width="171" height="39" rx="20.0" fill="#001524" stroke="#001524" stroke-width="1"/>
+<text x="180.0" y="33.0" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="14" fill="#fafaff" text-anchor="middle"><tspan fill="#ff7d00" font-weight="600">$</tspan><tspan dx="7">docker</tspan></text>
+<path d="M180 48 L180 73" fill="none" stroke="#4d6470" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="282.5" y="8.5" width="171" height="39" rx="20.0" fill="#001524" stroke="#001524" stroke-width="1"/>
 <text x="368.0" y="33.0" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="14" fill="#fafaff" text-anchor="middle"><tspan fill="#ff7d00" font-weight="600">$</tspan><tspan dx="7">nerdctl</tspan></text>
 <path d="M368 48 L368 73" fill="none" stroke="#4d6470" stroke-width="1.5" marker-end="url(#a)"/>
-<rect x="519.5" y="8.5" width="199" height="39" rx="20.0" fill="#001524" stroke="#001524" stroke-width="1"/>
-<text x="619.0" y="33.0" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="14" fill="#fafaff" text-anchor="middle"><tspan fill="#ff7d00" font-weight="600">$</tspan><tspan dx="7">kubectl</tspan></text>
-<path d="M619 48 L619 73" fill="none" stroke="#4d6470" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="470.5" y="8.5" width="171" height="39" rx="20.0" fill="#001524" stroke="#001524" stroke-width="1"/>
+<text x="556.0" y="33.0" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="14" fill="#fafaff" text-anchor="middle"><tspan fill="#ff7d00" font-weight="600">$</tspan><tspan dx="7">kubectl</tspan></text>
+<path d="M556 48 L556 73" fill="none" stroke="#4d6470" stroke-width="1.5" marker-end="url(#a)"/>
 <rect x="0.5" y="76.5" width="735" height="51" rx="8" fill="#e4eff1" stroke="#8fb7bd" stroke-width="1"/>
 <text x="368.0" y="99.4" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="15" font-weight="600" fill="#001524" text-anchor="middle">containerd</text>
 <text x="368.0" y="115.0" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#4d6470" text-anchor="middle">the same OCI images and registries</text>
