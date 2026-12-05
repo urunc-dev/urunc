@@ -1384,8 +1384,7 @@ body:has(.home) .md-header__title {
 .rings__ring {
   border: 0.05rem solid var(--urunc-line);
   border-radius: var(--urunc-radius-lg);
-  padding: 1.8rem 0.7rem 0.7rem;
-  position: relative;
+  padding: 0.5rem 0.7rem 0.7rem;
 }
 
 .rings > .rings__ring {
@@ -1406,14 +1405,18 @@ body:has(.home) .md-header__title {
   border-color: #ff7d0099;
 }
 
+/* The label takes its own space in the ring, so a label that wraps on a
+ * phone pushes the inner ring down. The detail wraps in its own column,
+ * next to the key. */
 .rings__label {
+  align-items: baseline;
   color: var(--md-default-fg-color--light);
+  column-gap: 0.3rem;
+  display: grid;
   font-size: 0.65rem;
-  left: 0.8rem;
+  grid-template-columns: auto 1fr;
   line-height: 1.4;
-  position: absolute;
-  right: 0.8rem;
-  top: 0.5rem;
+  margin: 0 0.1rem 0.4rem;
 }
 
 .rings__label b {
@@ -1421,7 +1424,6 @@ body:has(.home) .md-header__title {
   font-family: var(--md-code-font-family);
   font-size: 0.6rem;
   letter-spacing: 0.08em;
-  margin-right: 0.3rem;
   text-transform: uppercase;
 }
 
