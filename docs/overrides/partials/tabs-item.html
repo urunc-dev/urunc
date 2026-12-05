@@ -30,16 +30,18 @@
 
 {#-
   The menu lists the pages of a section. The index page of the section comes
-  first, under the title of the section. A child section is a group.
+  first, under the title of the section. A child section is a group. A menu
+  with two or more groups fills two columns. A single group stays in one
+  column, under the links above it.
 -#}
 {% macro render_menu(ref) %}
-  {% set has = namespace(groups=false) %}
+  {% set has = namespace(groups=0) %}
   {% for child in ref.children %}
     {% if child.children %}
-      {% set has.groups = true %}
+      {% set has.groups = has.groups + 1 %}
     {% endif %}
   {% endfor %}
-  <ul class="urunc-menu{% if has.groups %} urunc-menu--groups{% endif %}">
+  <ul class="urunc-menu{% if has.groups > 1 %} urunc-menu--groups{% endif %}">
     {% if ref.url %}
       <li>{{ render_menu_link(ref, "urunc-menu__link") }}</li>
     {% endif %}
