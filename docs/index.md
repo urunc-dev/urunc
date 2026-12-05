@@ -64,7 +64,8 @@ spec:
 
 </div>
 
-NGINX as a Unikraft unikernel. The process of the container is the monitor.
+NGINX as a Unikraft unikernel, on QEMU or Firecracker. The monitor is the
+process of the container.
 { .home-hero__note }
 
 </div>
