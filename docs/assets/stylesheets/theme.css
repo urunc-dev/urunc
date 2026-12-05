@@ -1570,6 +1570,18 @@
   transform: translateY(-0.1rem);
 }
 
+/* The link of a card covers the whole card, so the lift on hover leads to
+ * a click target */
+.md-typeset .grid.use-cases > ul > li {
+  position: relative;
+}
+
+.md-typeset .grid.use-cases > ul > li a::after {
+  content: "";
+  inset: 0;
+  position: absolute;
+}
+
 .md-typeset .grid.use-cases .lg {
   color: var(--urunc-orange);
 }
