@@ -1611,7 +1611,8 @@ body:has(.home) .md-header__title {
   }
 }
 
-/* Flexible: the guests and the monitors, as links to their sections */
+/* Flexible: a picker of the guests and the monitors. The pressed pair is
+ * orange, and the pills that do not go with the last pick are faint. */
 .md-typeset .matrix__label {
   color: var(--md-default-fg-color--light);
   font-family: var(--md-code-font-family);
@@ -1652,15 +1653,66 @@ body:has(.home) .md-header__title {
   border: 0.05rem solid var(--urunc-line);
   border-radius: 2rem;
   color: var(--md-default-fg-color);
+  cursor: pointer;
+  font-family: inherit;
   font-size: 0.7rem;
+  line-height: 1.6;
   padding: 0.3rem 0.75rem;
-  text-decoration: none;
-  transition: border-color 150ms, color 150ms;
+  transition:
+    background-color 150ms,
+    border-color 150ms,
+    color 150ms;
 }
 
 .md-typeset .pills .pill:is(:hover, :focus-visible) {
   border-color: var(--urunc-orange);
-  color: var(--md-accent-fg-color);
+}
+
+.md-typeset .pills .pill:focus-visible {
+  outline: 0.1rem solid var(--md-accent-fg-color);
+  outline-offset: 0.1rem;
+}
+
+.md-typeset .pills .pill--off {
+  background-color: transparent;
+  border-style: dashed;
+  color: var(--md-default-fg-color--light);
+}
+
+.md-typeset .pills .pill[aria-pressed="true"] {
+  background-color: var(--urunc-orange);
+  border-color: var(--urunc-orange);
+  color: var(--urunc-navy);
+}
+
+/* The annotations that name the picked pair, as a strip of a terminal */
+.md-typeset .picker__out {
+  background-color: var(--urunc-navy);
+  border: 0.05rem solid #fafaff24;
+  border-radius: var(--urunc-radius);
+  font-family: var(--md-code-font-family);
+  font-size: 0.6rem;
+  line-height: 1.7;
+  margin: 1.2rem 0 0;
+  padding: 0.7rem 0.9rem;
+}
+
+.picker__out > div {
+  column-gap: 0.6rem;
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.md-typeset .picker__out dt {
+  color: #fafaffb3;
+  font-weight: 400;
+  margin: 0;
+}
+
+.md-typeset .picker__out dd {
+  color: var(--urunc-orange);
+  font-weight: 600;
+  margin: 0;
 }
 
 /* The figure of the stack sits on the tint of its section. The figure and

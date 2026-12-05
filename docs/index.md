@@ -156,12 +156,32 @@ two small interfaces, on x86_64 and aarch64.
 
 </div>
 <div class="home-visual">
-<div class="matrix">
-<p class="matrix__label">Guests</p>
-<p class="pills"><a class="pill" href="unikernel-support/#unikraft">Unikraft</a><a class="pill" href="unikernel-support/#mirage">MirageOS</a><a class="pill" href="unikernel-support/#rumprun">Rumprun</a><a class="pill" href="unikernel-support/#hermit">Hermit</a><a class="pill" href="unikernel-support/#mewz">Mewz</a><a class="pill" href="unikernel-support/#linux">Linux</a><a class="pill" href="unikernel-support/#freebsd">FreeBSD</a></p>
-<p class="matrix__label">Monitors</p>
-<p class="pills"><a class="pill" href="hypervisor-support/#qemu">QEMU</a><a class="pill" href="hypervisor-support/#aws-firecracker">Firecracker</a><a class="pill" href="hypervisor-support/#cloud-hypervisor">Cloud Hypervisor</a><a class="pill" href="hypervisor-support/#hyperlight">Hyperlight</a><a class="pill" href="hypervisor-support/#solo5-hvt">Solo5-hvt</a><a class="pill" href="hypervisor-support/#solo5-spt">Solo5-spt</a></p>
+<div class="matrix picker">
+<p class="matrix__label" id="picker-guests">Guests</p>
+<div class="pills" role="group" aria-labelledby="picker-guests">
+<button class="pill" type="button" aria-pressed="true" data-guest="unikraft" data-monitors="qemu firecracker hyperlight-unikraft" data-href="unikernel-support/#unikraft">Unikraft</button>
+<button class="pill" type="button" aria-pressed="false" data-guest="mirage" data-monitors="qemu hvt spt" data-href="unikernel-support/#mirage">MirageOS</button>
+<button class="pill" type="button" aria-pressed="false" data-guest="rumprun" data-monitors="hvt spt" data-href="unikernel-support/#rumprun">Rumprun</button>
+<button class="pill" type="button" aria-pressed="false" data-guest="hermit" data-monitors="qemu" data-href="unikernel-support/#hermit">Hermit</button>
+<button class="pill" type="button" aria-pressed="false" data-guest="mewz" data-monitors="qemu" data-href="unikernel-support/#mewz">Mewz</button>
+<button class="pill" type="button" aria-pressed="false" data-guest="linux" data-monitors="qemu firecracker cloud-hypervisor" data-href="unikernel-support/#linux">Linux</button>
+<button class="pill" type="button" aria-pressed="false" data-guest="freebsd" data-monitors="qemu firecracker" data-href="unikernel-support/#freebsd">FreeBSD</button>
 </div>
+<p class="matrix__label" id="picker-monitors">Monitors</p>
+<div class="pills" role="group" aria-labelledby="picker-monitors">
+<button class="pill" type="button" aria-pressed="false" data-monitor="qemu" data-href="hypervisor-support/#qemu">QEMU</button>
+<button class="pill" type="button" aria-pressed="true" data-monitor="firecracker" data-href="hypervisor-support/#aws-firecracker">Firecracker</button>
+<button class="pill pill--off" type="button" aria-pressed="false" data-monitor="cloud-hypervisor" data-href="hypervisor-support/#cloud-hypervisor">Cloud Hypervisor</button>
+<button class="pill" type="button" aria-pressed="false" data-monitor="hyperlight-unikraft" data-href="hypervisor-support/#hyperlight">Hyperlight</button>
+<button class="pill pill--off" type="button" aria-pressed="false" data-monitor="hvt" data-href="hypervisor-support/#solo5-hvt">Solo5-hvt</button>
+<button class="pill pill--off" type="button" aria-pressed="false" data-monitor="spt" data-href="hypervisor-support/#solo5-spt">Solo5-spt</button>
+</div>
+<dl class="picker__out" aria-live="polite">
+<div><dt>com.urunc.unikernel.unikernelType</dt><dd data-out="guest">unikraft</dd></div>
+<div><dt>com.urunc.unikernel.hypervisor</dt><dd data-out="monitor">firecracker</dd></div>
+</dl>
+</div>
+<p class="home-visual__note">Two annotations of the image name the pair. Pick a guest or a monitor to see what goes with it, and read about <a data-out="guest-link" href="unikernel-support/#unikraft">Unikraft</a> and <a data-out="monitor-link" href="hypervisor-support/#aws-firecracker">Firecracker</a>.</p>
 </div>
 </div>
 
