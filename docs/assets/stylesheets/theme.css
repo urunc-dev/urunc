@@ -353,8 +353,15 @@ body:has(.home) .md-header__title {
   padding: 0.3rem 0.6rem;
 }
 
-.urunc-menu__title {
+/* A group title looks like the kickers of the home page, so the title
+ * reads as a label and not as one more page */
+.urunc-menu .urunc-menu__title {
+  color: var(--urunc-kicker);
+  font-family: var(--md-code-font-family);
+  font-size: 0.6rem;
   font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 /* The first entry opens the page of the section, so a line sets it apart
