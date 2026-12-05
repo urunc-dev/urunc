@@ -157,7 +157,7 @@ two small interfaces, on x86_64 and aarch64.
 </div>
 <div class="home-visual">
 <div class="matrix picker">
-<p class="matrix__label" id="picker-guests">Guests</p>
+<p class="matrix__label" id="picker-guests">Pick a guest</p>
 <div class="pills" role="group" aria-labelledby="picker-guests">
 <button class="pill" type="button" aria-pressed="true" data-guest="unikraft" data-monitors="qemu firecracker hyperlight-unikraft" data-href="unikernel-support/#unikraft">Unikraft</button>
 <button class="pill" type="button" aria-pressed="false" data-guest="mirage" data-monitors="qemu hvt spt" data-href="unikernel-support/#mirage">MirageOS</button>
@@ -167,7 +167,7 @@ two small interfaces, on x86_64 and aarch64.
 <button class="pill" type="button" aria-pressed="false" data-guest="linux" data-monitors="qemu firecracker cloud-hypervisor" data-href="unikernel-support/#linux">Linux</button>
 <button class="pill" type="button" aria-pressed="false" data-guest="freebsd" data-monitors="qemu firecracker" data-href="unikernel-support/#freebsd">FreeBSD</button>
 </div>
-<p class="matrix__label" id="picker-monitors">Monitors</p>
+<p class="matrix__label" id="picker-monitors">Pick a monitor</p>
 <div class="pills" role="group" aria-labelledby="picker-monitors">
 <button class="pill" type="button" aria-pressed="false" data-monitor="qemu" data-href="hypervisor-support/#qemu">QEMU</button>
 <button class="pill" type="button" aria-pressed="true" data-monitor="firecracker" data-href="hypervisor-support/#aws-firecracker">Firecracker</button>
@@ -181,7 +181,7 @@ two small interfaces, on x86_64 and aarch64.
 <div><dt>com.urunc.unikernel.hypervisor</dt><dd data-out="monitor">firecracker</dd></div>
 </dl>
 </div>
-<p class="home-visual__note">Two annotations of the image name the pair. Pick a guest or a monitor to see what goes with it, and read about <a data-out="guest-link" href="unikernel-support/#unikraft">Unikraft</a> and <a data-out="monitor-link" href="hypervisor-support/#aws-firecracker">Firecracker</a>.</p>
+<p class="home-visual__note">Dashed pills do not go with the last pick. Two annotations of the image name the pair. Read about <a data-out="guest-link" href="unikernel-support/#unikraft">Unikraft</a> and <a data-out="monitor-link" href="hypervisor-support/#aws-firecracker">Firecracker</a>.</p>
 </div>
 </div>
 
