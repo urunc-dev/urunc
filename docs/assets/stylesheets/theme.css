@@ -1679,6 +1679,16 @@ body:has(.home) .md-header__title {
   color: var(--md-default-fg-color--light);
 }
 
+/* In the dark scheme the normal pills get a lighter fill and the faint
+ * pills a dimmer text, so the fill and the text carry the state too */
+[data-md-color-scheme="slate"] .md-typeset .pills .pill:not(.pill--off, [aria-pressed="true"]) {
+  background-color: #364052;
+}
+
+[data-md-color-scheme="slate"] .md-typeset .pills .pill--off {
+  color: hsla(var(--md-hue), 15%, 90%, 0.58);
+}
+
 .md-typeset .pills .pill[aria-pressed="true"] {
   background-color: var(--urunc-orange);
   border-color: var(--urunc-orange);
