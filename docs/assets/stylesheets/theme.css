@@ -934,6 +934,12 @@ body:has(.home) .md-header__title {
   word-break: normal;
 }
 
+/* Code in a header cell or in the first column is a label, so the code
+ * comes closer to the size of the bold text next to it */
+.md-typeset table:not([class]) :is(th, td:first-child) code {
+  font-size: 0.9em;
+}
+
 /* Do not break the names of fields and images in the middle */
 .md-typeset table:not([class]) :is(td:first-child, td:last-child) > code:only-child {
   white-space: nowrap;
