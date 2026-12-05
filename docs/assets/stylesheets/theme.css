@@ -1638,13 +1638,14 @@ body:has(.home) .md-header__title {
   transform: translateY(-0.1rem);
 }
 
-/* The link of a card covers the whole card, so the lift on hover leads to
- * a click target */
-.md-typeset .grid.use-cases > ul > li {
+/* The link at the end of a card covers the whole card, so the lift on
+ * hover leads to a click target. The rule holds for the cards of every
+ * page. */
+.md-typeset .grid.cards > ul > li {
   position: relative;
 }
 
-.md-typeset .grid.use-cases > ul > li a::after {
+.md-typeset .grid.cards > ul > li > p:last-child > a:last-child::after {
   content: "";
   inset: 0;
   position: absolute;
