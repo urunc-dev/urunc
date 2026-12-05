@@ -284,6 +284,12 @@ body:has(.home) .md-header__title {
   margin: 0.2rem 0 0 0.3rem;
 }
 
+/* A line in the accent color marks the tab of the current section, so the
+ * current tab does not look like a tab under the pointer */
+.md-tabs__item--active {
+  box-shadow: inset 0 -0.1rem var(--md-accent-fg-color);
+}
+
 /* A keyboard focus on a tab shows the same ring as the buttons. The down
  * arrow key then opens the menu of the tab. */
 .md-tabs__link:focus-visible {
