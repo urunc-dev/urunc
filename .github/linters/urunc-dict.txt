@@ -172,6 +172,7 @@ etfs
 execve
 execve's
 extldflags
+figcaption
 fprop
 fsdev
 fstype
