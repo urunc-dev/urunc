@@ -1578,13 +1578,15 @@ body:has(.home) .md-header__title {
 }
 
 /* On wide screens the text of the stack sits next to the figure, as in the
- * rows above. The figure keeps its full width of 40rem. The outer rows take
- * the spare height, so the text stays centered next to the figure. */
+ * rows above. The figure column is 35rem, so the text column keeps a
+ * readable measure and the figure stays above its 690px minimum. The outer
+ * rows take the spare height, so the text stays centered next to the
+ * figure. */
 @media screen and (min-width: 76.25em) {
   .home-section--tint > .home-wrap {
     column-gap: 3.2rem;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 40rem;
+    grid-template-columns: minmax(0, 1fr) 35rem;
     grid-template-rows: 1fr auto auto 1fr;
   }
 
