@@ -102,6 +102,13 @@
   visibility: hidden;
 }
 
+/* The title of the home page is long for search engines, and the hero
+ * already says what it says. The header of the home page shows no title,
+ * so the title is not cut on small screens. */
+body:has(.home) .md-header__title {
+  visibility: hidden;
+}
+
 .md-header__button.md-logo {
   display: block;
 }
