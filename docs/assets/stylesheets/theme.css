@@ -357,6 +357,14 @@ body:has(.home) .md-header__title {
   font-weight: 700;
 }
 
+/* The first entry opens the page of the section, so a line sets it apart
+ * from the pages below it */
+.urunc-menu > li:first-child > .urunc-menu__link {
+  border-bottom: 0.05rem solid var(--urunc-line);
+  font-weight: 600;
+  margin-bottom: 0.3rem;
+}
+
 .urunc-menu a:is(:hover, :focus-visible) {
   background-color: var(--md-accent-fg-color--transparent);
   color: var(--md-accent-fg-color);
