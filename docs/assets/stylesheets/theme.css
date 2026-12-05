@@ -1761,11 +1761,11 @@ body:has(.home) .md-header__title {
   margin: 0;
 }
 
-/* On medium screens the wide drawing is narrower than the text above, so
- * the figure is centered in the section */
+/* On medium screens a section with a figure takes the width of the figure.
+ * So the heading, the text, the figure and the link share one left edge. */
 @media screen and (min-width: 45em) and (max-width: 76.234375em) {
-  .md-typeset .home figure {
-    margin-inline: auto;
+  .home-section--figure > .home-wrap {
+    max-width: 41.6rem;
   }
 }
 
