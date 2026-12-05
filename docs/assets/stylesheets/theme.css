@@ -204,37 +204,11 @@
 /* The text column keeps its desktop width when the sidebars are hidden.
  * The home page hides the table of contents and keeps the full width. */
 @media screen and (min-width: 45em) {
-  .md-sidebar--secondary:not([hidden]) ~ .md-content
-    > :is(.md-path, .md-content__inner) {
+  .md-sidebar--secondary:not([hidden]) ~ .md-content > .md-content__inner {
     margin-left: auto;
     margin-right: auto;
     max-width: 34.4rem;
   }
-}
-
-/* The links of the breadcrumb are tall enough to tap. The negative margin
- * keeps the line where it was. */
-.md-path__link {
-  margin: -0.3rem 0;
-  padding: 0.3rem 0;
-}
-
-/* The path holds the taller links and does not clip or scroll them, so the
- * links and their focus ring stay whole. The negative margin keeps the page
- * title where it was. A long path wraps. */
-.md-path {
-  margin-bottom: -0.3rem;
-  padding-bottom: 0.3rem;
-  overflow: visible;
-}
-
-.md-path__list {
-  flex-wrap: wrap;
-}
-
-.md-path__link:focus-visible {
-  outline-color: var(--md-accent-fg-color);
-  outline-offset: 0.1rem;
 }
 
 /*
@@ -350,7 +324,7 @@
 }
 
 .urunc-menu__group {
-  padding-top: 0.3rem;
+  margin-top: 0.3rem;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -358,6 +332,8 @@
     transition: none;
   }
 }
+/* A margin separates a group from the links above it. The top of a column
+ * drops the margin, so the two columns start on one line. */
 
 /*
  * Text
