@@ -411,6 +411,12 @@
   margin-bottom: 1.2rem;
 }
 
+/* In the dark scheme, the headings are brighter than the body text, so the
+ * levels of the text stay apart */
+[data-md-color-scheme="slate"] .md-typeset :is(h1, h2, h3) {
+  color: hsla(var(--md-hue), 15%, 90%, 0.94);
+}
+
 .md-typeset h2 {
   font-size: 1.4rem;
   font-weight: 700;
