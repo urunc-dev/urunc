@@ -203,7 +203,12 @@ body:has(.home) .md-header__title {
   .md-typeset figure a.only-narrow img {
     display: block;
     margin-inline: auto;
-    max-width: 24rem;
+    max-width: 20rem;
+  }
+
+  /* On the home page the drawing keeps the left edge of the heading */
+  .md-typeset .home figure a.only-narrow img {
+    margin-inline: 0;
   }
 
   /* A recording keeps a readable size and scrolls sideways. Only the
