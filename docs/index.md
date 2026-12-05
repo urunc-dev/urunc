@@ -177,8 +177,8 @@ two small interfaces, on x86_64 and aarch64.
 <button class="pill pill--off" type="button" aria-pressed="false" data-monitor="spt" data-href="hypervisor-support/#solo5-spt">Solo5-spt</button>
 </div>
 <dl class="picker__out" aria-live="polite">
-<div><dt>com.urunc.unikernel.unikernelType</dt><dd data-out="guest">unikraft</dd></div>
-<div><dt>com.urunc.unikernel.hypervisor</dt><dd data-out="monitor">firecracker</dd></div>
+<div><dt>com.urunc.unikernel.<wbr>unikernelType</dt><dd data-out="guest">unikraft</dd></div>
+<div><dt>com.urunc.unikernel.<wbr>hypervisor</dt><dd data-out="monitor">firecracker</dd></div>
 </dl>
 </div>
 <p class="home-visual__note">Dashed pills do not go with the last pick. Two annotations of the image name the pair. Read about <a data-out="guest-link" href="unikernel-support/#unikraft">Unikraft</a> and <a data-out="monitor-link" href="hypervisor-support/#aws-firecracker">Firecracker</a>.</p>
