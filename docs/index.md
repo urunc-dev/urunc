@@ -185,7 +185,7 @@ two small interfaces, on x86_64 and aarch64.
 </div>
 </section>
 
-<section class="home-section home-section--tint home-section--figure" markdown>
+<section class="home-section home-section--tint home-section--figure home-section--flip" markdown>
 <div class="home-wrap" markdown>
 
 <div class="home-head" markdown>
@@ -212,7 +212,7 @@ registries, and it works with Docker, nerdctl, Kubernetes and Knative, next to
 </div>
 </section>
 
-<section class="home-section home-section--figure home-section--flip" markdown>
+<section class="home-section home-section--figure" markdown>
 <div class="home-wrap" markdown>
 
 <div class="home-head" markdown>
