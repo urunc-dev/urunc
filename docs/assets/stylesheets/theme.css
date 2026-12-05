@@ -185,14 +185,41 @@
     position: sticky;
   }
 
+  /* At this width, the 12-unit labels of the figures show at 10 px */
   .md-typeset figure img[src*=".svg"] {
     max-width: none;
-    width: 40rem;
+    width: 31rem;
   }
 
   .md-typeset figure img[src$=".gif"] {
     max-width: none;
     width: 36rem;
+  }
+}
+
+/* The right edge of a wide figure fades out, so the figure looks cut and
+ * invites a scroll. The fade goes away at the end of the figure. A figure
+ * that fits has no scroll timeline, so the figure shows no fade. */
+@keyframes urunc-scroll-fade {
+  from {
+    mask-position: 100% 0;
+  }
+
+  to {
+    mask-position: 0 0;
+  }
+}
+
+@supports (animation-timeline: scroll()) {
+  @media screen and (max-width: 44.984375em) {
+    .md-typeset figure:has(img:is([src*=".svg"], [src$=".gif"])) {
+      animation: urunc-scroll-fade linear both;
+      animation-timeline: scroll(self inline);
+      mask-image: linear-gradient(to left, transparent, #000 2.4rem);
+      mask-position: 0 0;
+      mask-repeat: no-repeat;
+      mask-size: calc(100% + 2.4rem) 100%;
+    }
   }
 }
 
