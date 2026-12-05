@@ -406,9 +406,11 @@ body:has(.home) .md-header__title {
   color: var(--md-accent-fg-color);
 }
 
+/* The ring sits a little inside the link, so the ring of an entry in the
+ * right column does not touch the edge of the panel */
 .urunc-menu a:focus-visible {
   outline: 0.1rem solid var(--md-accent-fg-color);
-  outline-offset: -0.1rem;
+  outline-offset: -0.15rem;
 }
 
 .urunc-menu .urunc-menu__link--active {
