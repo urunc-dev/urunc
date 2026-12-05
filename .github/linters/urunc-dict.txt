@@ -35,6 +35,7 @@ MANDLOCK
 Mainas
 Mewz
 cgroupfs
+Plex
 SECURITYFS
 DEBUGFS
 TRACEFS

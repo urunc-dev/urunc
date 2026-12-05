@@ -39,6 +39,9 @@ theme:
   logo_light_mode: 'assets/images/urunc-logo-light.svg'
 
   custom_dir: docs/overrides
+  font:
+    text: IBM Plex Sans
+    code: IBM Plex Mono
   palette:
     # Palette toggle for automatic mode
     - media: "(prefers-color-scheme)"
