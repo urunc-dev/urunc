@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 736 394" width="736" height="394" role="img" aria-labelledby="t d">
+<title id="t">A pod with the urunc runtime class</title>
+<desc id="d">In a pod with the urunc runtime class, the container of the workload runs inside a guest, a VM or a sandbox, and its process on the host is the monitor. The sidecars and the pause container of the pod are plain containers. urunc executes the monitor for the workload and hands the other containers over to runc.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1.5L9 5L1 8.5z" fill="#9eaab3"/></marker></defs>
+<rect x="0.5" y="10.5" width="735" height="289" rx="12" fill="#232a36" stroke="#414b5c" stroke-width="1"/>
+<text x="16" y="37" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="12" font-weight="600" fill="#8fd0c4" text-anchor="start" letter-spacing="0.1em">POD WITH RUNTIMECLASSNAME: URUNC</text>
+<rect x="16.5" y="52.5" width="367" height="231" rx="10" fill="#3b2c1d" stroke="#b8661a" stroke-width="1"/>
+<text x="32" y="75" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" fill="#e8edf0" text-anchor="start">Container of the workload</text>
+<text x="368" y="75" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="end">untrusted code</text>
+<rect x="32.5" y="88.5" width="335" height="127" rx="10" fill="#232a36" stroke="#4a5668" stroke-width="1"/>
+<text x="200" y="109" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#e8edf0" text-anchor="middle">Guest (VM or sandbox)</text>
+<rect x="44.5" y="120.5" width="311" height="35" rx="8" fill="#2e3644" stroke="#4a5668" stroke-width="1"/>
+<text x="200.0" y="143.04" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" fill="#e8edf0" text-anchor="middle">Application</text>
+<rect x="44.5" y="162.5" width="311" height="43" rx="8" fill="#2e3644" stroke="#4a5668" stroke-width="1"/>
+<text x="200.0" y="181.04" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" fill="#e8edf0" text-anchor="middle">Guest kernel</text>
+<text x="200.0" y="197.0" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="middle">unikernel or minimal kernel</text>
+<rect x="32.5" y="224.5" width="335" height="47" rx="8" fill="#232a36" stroke="#4a5668" stroke-width="1"/>
+<text x="200.0" y="245.04" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" fill="#e8edf0" text-anchor="middle">Monitor</text>
+<text x="200.0" y="261.0" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="middle">the process of the container</text>
+<rect x="400.5" y="52.5" width="155" height="231" rx="10" fill="none" stroke="#4a5668" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="478" y="75" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="10.5" font-weight="600" fill="#a3afb8" text-anchor="middle" letter-spacing="0.08em">CONTAINER</text>
+<rect x="408.5" y="224.5" width="139" height="47" rx="8" fill="#2e3644" stroke="#4a5668" stroke-width="1"/>
+<text x="478.0" y="245.04" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" fill="#e8edf0" text-anchor="middle">Sidecar</text>
+<text x="478.0" y="261.0" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="middle">e.g. a proxy</text>
+<text x="478" y="148" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="middle">no guest: a process</text>
+<text x="478" y="165" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="middle">on the host kernel</text>
+<rect x="564.5" y="52.5" width="155" height="231" rx="10" fill="none" stroke="#4a5668" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="642" y="75" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="10.5" font-weight="600" fill="#a3afb8" text-anchor="middle" letter-spacing="0.08em">CONTAINER</text>
+<rect x="572.5" y="224.5" width="139" height="47" rx="8" fill="#2e3644" stroke="#4a5668" stroke-width="1"/>
+<text x="642.0" y="245.04" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="14" font-weight="600" fill="#e8edf0" text-anchor="middle">pause</text>
+<text x="642.0" y="261.0" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="middle">keeps the namespaces</text>
+<text x="642" y="148" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="middle">no guest: a process</text>
+<text x="642" y="165" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="middle">on the host kernel</text>
+<rect x="16.5" y="334.5" width="287" height="43" rx="8" fill="#ff7d00" stroke="#ff7d00" stroke-width="1"/>
+<text x="160.0" y="361.4" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="15" font-weight="600" fill="#001524" text-anchor="middle">urunc</text>
+<rect x="400.5" y="334.5" width="319" height="43" rx="8" fill="#2e3644" stroke="#4a5668" stroke-width="1"/>
+<text x="560.0" y="361.4" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="15" font-weight="600" fill="#e8edf0" text-anchor="middle">runc</text>
+<path d="M200 334 L200 287" fill="none" stroke="#9eaab3" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="211" y="321" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="12" font-weight="500" fill="#a3afb8" text-anchor="start">executes</text>
+<path d="M478 334 L478 287" fill="none" stroke="#9eaab3" stroke-width="1.5" marker-end="url(#a)"/>
+<path d="M642 334 L642 287" fill="none" stroke="#9eaab3" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="489" y="321" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="12" font-weight="500" fill="#a3afb8" text-anchor="start">executes</text>
+<path d="M304 356 L397 356" fill="none" stroke="#9eaab3" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="350" y="347" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="12" font-weight="500" fill="#a3afb8" text-anchor="middle">hands over</text>
+</svg>
