@@ -156,13 +156,13 @@ two small interfaces, on x86_64 and aarch64.
 <div class="matrix picker">
 <p class="matrix__label" id="picker-guests">Pick a guest</p>
 <div class="pills" role="group" aria-labelledby="picker-guests">
-<button class="pill" type="button" aria-pressed="true" data-guest="unikraft" data-monitors="qemu firecracker hyperlight-unikraft" data-href="unikernel-support/#unikraft">Unikraft</button>
-<button class="pill" type="button" aria-pressed="false" data-guest="mirage" data-monitors="qemu hvt spt" data-href="unikernel-support/#mirage">MirageOS</button>
-<button class="pill" type="button" aria-pressed="false" data-guest="rumprun" data-monitors="hvt spt" data-href="unikernel-support/#rumprun">Rumprun</button>
-<button class="pill" type="button" aria-pressed="false" data-guest="hermit" data-monitors="qemu" data-href="unikernel-support/#hermit">Hermit</button>
-<button class="pill" type="button" aria-pressed="false" data-guest="mewz" data-monitors="qemu" data-href="unikernel-support/#mewz">Mewz</button>
-<button class="pill" type="button" aria-pressed="false" data-guest="linux" data-monitors="qemu firecracker cloud-hypervisor" data-href="unikernel-support/#linux">Linux</button>
-<button class="pill" type="button" aria-pressed="false" data-guest="freebsd" data-monitors="qemu firecracker" data-href="unikernel-support/#freebsd">FreeBSD</button>
+<button class="pill" type="button" aria-pressed="true" data-guest="unikraft" data-monitors="qemu firecracker hyperlight-unikraft" data-images="qemu=nginx-qemu-unikraft-initrd firecracker=nginx-firecracker-unikraft-initrd hyperlight-unikraft=hello-hyperlight-unikraft" data-samples="Sample-images/#unikraft" data-href="unikernel-support/#unikraft">Unikraft</button>
+<button class="pill" type="button" aria-pressed="false" data-guest="mirage" data-monitors="qemu hvt spt" data-images="qemu=net-qemu-mirage hvt=net-hvt-mirage spt=net-spt-mirage" data-samples="Sample-images/#mirageos" data-href="unikernel-support/#mirage">MirageOS</button>
+<button class="pill" type="button" aria-pressed="false" data-guest="rumprun" data-monitors="hvt spt" data-images="hvt=nginx-hvt-rumprun-block spt=nginx-spt-rumprun-block" data-samples="Sample-images/#rumprun" data-href="unikernel-support/#rumprun">Rumprun</button>
+<button class="pill" type="button" aria-pressed="false" data-guest="hermit" data-monitors="qemu" data-images="qemu=hello-world-qemu-hermit-initrd" data-samples="Sample-images/#hermit" data-href="unikernel-support/#hermit">Hermit</button>
+<button class="pill" type="button" aria-pressed="false" data-guest="mewz" data-monitors="qemu" data-images="qemu=hello-qemu-mewz" data-samples="Sample-images/#mewz" data-href="unikernel-support/#mewz">Mewz</button>
+<button class="pill" type="button" aria-pressed="false" data-guest="linux" data-monitors="qemu firecracker cloud-hypervisor" data-images="qemu=redis-linux-qemu-block firecracker=redis-linux-firecracker-block cloud-hypervisor=nginx-linux-cloud-hypervisor-raw" data-samples="Sample-images/#linux" data-href="unikernel-support/#linux">Linux</button>
+<button class="pill" type="button" aria-pressed="false" data-guest="freebsd" data-monitors="qemu firecracker" data-images="qemu=caddy-qemu-freebsd-block firecracker=caddy-firecracker-freebsd-block" data-samples="Sample-images/#freebsd" data-href="unikernel-support/#freebsd">FreeBSD</button>
 </div>
 <p class="matrix__label" id="picker-monitors">Pick a monitor</p>
 <div class="pills" role="group" aria-labelledby="picker-monitors">
@@ -176,6 +176,7 @@ two small interfaces, on x86_64 and aarch64.
 <dl class="picker__out" aria-live="polite">
 <div><dt>com.urunc.unikernel.<wbr>unikernelType</dt><dd data-out="guest">unikraft</dd></div>
 <div><dt>com.urunc.unikernel.<wbr>hypervisor</dt><dd data-out="monitor">firecracker</dd></div>
+<div class="picker__image"><dt>sample image</dt><dd><a data-out="image" href="Sample-images/#unikraft">nginx-firecracker-unikraft-initrd</a></dd></div>
 </dl>
 </div>
 <p class="home-visual__note">Dashed pills do not go with the last pick. Read about <a data-out="guest-link" href="unikernel-support/#unikraft">Unikraft</a> and <a data-out="monitor-link" href="hypervisor-support/#aws-firecracker">Firecracker</a>.</p>

@@ -1,8 +1,9 @@
 // The picker on the home page shows which guests and monitors go together.
 // A click on a guest marks the monitors that cannot boot the guest, and a
 // click on a monitor marks the guests that the monitor cannot boot. The
-// listener sits on the document, because instant navigation replaces the
-// page.
+// strip under the pills shows the annotations and a sample image of the
+// pair. The listener sits on the document, because instant navigation
+// replaces the page.
 (() => {
   const fits = (guest, monitor) =>
     guest.dataset.monitors.split(" ").includes(monitor.dataset.monitor);
@@ -21,6 +22,21 @@
     );
     link.textContent = pill.textContent;
     link.href = pill.dataset.href;
+  }
+
+  // The sample image of the pair comes from the list of the guest, which
+  // has one entry per monitor.
+  function showImage(picker, guest, monitor) {
+    const link = picker.querySelector('[data-out="image"]');
+    const entry = guest.dataset.images
+      .split(" ")
+      .map((item) => item.split("="))
+      .find((item) => item[0] === monitor.dataset.monitor);
+    link.closest("div").hidden = !entry;
+    if (entry) {
+      link.textContent = entry[1];
+      link.href = guest.dataset.samples;
+    }
   }
 
   // A pill that moved by itself rings once. A reflow between the removal
@@ -81,5 +97,6 @@
     });
     show(picker, "guest", guest);
     show(picker, "monitor", monitor);
+    showImage(picker, guest, monitor);
   });
 })();

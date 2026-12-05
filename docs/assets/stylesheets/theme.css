@@ -1776,6 +1776,23 @@ body:has(.home) .md-header__title {
   margin: 0;
 }
 
+/* The sample image of the pair is a link, set apart from the annotations */
+.picker__out > .picker__image {
+  border-top: 0.05rem solid #fafaff24;
+  margin-top: 0.45rem;
+  padding-top: 0.45rem;
+}
+
+.md-typeset .picker__out dd a {
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+
+.md-typeset .picker__out dd a:focus-visible {
+  outline: 0.1rem solid var(--urunc-orange);
+  outline-offset: 0.1rem;
+}
+
 /* A figure of the home page and the link below it line up with the heading
  * on the left */
 .md-typeset .home figure {
