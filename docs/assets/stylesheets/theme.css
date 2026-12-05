@@ -1520,6 +1520,34 @@ body:has(.home) .md-header__title {
   background-color: var(--urunc-teal);
 }
 
+/* The bars grow to their value while the chart scrolls into view, so the
+ * three bars end at about the same length together. The full bars are the
+ * default, so print, reduced motion and browsers without scroll-driven
+ * animations show the full chart. */
+@keyframes urunc-bar-grow {
+  from {
+    width: 0;
+  }
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    /* The track clips the bar, so the track is a scroll container. The
+     * timeline follows the whole chart in the page instead. */
+    .bars {
+      view-timeline-name: --urunc-bars;
+    }
+
+    .bars__fill {
+      animation-fill-mode: both;
+      animation-name: urunc-bar-grow;
+      animation-range: entry 0% cover 40%;
+      animation-timeline: --urunc-bars;
+      animation-timing-function: ease-out;
+    }
+  }
+}
+
 .bars__value {
   font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
