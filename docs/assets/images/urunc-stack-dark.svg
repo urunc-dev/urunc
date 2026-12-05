@@ -1,69 +1,64 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" width="960" height="560" role="img" aria-labelledby="t d">
-<title id="t">Where urunc sits in the container stack</title>
-<desc id="d">With Docker, the docker CLI talks to dockerd, which uses containerd. nerdctl talks to containerd directly. In Kubernetes, the kubelet asks containerd through CRI to start a pod with the urunc runtime class. In all three cases, containerd starts containerd-shim-urunc-v2, which invokes urunc. urunc executes the monitor that boots the guest, and hands containers that are not for urunc, such as the pause container of a pod, over to runc.</desc>
-<defs><marker id="a" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1.2L9 5L1 8.8z" fill="#a3afb8"/></marker><marker id="b" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1.2L9 5L1 8.8z" fill="#76838d"/></marker>
-<filter id="sh" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="1.5" stdDeviation="2" flood-color="#000000" flood-opacity="0.30"/></filter>
-<linearGradient id="hg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9a3d"/><stop offset="1" stop-color="#ff7d00"/></linearGradient>
-</defs>
-<rect x="16" y="16" width="300" height="250" rx="10" fill="#262d3a" stroke="#414b5c" stroke-width="1" filter="url(#sh)"/>
-<g transform="translate(32 27) scale(1.125)" fill="none" stroke="#6fc0cc" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="2.5" width="13" height="11" rx="2"/><path d="M4.5 6l2 2-2 2M8.5 10.5h3"/></g>
-<text x="58" y="42" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="700" fill="#6fc0cc" text-anchor="start" letter-spacing="0.07em">DOCKER</text>
-<rect x="81" y="82" width="170" height="36" rx="18.0" fill="#34404f" stroke="#4a5668" stroke-width="1" filter="url(#sh)"/>
-<text x="166.0" y="104.5" font-family="'Roboto Mono',Menlo,Consolas,monospace" font-size="15" fill="#e8edf0" text-anchor="middle"><tspan fill="#ff7d00">$</tspan><tspan dx="8.5">docker</tspan></text>
-<rect x="66" y="140" width="200" height="40" rx="6" fill="#2e3644" stroke="#4a5668" stroke-width="1" filter="url(#sh)"/>
-<text x="166.0" y="156.5" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="16" font-weight="600" fill="#e8edf0" text-anchor="middle">dockerd</text>
-<text x="166.0" y="174.5" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12.5" font-weight="400" fill="#9eaab3" text-anchor="middle">daemon</text>
-<path d="M166 120 V138" fill="none" stroke="#a3afb8" stroke-width="1.4" marker-end="url(#a)"/>
-<rect x="332" y="16" width="300" height="250" rx="10" fill="#262d3a" stroke="#414b5c" stroke-width="1" filter="url(#sh)"/>
-<g transform="translate(348 27) scale(1.125)" fill="none" stroke="#6fc0cc" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="2.5" width="13" height="11" rx="2"/><path d="M4.5 6l2 2-2 2M8.5 10.5h3"/></g>
-<text x="374" y="42" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="700" fill="#6fc0cc" text-anchor="start" letter-spacing="0.07em">NERDCTL</text>
-<rect x="397" y="82" width="170" height="36" rx="18.0" fill="#34404f" stroke="#4a5668" stroke-width="1" filter="url(#sh)"/>
-<text x="482.0" y="104.5" font-family="'Roboto Mono',Menlo,Consolas,monospace" font-size="15" fill="#e8edf0" text-anchor="middle"><tspan fill="#ff7d00">$</tspan><tspan dx="8.5">nerdctl</tspan></text>
-<rect x="648" y="16" width="300" height="250" rx="10" fill="#262d3a" stroke="#414b5c" stroke-width="1" filter="url(#sh)"/>
-<g transform="translate(664 27) scale(1.125)" fill="none" stroke="#6fc0cc" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.5l5.6 3.2v6.6L8 14.5l-5.6-3.2V4.7z"/><circle cx="8" cy="8" r="2"/></g>
-<text x="690" y="42" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="700" fill="#6fc0cc" text-anchor="start" letter-spacing="0.07em">KUBERNETES</text>
-<rect x="713" y="82" width="170" height="36" rx="18.0" fill="#34404f" stroke="#4a5668" stroke-width="1" filter="url(#sh)"/>
-<text x="798.0" y="104.5" font-family="'Roboto Mono',Menlo,Consolas,monospace" font-size="15" fill="#e8edf0" text-anchor="middle"><tspan fill="#ff7d00">$</tspan><tspan dx="8.5">kubectl</tspan></text>
-<rect x="698" y="140" width="200" height="40" rx="6" fill="#2e3644" stroke="#4a5668" stroke-width="1" filter="url(#sh)"/>
-<text x="798.0" y="156.5" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="16" font-weight="600" fill="#e8edf0" text-anchor="middle">kube-apiserver</text>
-<text x="798.0" y="174.5" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12.5" font-weight="400" fill="#9eaab3" text-anchor="middle">control plane</text>
-<path d="M798 120 V138" fill="none" stroke="#a3afb8" stroke-width="1.4" marker-end="url(#a)"/>
-<rect x="698" y="200" width="200" height="40" rx="6" fill="#2e3644" stroke="#4a5668" stroke-width="1" filter="url(#sh)"/>
-<text x="798.0" y="216.5" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="16" font-weight="600" fill="#e8edf0" text-anchor="middle">kubelet</text>
-<text x="798.0" y="234.5" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12.5" font-weight="400" fill="#9eaab3" text-anchor="middle">node agent</text>
-<path d="M798 180 V198" fill="none" stroke="#a3afb8" stroke-width="1.4" marker-end="url(#a)"/>
-<rect x="16" y="282" width="928" height="262" rx="10" fill="#262d3a" stroke="#414b5c" stroke-width="1" filter="url(#sh)"/>
-<g transform="translate(32 293) scale(1.125)" fill="none" stroke="#6fc0cc" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="12" height="5" rx="1.5"/><rect x="2" y="9" width="12" height="5" rx="1.5"/><path d="M4.5 4.5h.01M4.5 11.5h.01"/></g>
-<text x="58" y="308" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="13" font-weight="700" fill="#6fc0cc" text-anchor="start" letter-spacing="0.07em">HOST</text>
-<path d="M166 180 V276" fill="none" stroke="#a3afb8" stroke-width="1.4" marker-end="url(#a)"/>
-<rect x="167" y="218.0" width="47.6" height="20" rx="10" fill="#262d3a" stroke="#4a5668" stroke-width="1"/>
-<text x="190.8" y="232.5" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12.5" font-weight="500" fill="#9eaab3" text-anchor="middle">gRPC</text>
-<path d="M482 120 V276" fill="none" stroke="#a3afb8" stroke-width="1.4" marker-end="url(#a)"/>
-<rect x="483" y="188.0" width="47.6" height="20" rx="10" fill="#262d3a" stroke="#4a5668" stroke-width="1"/>
-<text x="506.8" y="202.5" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12.5" font-weight="500" fill="#9eaab3" text-anchor="middle">gRPC</text>
-<path d="M798 240 V276" fill="none" stroke="#a3afb8" stroke-width="1.4" marker-end="url(#a)"/>
-<rect x="799" y="248.0" width="40.2" height="20" rx="10" fill="#262d3a" stroke="#4a5668" stroke-width="1"/>
-<text x="819.1" y="262.5" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12.5" font-weight="500" fill="#9eaab3" text-anchor="middle">CRI</text>
-<clipPath id="cb1"><rect x="36" y="328" width="888" height="40" rx="6"/></clipPath>
-<rect x="36" y="328" width="888" height="40" rx="6" fill="#2a3a46" stroke="none" stroke-width="1"/>
-<rect x="36" y="328" width="4" height="40" fill="#4fa3b0" clip-path="url(#cb1)"/>
-<text x="480.0" y="353.5" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="16" font-weight="600" fill="#e8edf0" text-anchor="middle">containerd</text>
-<clipPath id="cb2"><rect x="36" y="380" width="888" height="40" rx="6"/></clipPath>
-<rect x="36" y="380" width="888" height="40" rx="6" fill="#2a3a46" stroke="none" stroke-width="1"/>
-<rect x="36" y="380" width="4" height="40" fill="#4fa3b0" clip-path="url(#cb2)"/>
-<text x="480.0" y="405.5" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="16" font-weight="600" fill="#e8edf0" text-anchor="middle">containerd-shim-urunc-v2</text>
-<rect x="36" y="436" width="612" height="44" rx="8" fill="url(#hg)" stroke="none" stroke-width="1" filter="url(#sh)"/>
-<text x="342.0" y="463.5" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="16" font-weight="600" fill="#1c1200" text-anchor="middle">urunc</text>
-<clipPath id="cb3"><rect x="688" y="436" width="236" height="44" rx="6"/></clipPath>
-<rect x="688" y="436" width="236" height="44" rx="6" fill="#2a3a46" stroke="none" stroke-width="1"/>
-<rect x="688" y="436" width="4" height="44" fill="#4fa3b0" clip-path="url(#cb3)"/>
-<text x="806.0" y="454.5" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="16" font-weight="600" fill="#e8edf0" text-anchor="middle">runc</text>
-<text x="806.0" y="472.5" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12.5" font-weight="400" fill="#9eaab3" text-anchor="middle">pause and other containers</text>
-<path d="M648 458 H684" fill="none" stroke="#a3afb8" stroke-width="1.4" marker-end="url(#a)"/>
-<path d="M480 368 V376" fill="none" stroke="#a3afb8" stroke-width="1.4" marker-end="url(#a)"/>
-<path d="M480 420 V432" fill="none" stroke="#a3afb8" stroke-width="1.4" marker-end="url(#a)"/>
-<rect x="36" y="494" width="612" height="38" rx="6" fill="#2e3644" stroke="#ff7d00" stroke-width="1"/>
-<text x="342.0" y="518.5" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="16" font-weight="600" fill="#e8edf0" text-anchor="middle">Monitor  →  guest  →  application</text>
-<rect x="688" y="494" width="236" height="38" rx="6" fill="#2e3644" stroke="#4a5668" stroke-width="1" filter="url(#sh)"/>
-<text x="806.0" y="518.5" font-family="Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="16" font-weight="600" fill="#e8edf0" text-anchor="middle">Container process</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 736 606" width="736" height="606" role="img" aria-labelledby="t d">
+<title id="t">The execution flow of urunc</title>
+<desc id="d">With Docker, the docker CLI talks to dockerd, which uses containerd. nerdctl talks to containerd directly. In Kubernetes, the kubelet asks containerd through CRI to start a pod with the urunc runtime class. In all cases, containerd starts containerd-shim-urunc-v2, which invokes urunc. urunc executes the monitor that boots the guest, and hands the pause container and other containers that are not for urunc over to runc.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1.5L9 5L1 8.5z" fill="#9eaab3"/></marker></defs>
+<rect x="58.5" y="16.5" width="139" height="35" rx="18.0" fill="#0c1722" stroke="#414b5c" stroke-width="1"/>
+<text x="128.0" y="39.0" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="14" fill="#fafaff" text-anchor="middle"><tspan fill="#ff7d00" font-weight="600">$</tspan><tspan dx="7">docker</tspan></text>
+<rect x="538.5" y="16.5" width="139" height="35" rx="18.0" fill="#0c1722" stroke="#414b5c" stroke-width="1"/>
+<text x="608.0" y="39.0" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="14" fill="#fafaff" text-anchor="middle"><tspan fill="#ff7d00" font-weight="600">$</tspan><tspan dx="7">kubectl</tspan></text>
+<path d="M608 52 L608 75" fill="none" stroke="#9eaab3" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="508.5" y="78.5" width="199" height="47" rx="8" fill="#232a36" stroke="#4a5668" stroke-width="1"/>
+<text x="608.0" y="99.04" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="14" font-weight="600" fill="#e8edf0" text-anchor="middle">kube-apiserver</text>
+<text x="608.0" y="115.0" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="middle">control plane</text>
+<rect x="0.5" y="160.5" width="735" height="429" rx="12" fill="#232a36" stroke="#414b5c" stroke-width="1"/>
+<text x="16" y="187" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="12" font-weight="600" fill="#8fd0c4" text-anchor="start" letter-spacing="0.1em">HOST</text>
+<path d="M128 52 L128 201" fill="none" stroke="#9eaab3" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="140" y="110" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="12" font-weight="500" fill="#a3afb8" text-anchor="start">REST API</text>
+<path d="M608 126 L608 201" fill="none" stroke="#9eaab3" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="28.5" y="204.5" width="199" height="47" rx="8" fill="#2e3644" stroke="#4a5668" stroke-width="1"/>
+<text x="128.0" y="225.04" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="14" font-weight="600" fill="#e8edf0" text-anchor="middle">dockerd</text>
+<text x="128.0" y="241.0" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="middle">daemon</text>
+<rect x="268.5" y="204.5" width="199" height="47" rx="8" fill="#2e3644" stroke="#4a5668" stroke-width="1"/>
+<text x="368.0" y="225.04" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="14" font-weight="600" fill="#e8edf0" text-anchor="middle">nerdctl</text>
+<text x="368.0" y="241.0" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="middle">CLI</text>
+<rect x="508.5" y="204.5" width="199" height="47" rx="8" fill="#2e3644" stroke="#4a5668" stroke-width="1"/>
+<text x="608.0" y="225.04" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="14" font-weight="600" fill="#e8edf0" text-anchor="middle">kubelet</text>
+<text x="608.0" y="241.0" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="middle">node agent</text>
+<path d="M128 252 L128 287" fill="none" stroke="#9eaab3" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="135" y="262" width="37.2" height="17" fill="#232a36"/>
+<text x="139" y="274" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="12" font-weight="500" fill="#a3afb8" text-anchor="start">gRPC</text>
+<path d="M368 252 L368 287" fill="none" stroke="#9eaab3" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="375" y="262" width="37.2" height="17" fill="#232a36"/>
+<text x="379" y="274" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="12" font-weight="500" fill="#a3afb8" text-anchor="start">gRPC</text>
+<path d="M608 252 L608 287" fill="none" stroke="#9eaab3" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="615" y="262" width="29.9" height="17" fill="#232a36"/>
+<text x="619" y="274" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="12" font-weight="500" fill="#a3afb8" text-anchor="start">CRI</text>
+<rect x="28.5" y="290.5" width="679" height="39" rx="8" fill="#1f3d45" stroke="#4a8f99" stroke-width="1"/>
+<text x="368.0" y="315.04" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="14" font-weight="600" fill="#e8edf0" text-anchor="middle">containerd</text>
+<path d="M368 330 L368 365" fill="none" stroke="#9eaab3" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="375" y="340" width="51.8" height="17" fill="#232a36"/>
+<text x="379" y="352" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="12" font-weight="500" fill="#a3afb8" text-anchor="start">starts</text>
+<rect x="28.5" y="368.5" width="679" height="39" rx="8" fill="#1f3d45" stroke="#4a8f99" stroke-width="1"/>
+<text x="368.0" y="393.04" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="14" font-weight="600" fill="#e8edf0" text-anchor="middle">containerd-shim-urunc-v2</text>
+<path d="M224 408 L224 443" fill="none" stroke="#9eaab3" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="231" y="418" width="59.1" height="17" fill="#232a36"/>
+<text x="235" y="430" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="12" font-weight="500" fill="#a3afb8" text-anchor="start">invokes</text>
+<rect x="28.5" y="446.5" width="391" height="47" rx="8" fill="#ff7d00" stroke="#ff7d00" stroke-width="1"/>
+<text x="224.0" y="475.4" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="15" font-weight="600" fill="#001524" text-anchor="middle">urunc</text>
+<rect x="508.5" y="446.5" width="199" height="47" rx="8" fill="#2e3644" stroke="#4a5668" stroke-width="1"/>
+<text x="608.0" y="467.4" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="15" font-weight="600" fill="#e8edf0" text-anchor="middle">runc</text>
+<text x="608.0" y="483.0" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="middle">pause and other containers</text>
+<path d="M420 470 L505 470" fill="none" stroke="#9eaab3" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="463" y="461" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="12" font-weight="500" fill="#a3afb8" text-anchor="middle">hands over</text>
+<path d="M224 494 L224 523" fill="none" stroke="#9eaab3" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="231" y="501" width="66.4" height="17" fill="#232a36"/>
+<text x="235" y="513" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="12" font-weight="500" fill="#a3afb8" text-anchor="start">executes</text>
+<path d="M608 494 L608 523" fill="none" stroke="#9eaab3" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="615" y="501" width="66.4" height="17" fill="#232a36"/>
+<text x="619" y="513" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="12" font-weight="500" fill="#a3afb8" text-anchor="start">executes</text>
+<rect x="28.5" y="526.5" width="391" height="47" rx="8" fill="#3b2c1d" stroke="#b8661a" stroke-width="1"/>
+<text x="224.0" y="547.4" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="15" font-weight="600" fill="#e8edf0" text-anchor="middle">Monitor</text>
+<text x="224.0" y="563.0" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="middle">boots the guest with the application</text>
+<rect x="508.5" y="526.5" width="199" height="47" rx="8" fill="#2e3644" stroke="#4a5668" stroke-width="1"/>
+<text x="608.0" y="555.04" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" fill="#e8edf0" text-anchor="middle">Container process</text>
 </svg>
