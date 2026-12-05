@@ -1520,16 +1520,20 @@
   color: var(--md-accent-fg-color);
 }
 
-/* The figure of the stack sits on the tint of its section */
+/* The figure of the stack sits on the tint of its section. The figure and
+ * the link below it line up with the heading on the left. */
 .md-typeset .home figure {
-  margin: 0 auto;
+  margin: 0;
   max-width: 40rem;
+}
+
+.md-typeset .home figure > p {
+  margin: 0;
 }
 
 .md-typeset .home-more {
   display: block;
-  margin-top: 2rem;
-  text-align: center;
+  margin-top: 1.2rem;
 }
 
 /* Use cases: four cards in one, two or four columns, so that no card is
