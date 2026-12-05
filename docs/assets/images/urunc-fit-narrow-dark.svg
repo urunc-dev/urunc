@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 404" width="360" height="404" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 452" width="360" height="452" role="img" aria-labelledby="t d">
 <title id="t">Where urunc sits on a node</title>
 <desc id="d">Docker, nerdctl and Kubernetes talk to containerd. containerd starts containers with runc and with urunc on the same node. A container of runc is a process on the kernel of the host. Every container of urunc is a guest on a monitor, such as Unikraft on Firecracker, Linux on QEMU or MirageOS on Solo5-hvt.</desc>
 <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1.5L9 5L1 8.5z" fill="#9eaab3"/></marker></defs>
@@ -21,19 +21,22 @@
 <rect x="124.5" y="150.5" width="235" height="43" rx="8" fill="#ff7d00" stroke="#ff7d00" stroke-width="1"/>
 <text x="242.0" y="177.4" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="15" font-weight="600" fill="#001524" text-anchor="middle">urunc</text>
 <path d="M56 194 L56 219" fill="none" stroke="#9eaab3" stroke-width="1.5" marker-end="url(#a)"/>
-<rect x="0.5" y="222.5" width="111" height="173" rx="10" fill="none" stroke="#4a5668" stroke-width="1" stroke-dasharray="4 3"/>
+<rect x="0.5" y="222.5" width="111" height="221" rx="10" fill="none" stroke="#4a5668" stroke-width="1" stroke-dasharray="4 3"/>
 <text x="56" y="241" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="10.5" font-weight="600" fill="#a3afb8" text-anchor="middle" letter-spacing="0.08em">CONTAINER</text>
-<text x="56" y="304" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="15" font-weight="600" fill="#e8edf0" text-anchor="middle">process</text>
-<text x="56" y="323" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="middle">on the host</text>
-<text x="56" y="338" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="middle">kernel</text>
+<text x="56" y="328" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="15" font-weight="600" fill="#e8edf0" text-anchor="middle">process</text>
+<text x="56" y="347" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="middle">on the host</text>
+<text x="56" y="362" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="middle">kernel</text>
 <path d="M242 194 L242 219" fill="none" stroke="#9eaab3" stroke-width="1.5" marker-end="url(#a)"/>
-<rect x="124.5" y="222.5" width="235" height="53" rx="10" fill="#3b2c1d" stroke="#b8661a" stroke-width="1"/>
-<text x="242" y="246" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="15" font-weight="600" fill="#e8edf0" text-anchor="middle">NGINX</text>
-<text x="242" y="264" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="middle">Unikraft on Firecracker</text>
-<rect x="124.5" y="282.5" width="235" height="53" rx="10" fill="#3b2c1d" stroke="#b8661a" stroke-width="1"/>
-<text x="242" y="306" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="15" font-weight="600" fill="#e8edf0" text-anchor="middle">Redis</text>
-<text x="242" y="324" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="middle">Linux on QEMU</text>
-<rect x="124.5" y="342.5" width="235" height="53" rx="10" fill="#3b2c1d" stroke="#b8661a" stroke-width="1"/>
-<text x="242" y="366" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="15" font-weight="600" fill="#e8edf0" text-anchor="middle">App</text>
-<text x="242" y="384" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="middle">MirageOS on Solo5-hvt</text>
+<rect x="124.5" y="222.5" width="235" height="69" rx="10" fill="#3b2c1d" stroke="#b8661a" stroke-width="1"/>
+<text x="242" y="241" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="10.5" font-weight="600" fill="#a3afb8" text-anchor="middle" letter-spacing="0.08em">CONTAINER</text>
+<text x="242" y="263" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="15" font-weight="600" fill="#e8edf0" text-anchor="middle">NGINX</text>
+<text x="242" y="280" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="middle">Unikraft on Firecracker</text>
+<rect x="124.5" y="298.5" width="235" height="69" rx="10" fill="#3b2c1d" stroke="#b8661a" stroke-width="1"/>
+<text x="242" y="317" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="10.5" font-weight="600" fill="#a3afb8" text-anchor="middle" letter-spacing="0.08em">CONTAINER</text>
+<text x="242" y="339" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="15" font-weight="600" fill="#e8edf0" text-anchor="middle">Redis</text>
+<text x="242" y="356" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="middle">Linux on QEMU</text>
+<rect x="124.5" y="374.5" width="235" height="69" rx="10" fill="#3b2c1d" stroke="#b8661a" stroke-width="1"/>
+<text x="242" y="393" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="10.5" font-weight="600" fill="#a3afb8" text-anchor="middle" letter-spacing="0.08em">CONTAINER</text>
+<text x="242" y="415" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="15" font-weight="600" fill="#e8edf0" text-anchor="middle">App</text>
+<text x="242" y="432" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="middle">MirageOS on Solo5-hvt</text>
 </svg>
