@@ -1520,8 +1520,9 @@ body:has(.home) .md-header__title {
   background-color: var(--urunc-teal);
 }
 
-/* The bars grow to their value while the chart scrolls into view, so the
- * three bars end at about the same length together. The full bars are the
+/* The bars grow to their value while the chart scrolls into view. The
+ * growth ends when the whole chart has entered, so a chart in view always
+ * shows the full bars. The full bars are also the
  * default, so print, reduced motion and browsers without scroll-driven
  * animations show the full chart. */
 @keyframes urunc-bar-grow {
@@ -1541,7 +1542,7 @@ body:has(.home) .md-header__title {
     .bars__fill {
       animation-fill-mode: both;
       animation-name: urunc-bar-grow;
-      animation-range: entry 0% cover 40%;
+      animation-range: entry 0% entry 100%;
       animation-timeline: --urunc-bars;
       animation-timing-function: ease-out;
     }
