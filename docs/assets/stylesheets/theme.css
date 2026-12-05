@@ -225,6 +225,18 @@ body:has(.home) .md-header__title {
   }
 }
 
+/* The home page shows the wide drawing from 40em, so a small tablet has no
+ * empty space next to a narrow drawing */
+@media screen and (min-width: 40em) and (max-width: 44.984375em) {
+  .md-typeset .home a.only-wide {
+    display: inline;
+  }
+
+  .md-typeset .home a.only-narrow {
+    display: none;
+  }
+}
+
 /* The right edge of a wide image fades out, so the image looks cut and
  * invites a scroll. The fade goes away at the end of the image. An image
  * that fits has no scroll timeline, so the image shows no fade. The fade
