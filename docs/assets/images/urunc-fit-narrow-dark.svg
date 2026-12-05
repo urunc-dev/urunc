@@ -16,7 +16,7 @@
 <text x="180.0" y="109.0" font-family="'IBM Plex Sans',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="12" font-weight="400" fill="#a3afb8" text-anchor="middle">the same OCI images and registries</text>
 <path d="M56 122 L56 147" fill="none" stroke="#9eaab3" stroke-width="1.5" marker-end="url(#a)"/>
 <path d="M242 122 L242 147" fill="none" stroke="#9eaab3" stroke-width="1.5" marker-end="url(#a)"/>
-<rect x="0.5" y="150.5" width="111" height="43" rx="8" fill="#2e3644" stroke="#4a5668" stroke-width="1"/>
+<rect x="0.5" y="150.5" width="111" height="43" rx="8" fill="#232a36" stroke="#4a5668" stroke-width="1"/>
 <text x="56.0" y="177.4" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="15" font-weight="600" fill="#e8edf0" text-anchor="middle">runc</text>
 <rect x="124.5" y="150.5" width="235" height="43" rx="8" fill="#ff7d00" stroke="#ff7d00" stroke-width="1"/>
 <text x="242.0" y="177.4" font-family="'IBM Plex Mono','Roboto Mono',Menlo,Consolas,monospace" font-size="15" font-weight="600" fill="#001524" text-anchor="middle">urunc</text>
