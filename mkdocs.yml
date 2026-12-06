@@ -88,6 +88,7 @@ extra_css:
 extra_javascript:
   - assets/javascripts/console-copy.js
   - assets/javascripts/nav-menu.js
+  - assets/javascripts/nav-parent.js
   - assets/javascripts/picker.js
 
 extra:

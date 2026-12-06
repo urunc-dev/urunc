@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{#-
+  An inner page names its top-level section above the title, as a kicker.
+  The tab bar shows the section on wide screens, so CSS hides the kicker
+  there. A page that is its section, or the home page, gets no kicker.
+-#}
+{% block content %}
+  {% if not page.is_homepage %}
+    {% for item in nav %}
+      {% if item.active and item.children and item.title | lower != page.title | lower %}
+        <p class="urunc-section-kicker">{{ item.title }}</p>
+      {% endif %}
+    {% endfor %}
+  {% endif %}
+  {{ super() }}
+{% endblock %}

@@ -81,9 +81,35 @@
       closeAll(item);
       setOpen(item, true);
       item.querySelector(".urunc-menu a").focus();
+    } else if (
+      (event.key === "ArrowDown" || event.key === "ArrowUp") &&
+      event.target.closest(".urunc-menu")
+    ) {
+      // The arrows move through the links in DOM order. ArrowDown on the
+      // last link goes to the first. ArrowUp on the first goes to the tab.
+      event.preventDefault();
+      const links = Array.from(item.querySelectorAll(".urunc-menu a"));
+      const index = links.indexOf(event.target.closest("a"));
+      if (event.key === "ArrowDown") {
+        links[(index + 1) % links.length].focus();
+      } else if (index > 0) {
+        links[index - 1].focus();
+      } else {
+        tab.focus();
+      }
     } else if (event.key === "Escape") {
       setOpen(item, false);
       tab.focus();
+    }
+  });
+
+  // The search result list is a Tab stop. But the search closes as soon as
+  // the search box loses the focus, so a Tab lands on a hidden list. The
+  // list leaves the Tab order. The arrow keys still reach the results.
+  document.addEventListener("keydown", (event) => {
+    const list = document.querySelector(".md-search__scrollwrap");
+    if (event.key === "Tab" && list) {
+      list.tabIndex = -1;
     }
   });
 
