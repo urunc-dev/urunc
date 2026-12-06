@@ -542,3 +542,9 @@ systrap
 cloudkernels
 knatives
 scrollwrap
+dasharray
+dashoffset
+mdash
+rarr
+rect
+xlink
