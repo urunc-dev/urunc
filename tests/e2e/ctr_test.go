@@ -29,7 +29,7 @@ var _ = Describe("Ctr", Ordered, ContinueOnFailure, func() {
 		Expect(err).NotTo(HaveOccurred(), "Failed to pull ctr images")
 
 		DeferCleanup(func() {
-			removeAllImages(testCtr, images)
+			cleanupTestImages(testCtr, images)
 		})
 	})
 
