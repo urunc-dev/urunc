@@ -1,132 +1,50 @@
 # urunc
 
+[![CI](https://img.shields.io/github/actions/workflow/status/urunc-dev/urunc/ci_nightly.yml?branch=main&label=nightly)](https://github.com/urunc-dev/urunc/actions/workflows/ci_nightly.yml?query=branch%3Amain)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/10840/badge)](https://www.bestpractices.dev/projects/10840)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/urunc-dev/urunc/badge)](https://scorecard.dev/viewer/?uri=github.com/urunc-dev/urunc)
+[![Release](https://img.shields.io/github/v/release/urunc-dev/urunc)](https://github.com/urunc-dev/urunc/releases/latest)
+[![Contributors](https://img.shields.io/github/contributors/urunc-dev/urunc)](https://github.com/urunc-dev/urunc/graphs/contributors)
 
 Welcome to `urunc`, the "runc for unikernels".
 
-## Table of Contents
+`urunc` is an OCI container runtime that runs every container as a lightweight
+virtual machine, or inside a software-based sandbox. Unikernels, as well as
+minimal Linux or FreeBSD guests, are packaged as OCI images and we can manage
+them with Docker, containerd or Kubernetes, like any other container.
 
-1. [Introduction](#introduction)
-2. [Quick start](#quick-start)
-3. [Installation guide](#installation-guide)
-4. [Documentation](#documentation)
-5. [Supported platforms](#supported-platforms)
-6. [Publications and talks](#publications-and-talks)
-7. [Bug Reporting](#bug-reporting)
-8. [Community & Meetings](#community-and-meetings)
-9. [Roadmap](#roadmap)
-10. [Contributing](#contributing)
-11. [Security Policy](#security-policy)
-12. [Changelog](#changelog)
-13. [License](#license)
-14. [Contact](#contact)
+The main difference between `urunc` and other container runtimes is that,
+instead of spawning a simple process, it uses a Virtual Machine Monitor (VMM) or
+a sandbox monitor to run the guest. The monitor becomes the process of the
+container and `urunc` does not require any agent inside the guest.
 
-## Introduction
-
-The main goal of `urunc` is to bridge the gap between traditional unikernels
-and containerized environments, enabling seamless integration with cloud-native
-architectures. Designed to fully leverage the container semantics and benefits
-from the OCI tools and methodology, `urunc` aims to become “runc for
-unikernels”, while offering compatibility with the Container Runtime Interface
-(CRI). Unikernels are packaged inside OCI-compatible images and `urunc` launches
-the unikernel on top of the underlying Virtual Machine or seccomp monitors.
-Thus, developers and administrators can package, deliver, deploy and manage
-unikernels using familiar cloud-native practices.
-
-For the above purpose `urunc` acts as any other OCI runtime. The main
-difference of `urunc` with other container runtimes is that instead of spawning
-a simple process, it uses a Virtual Machine Monitor (VMM) or a Sandbox Monitor
-to run the unikernel. It is important to note that `urunc` does not require any
-particular software running alongside the user's application, inside or outside
-the unikernel. As a result, `urunc` manages the user's application running
-inside the unikernel through the respective VM process.
-
-![demo](docs/assets/images/urunc-nerdctl-example.gif)
+![Running NGINX as a Unikraft unikernel with Docker and urunc](docs/assets/images/urunc-docker.gif)
 
 ## Quick start
 
-The easiest and fastest way to try out `urunc` would be with `docker`.
-Before doing so, please make sure that the host system satisfies the
-following dependencies:
-
-- [docker](https://docs.docker.com/engine/install/ubuntu/)
-- [Qemu](https://www.qemu.org/)
-- `urunc` and `containerd-shim-urunc-v2` binaries.
-
-Install Docker:
+The fastest way to try out `urunc` is with [Docker](https://docs.docker.com/engine/install/)
+and Firecracker, on a Linux host with KVM. Install Firecracker and the binaries
+of the latest `urunc` release:
 
 ```bash
-curl -fsSL https://get.docker.com -o get-docker.sh
-sudo sh get-docker.sh
-rm get-docker.sh
-sudo groupadd docker
-sudo usermod -aG docker $USER
+ARCH="$(uname -m)"
+VERSION="v1.7.0"
+curl -fsSL https://github.com/firecracker-microvm/firecracker/releases/download/${VERSION}/firecracker-${VERSION}-${ARCH}.tgz | tar -xz
+sudo install -m 755 release-${VERSION}-${ARCH}/firecracker-${VERSION}-${ARCH} /usr/local/bin/firecracker
+
+for bin in urunc containerd-shim-urunc-v2; do
+  curl -fsSLO https://github.com/urunc-dev/urunc/releases/latest/download/${bin}_static_$(dpkg --print-architecture)
+  sudo install -m 755 ${bin}_static_$(dpkg --print-architecture) /usr/local/bin/${bin}
+done
 ```
 
-Install `urunc`:
+Then, run NGINX as a Unikraft unikernel (the image is available for x86_64):
 
-```bash
-sudo apt-get install -y git
-git clone https://github.com/urunc-dev/urunc.git
-docker run --rm -ti -v $PWD/urunc:/urunc -w /urunc golang:latest bash -c "git config --global --add safe.directory /urunc && make"
-sudo make -C urunc install
-```
-
-Install QEMU:
-
-```bash
-sudo apt install -y qemu-kvm
-```
-
-`urunc` creates a minimal execution environment for each monitor, which by
-default contains no host libraries. However, since the QEMU package is
-dynamically linked, it can not start without its shared libraries. Therefore,
-the host directories with QEMU's libraries need to be listed in the `host_libs`
-field of [`urunc`'s
-configuration](https://urunc.io/configuration#monitor-fields). Moreover,
-QEMU's data files (e.g. BIOS) need to be listed in the `data_files` field. For
-example, on Debian and Ubuntu (x86_64), the following configuration lists the
-data files of Unikraft and Linux guests and a coarse-grained selection of host
-libraries:
-
-```bash
-sudo mkdir -p /etc/urunc
-sudo tee -a /etc/urunc/config.toml > /dev/null <<'EOF'
-[monitors.qemu]
-data_files = ["/usr/share/seabios/bios-256k.bin",
-              "/usr/share/qemu/kvmvapic.bin",
-              "/usr/share/qemu/multiboot_dma.bin",
-              "/usr/share/qemu/linuxboot_dma.bin",
-              "/usr/lib/ipxe/qemu/efi-virtio.rom"]
-host_libs = ["/lib", "/lib64", "/usr/lib"]
-EOF
-```
-
-On arm64, leave out `/lib64` and `/usr/share/seabios/bios-256k.bin`, which do
-not exist there, since every listed path must exist on the host.
-
-Please use a much more fine-grained list of libraries in production. The `ldd`
-tool can help identify the exact paths.
-
-Now we are ready to run nginx as a Unikraft unikernel using Docker and `urunc`:
-
-```bash
-$ docker run --rm -d --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/nginx-qemu-unikraft-initrd:latest 
-67bec5ab9a748e35faf7c2079002177b9bdc806220e59b6b413836db1d6e4018
-```
-
-We can inspect the container and get its IP address:
-
-```bash
-$ docker inspect 67bec5ab9a748e35faf7c2079002177b9bdc806220e59b6b413836db1d6e4018 | grep IPAddress
-            "SecondaryIPAddresses": null,
-            "IPAddress": "172.17.0.2",
+```console
+$ docker run -d --name nginx --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/nginx-firecracker-unikraft-initrd:latest
+bad58ab82153179c9e327efc4cec3759c73efdec1599ecdff675136e952c4233
+$ docker inspect nginx | grep IPAddress
                     "IPAddress": "172.17.0.2",
-```
-
-At last we can curl the Nginx server running inside Unikraft with:
-
-```bash
 $ curl 172.17.0.2
 <!DOCTYPE html>
 <html>
@@ -139,62 +57,84 @@ $ curl 172.17.0.2
 </body>
 </html>
 ```
-## Installation guide
 
-For a detailed installation guide please check [Documentation](#Documentation)
-and particularly the [installation guide
-page](https://urunc.io/installation/).
-
-## Documentation
-
-We keep an up to date documentation for `urunc` at 
-https://urunc.io/ . We use [mkdocs](https://www.mkdocs.org/) to
-render `urunc`'s documentation. Hence, you can also have a local preview of
-documentation by running either `make docs` or `make docs_container`.
-
-In the first case, `make docs` will execute `mkdocs serve`. Take a note of the
-url, where the docs will be served in the output of the command
-(i.e. http://127.0.0.1:8000). It is important to note, that `material-mkdocs`
-must be installed. For more information, please check the [installation
-guide](https://squidfunk.github.io/mkdocs-material/getting-started/).
-Moreover, the pip packages `mkdocs-literate-nav` and `mkdocs-section-index`
-should also be installed.
-
-In the second case, a container with all dependencies will start serving
-the documentation at http://127.0.0.1:8000.
+The [quickstart guide](https://urunc.io/quickstart/) describes the setup with
+QEMU, as well as with containerd and nerdctl. For all the monitors, please follow
+the [installation guide](https://urunc.io/installation/) and for an existing
+Kubernetes cluster the [k8s
+guide](https://urunc.io/tutorials/How-to-urunc-on-k8s/).
 
 ## Supported platforms
 
-At the moment, `urunc` is available on GNU/Linux for x86\_64 and arm64 architectures.
-In addition, the following table provides an overview of the currently
-supported VM/Sandbox monitors and unikernels:
+`urunc` is available on GNU/Linux for x86\_64 and aarch64. The following guests
+and monitors are supported:
 
-| Unikernel | VM/Sandbox Monitor         | Arch        | Storage                                 |
-| --------- | -------------------------- | ----------- | --------------------------------------- |
-| Rumprun   | Solo5-hvt, Solo5-spt                | x86,aarch64 | Block/Devmapper                         |
-| Unikraft  | QEMU, Firecracker, Hyperlight       | x86         | Initrd, 9pfs                            |
-| MirageOS  | QEMU, Solo5-hvt, Solo5-spt          | x86,aarch64 | Block/Devmapper                         |
-| Mewz      | QEMU                                | x86         | In-memory                               |
-| Linux     | QEMU, Firecracker, Cloud-Hypervisor | x86,aarch64 | Initrd, Block/Devmapper, 9pfs, Virtiofs |
-| Hermit    | QEMU                                | x86         | Initrd                                  |
-| FreeBSD    | Firecracker, QEMU          | x86          | Block/Devmapper/9pfs (Qemu)                    |
+| Guest    | VM/Sandbox Monitor                  | Arch        | Storage                                                                 |
+| -------- | ----------------------------------- | ----------- | ----------------------------------------------------------------------- |
+| Rumprun  | Solo5-hvt, Solo5-spt                | x86,aarch64 | Block/Devmapper                                                         |
+| Unikraft | QEMU, Firecracker, Hyperlight       | x86         | Initrd, 9pfs (QEMU)                                                     |
+| MirageOS | QEMU, Solo5-hvt, Solo5-spt          | x86,aarch64 | Block (Solo5)                                                           |
+| Mewz     | QEMU                                | x86         | In-memory                                                               |
+| Linux    | QEMU, Firecracker, Cloud Hypervisor | x86,aarch64 | Initrd, Block/Devmapper, 9pfs (QEMU), Virtiofs (QEMU, Cloud Hypervisor) |
+| Hermit   | QEMU                                | x86         | Initrd                                                                  |
+| FreeBSD  | QEMU, Firecracker                   | x86         | Block/Devmapper, 9pfs (QEMU)                                            |
 
-We plan to add support for more unikernel frameworks and other platforms too.
-Feel free to [contact](#Contact) us for a specific unikernel framework or similar
+Feel free to [contact](#contact) us for a specific unikernel framework or similar
 technologies that you would like to see in `urunc`.
 
-## Running on k8s
+## Documentation
 
-To use `urunc` with an existing Kubernetes cluster, please follow the
-[instructions in the
-docs](https://urunc.io/tutorials/How-to-urunc-on-k8s/).
+The documentation is available at [urunc.io](https://urunc.io/). It covers [how
+`urunc` compares](https://urunc.io/overview/#how-it-compares) with other runtimes
+and [when not to use it](https://urunc.io/overview/#when-not-to-use-urunc), how to
+[build and package images](https://urunc.io/package/) and how to
+[configure](https://urunc.io/configuration/) it.
+
+To preview the documentation locally, run `make docs_container`, or install the
+Python requirements and run `make docs`:
+
+```bash
+pip3 install --require-hashes -r requirements-build.txt
+pip3 install --require-hashes --no-build-isolation -r requirements.txt
+make docs
+```
+
+## Contributing
+
+We will be very happy to receive any feedback and any kind of contributions for
+`urunc`. For more details please take a look at [`urunc`'s contributing
+document](https://urunc.io/developer-guide/contribute/). Bugs and feature
+requests are tracked in [GitHub issues](https://github.com/urunc-dev/urunc/issues)
+and the plan for each release in the
+[roadmap](https://github.com/orgs/urunc-dev/projects/2). See the
+[changelog](CHANGELOG.md) for what changed in each release.
+
+## Security policy
+
+Please do not report security vulnerabilities through public issues or PRs. The
+[security policy](https://urunc.io/developer-guide/security/) describes how to
+report them privately.
+
+## Community and Meetings
+
+Join us for our monthly open meetings, held every last Wednesday of the month.
+
+- Meeting frequency: Monthly (last Wednesday of the month)
+- Time: 15:00 UTC
+- Format: Open agenda + roadmap review ([Minutes & Agenda](https://docs.google.com/document/d/1hyFtbIqN__O4epiot-avn5LPDXwOsAX_qAQc2cjhgTE))
+- Platform: [LF meetings](https://zoom-lfx.platform.linuxfoundation.org/meeting/91431746302?password=92a8b698-8d9d-43d3-9037-450804362208)
+- Invitation: [link](https://zoom-lfx.platform.linuxfoundation.org/meeting/91431746302?password=92a8b698-8d9d-43d3-9037-450804362208&invite=true)
+- [Slack channel](https://cloud-native.slack.com/archives/C08V201G35J)
+
+See [ADOPTERS.md](ADOPTERS.md) for the organizations that use `urunc`. If you use
+`urunc`, please consider adding yourself to the list.
 
 ## Publications and talks
 
 A part of our work in `urunc` has been published in EuroSys'24 SESAME workshop,
 under the title [Sandboxing Functions for Efficient and Secure Multi-tenant
 Serverless Deployments](https://dl.acm.org/doi/10.1145/3642977.3652096). Feel
-free to ask us if you can not have access to the paper.
+free to ask us if you cannot have access to the paper.
 
 Furthermore, `urunc` has appeared in various open source summits and events,
 such as:
@@ -206,61 +146,14 @@ such as:
 - [FOSDEM 2025 -- Containers devroom](https://fosdem.org/2025/schedule/event/fosdem-2025-6284-less-overhead-strong-isolation-running-containers-in-minimal-specialized-linux-vms/)
 - [FOSDEM 2025 -- WASM devroom](https://fosdem.org/2025/schedule/event/fosdem-2025-6292-wasm-meets-unikernels-secure-and-efficient-cloud-native-deployments/)
 
-## Bug reporting
-
-Please use [github issues](https://github.com/urunc-dev/urunc/issues) to report any bug. For more info please check the [reporting bugs](https://urunc.io/developer-guide/contribute/#reporting-bugs) section in the [Contributing](https://urunc.io/developer-guide/contribute) guide.
-
-## Roadmap
-
-We track planned features, improvements, and milestones using [GitHub
-Issues](https://github.com/urunc-dev/urunc/issues).  You can view the
-[Roadmap](https://github.com/orgs/urunc-dev/projects/2) for each one of the
-next (or previous) releases by filtering based on the respective milestone.
-
-Have a feature in mind or want to contribute? Open an issue or fire-up a [discussion](https://github.com/urunc-dev/urunc/discussions)!
-
-## Community and Meetings
-
-Join us for our monthly open meetings, held every last Wednesday of the month.
-These sessions are a great opportunity to share ideas, ask questions, and stay
-connected with the project team and other contributors.
-
-- Meeting Frequency: Monthly (last Wednesday of the month)
-- Time: 15:00 UTC
-- Format: Open agenda + roadmap review [Minutes & Agenda](https://docs.google.com/document/d/1hyFtbIqN__O4epiot-avn5LPDXwOsAX_qAQc2cjhgTE)
-- Platform: [LF meetings](https://zoom-lfx.platform.linuxfoundation.org/meeting/91431746302?password=92a8b698-8d9d-43d3-9037-450804362208)
-- Invitation: [link](https://zoom-lfx.platform.linuxfoundation.org/meeting/91431746302?password=92a8b698-8d9d-43d3-9037-450804362208&invite=true)
-- [Slack channel](https://cloud-native.slack.com/archives/C08V201G35J)
-
-## Adopters
-
-See [ADOPTERS.md](ADOPTERS.md) for organizations using `urunc`. If you use
-`urunc`, please consider adding yourself to the list.
-
-## Contributing
-
-We will be very happy to receive any feedback and any kind of contributions for
-`urunc`. For more details please take a look in [`urunc`'s contributing
-document](https://urunc.io/developer-guide/contribute/).
-
-## Security policy
-
-In case of a security vulnerability, please refer to the
-[Security Policy document](https://urunc.io/developer-guide/security/)
-for guidelines on how to report it responsibly.
-
-## Changelog
-
-See [CHANGELOG.md](https://github.com/urunc-dev/urunc/blob/main/CHANGELOG.md)
-for more information on what changed in the latest and previous releases.
-
-## License
-
-[Apache License 2.0](LICENSE)
-
 ## Contact
 
 We kindly invite everyone interested in `urunc` to join our
 [Slack channel](https://cloud-native.slack.com/archives/C08V201G35J).
 To directly communicate with the maintainers, feel free to drop an email at
-[`urunc`'s maintainers' mailing list](mailto:cncf-urunc-maintainers@lists.cncf.io)
+[`urunc`'s maintainers' mailing list](mailto:cncf-urunc-maintainers@lists.cncf.io).
+
+## License
+
+`urunc` is licensed under the [Apache License 2.0](LICENSE) and it is a [Cloud
+Native Computing Foundation](https://cncf.io) sandbox project.

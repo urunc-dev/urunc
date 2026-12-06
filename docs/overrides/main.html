@@ -1,28 +1,17 @@
 {% extends "base.html" %}
 
-{% if page.ancestors %}
-<nav class="breadcrumbs">
-	{% for ancestor in page.ancestors %}
-	<a href="{{ ancestor.url }}">{{ ancestor.title }}</a> /
-	{% endfor %}
-	{{ page.title }}
-</nav>
-{% endif %}
-
-{% block outdated %}
-  You're not viewing the latest version.
-  <a href="{{ '../' ~ base_url }}" class="md-content__link"> 
-    <strong>Click here to go to latest.</strong>
-  </a>
-{% endblock %}
-
-{% block container %}
-  <div class="md-content" data-md-component="content">
-    {% include "partials/breadcrumb.html" %}
-    <article class="md-content__inner md-typeset">
-      {% block content %}
-        {% include "partials/content.html" %}
-      {% endblock %}
-    </article>
-  </div>
+{#-
+  An inner page names its top-level section above the title, as a kicker.
+  The tab bar shows the section on wide screens, so CSS hides the kicker
+  there. A page that is its section, or the home page, gets no kicker.
+-#}
+{% block content %}
+  {% if not page.is_homepage %}
+    {% for item in nav %}
+      {% if item.active and item.children and item.title | lower != page.title | lower %}
+        <p class="urunc-section-kicker">{{ item.title }}</p>
+      {% endif %}
+    {% endfor %}
+  {% endif %}
+  {{ super() }}
 {% endblock %}

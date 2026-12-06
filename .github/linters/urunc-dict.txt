@@ -27,6 +27,7 @@ Ifindex
 Inclusivity
 Infof
 Knative
+KubeVirt
 LAZYTIME
 LIBCONTAINER
 LOGLEVEL
@@ -34,6 +35,7 @@ LOGPIPE
 MANDLOCK
 Mainas
 Mewz
+Plex
 cgroupfs
 SECURITYFS
 DEBUGFS
@@ -44,6 +46,7 @@ BINFMTFS
 NSFS
 configfs
 fusectl
+libvirt
 mqueue
 uapi
 Mirred
@@ -169,6 +172,7 @@ etfs
 execve
 execve's
 extldflags
+figcaption
 fprop
 fsdev
 fstype
@@ -299,6 +303,7 @@ rslave
 rumprun
 runbindable
 runp
+runtimeclass
 runtimeclasses
 runtimespec
 sandboxing
@@ -527,3 +532,19 @@ jsmin
 sdist
 sdists
 setuptools
+defconfig
+longterm
+netfilter
+kindnet
+MSHV
+opencode
+systrap
+cloudkernels
+knatives
+scrollwrap
+dasharray
+dashoffset
+mdash
+rarr
+rect
+xlink
