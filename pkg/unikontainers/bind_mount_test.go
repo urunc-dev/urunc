@@ -226,3 +226,105 @@ func TestCopyMountfilesRefusesDeviceTargetAsRoot(t *testing.T) {
 	})
 	assert.ErrorIs(t, err, confinedfd.ErrNotRegular)
 }
+
+// createMountPoint creates a missing mount point and keeps an existing one. The
+// image controls the mount points under the container's rootfs. A FIFO there
+// stays untouched, since an open of the FIFO would block.
+func TestCreateMountPoint(t *testing.T) {
+	t.Parallel()
+
+	srcDir := t.TempDir()
+	srcFile := filepath.Join(srcDir, "file")
+	require.NoError(t, os.WriteFile(srcFile, []byte("data"), 0o600))
+	fileBind := specs.Mount{Type: "bind", Source: srcFile, Options: []string{"rbind"}}
+	dirBind := specs.Mount{Type: "bind", Source: srcDir, Options: []string{"rbind"}}
+
+	tests := []struct {
+		name        string
+		mount       specs.Mount
+		dest        string
+		wantType    os.FileMode
+		wantContent string
+	}{
+		{name: "missing file", mount: fileBind, dest: "/etc/hosts", wantType: 0},
+		{name: "existing file", mount: fileBind, dest: "/file", wantType: 0, wantContent: "old"},
+		{name: "existing FIFO", mount: fileBind, dest: "/fifo", wantType: os.ModeNamedPipe},
+		{name: "missing directory of a bind mount", mount: dirBind, dest: "/data/sub", wantType: os.ModeDir},
+		{name: "missing directory of a tmpfs", mount: specs.Mount{Type: "tmpfs", Source: "tmpfs"}, dest: "/tmp", wantType: os.ModeDir},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			rootfs := t.TempDir()
+			require.NoError(t, unix.Mkfifo(filepath.Join(rootfs, "fifo"), 0o600))
+			require.NoError(t, os.WriteFile(filepath.Join(rootfs, "file"), []byte("old"), 0o600))
+
+			require.NoError(t, createMountPoint(rootfs, tc.dest, tc.mount))
+
+			path := filepath.Join(rootfs, tc.dest)
+			info, err := os.Lstat(path)
+			require.NoError(t, err)
+			assert.Equal(t, tc.wantType, info.Mode().Type())
+			if tc.wantType == 0 {
+				content, err := os.ReadFile(path)
+				require.NoError(t, err)
+				assert.Equal(t, tc.wantContent, string(content))
+			}
+		})
+	}
+}
+
+// The lookup of a mount point stays inside the rootfs. An absolute symlink
+// leads to the same path in the rootfs, which the image lacks here.
+func TestCreateMountPointStaysInsideRootfs(t *testing.T) {
+	t.Parallel()
+
+	src := filepath.Join(t.TempDir(), "file")
+	require.NoError(t, os.WriteFile(src, []byte("data"), 0o600))
+	outside := t.TempDir()
+	rootfs := t.TempDir()
+	require.NoError(t, os.Symlink(outside, filepath.Join(rootfs, "link")))
+
+	err := createMountPoint(rootfs, "/link/file", specs.Mount{Type: "bind", Source: src, Options: []string{"rbind"}})
+	assert.Error(t, err)
+	entries, err := os.ReadDir(outside)
+	require.NoError(t, err)
+	assert.Empty(t, entries)
+}
+
+// The bind mounts of a shared-fs rootfs without nesting go through applyMounts.
+// A FIFO or a device node of the image at a destination becomes the mount
+// point: the open never reaches the node, and the bind mount covers the node.
+func TestApplyMountsOverSpecialFilesAsRoot(t *testing.T) {
+	t.Parallel()
+	enterMountNamespace(t)
+
+	tmp := mountedTempDir(t)
+	image := filepath.Join(tmp, "image")
+	monRootfs := filepath.Join(tmp, "monRootfs")
+	require.NoError(t, os.MkdirAll(filepath.Join(image, "etc"), 0o755))
+	require.NoError(t, os.Mkdir(monRootfs, 0o755))
+	require.NoError(t, unix.Mkfifo(filepath.Join(image, "etc/hosts"), 0o600))
+	// The character device 1:3 is /dev/null.
+	require.NoError(t, unix.Mknod(filepath.Join(image, "etc/hostname"), unix.S_IFCHR|0o666, int(unix.Mkdev(1, 3)))) //#nosec G115 -- constant device number
+
+	var specMounts []specs.Mount
+	for _, dest := range []string{"/etc/hosts", "/etc/hostname"} {
+		src := filepath.Join(tmp, filepath.Base(dest))
+		require.NoError(t, os.WriteFile(src, []byte(filepath.Base(dest)), 0o600))
+		specMounts = append(specMounts, specs.Mount{Type: "bind", Source: src, Destination: dest, Options: []string{"rbind"}})
+	}
+	s := sharedfsRootfs{mountedPath: image, sfsType: "9pfs", mounts: specMounts}
+	mounts, dests, err := s.getMounts()
+	require.NoError(t, err)
+	require.Nil(t, dests)
+
+	require.NoError(t, applyMounts(monRootfs, mounts))
+
+	for _, name := range []string{"hosts", "hostname"} {
+		content, err := os.ReadFile(filepath.Join(monRootfs, "cntrRootfs/etc", name))
+		require.NoError(t, err, name)
+		assert.Equal(t, name, string(content))
+	}
+}

@@ -381,10 +381,22 @@ func addMissingParents(w *cpio.Writer, lookupName string, existingNames map[stri
 	return nil
 }
 
-func AddFileToInitrd(oldInitrd string, data string, name string) error {
-	f, err := os.OpenFile(oldInitrd, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
+// AddFileToInitrd appends one file to the initrd as a new archive member.
+//
+// Arguments:
+//   - rootfs: the container rootfs that holds the initrd.
+//   - initrdPath: the initrd inside rootfs. The initrd must be an existing
+//     regular file.
+//   - data: the content of the file.
+//   - name: the path of the file inside the archive.
+//
+// Returns:
+//   - an error when the initrd can not be opened or is not a regular file, or
+//     when the file can not be appended.
+func AddFileToInitrd(rootfs string, initrdPath string, data string, name string) error {
+	f, err := openInitrd(rootfs, initrdPath, os.O_WRONLY|os.O_APPEND)
 	if err != nil {
-		return fmt.Errorf("could not open %s: %w", oldInitrd, err)
+		return fmt.Errorf("could not open %s: %w", initrdPath, err)
 	}
 	defer f.Close()
 

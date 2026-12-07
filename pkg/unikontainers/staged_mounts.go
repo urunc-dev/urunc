@@ -379,11 +379,11 @@ func moveMountByProcfs(src *os.File, dst *os.File) error {
 	return unix.Mount(srcPath, dstPath, "", unix.MS_MOVE, "")
 }
 
-// openMountpoint opens a mount point inside the container's rootfs, as runc
-// does. Every lookup stays inside root. A missing mount point is created.
+// openMountpoint opens a mount point inside a rootfs, as runc does. Every
+// lookup stays inside root. A missing mount point is created.
 //
 // Arguments:
-//   - root: an O_PATH fd of the container's rootfs.
+//   - root: an O_PATH fd of the rootfs, such as the container's rootfs.
 //   - dest: the mount point inside root. dest is absolute and clean.
 //   - isDir: whether a missing mount point is a directory. Otherwise the mount
 //     point is an empty file.

@@ -714,6 +714,8 @@ func TestPlaceStagedMountsLeftoverAsRoot(t *testing.T) {
 	}
 	err := os.Mkdir(image, 0o755)
 	require.NoError(t, err)
+	err = os.Mkdir(monRootfs, 0o755)
+	require.NoError(t, err)
 	s := sharedfsRootfs{mountedPath: image, sfsType: "9pfs", mounts: specMounts}
 	mounts, dests, err := s.getMounts()
 	require.NoError(t, err)

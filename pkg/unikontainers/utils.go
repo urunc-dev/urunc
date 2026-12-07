@@ -33,6 +33,7 @@ import (
 	"golang.org/x/sys/unix"
 
 	securejoin "github.com/cyphar/filepath-securejoin"
+	pathrs "github.com/cyphar/filepath-securejoin/pathrs-lite"
 	"github.com/opencontainers/runtime-spec/specs-go"
 	"github.com/urunc-dev/urunc/internal/constants"
 	"github.com/urunc-dev/urunc/pkg/unikontainers/internal/confinedfd"
@@ -151,7 +152,17 @@ func moveFile(rootfs string, path string, targetPath string) error {
 	}
 	defer root.Close()
 
-	source, err := confinedfd.OpenAt(root, resolved, os.O_RDONLY)
+	// The copy and the removal act on the same entry of one open parent
+	// directory, so no path is resolved again between the two. OpenAt takes
+	// parent as its root. resolveInRootfs leaves no symlink in resolved, so
+	// name is the file itself.
+	parent, err := pathrs.OpenatInRoot(root, filepath.Dir(resolved))
+	if err != nil {
+		return err
+	}
+	defer parent.Close()
+	name := filepath.Base(resolved)
+	source, err := confinedfd.OpenAt(parent, name, os.O_RDONLY)
 	if err != nil {
 		return err
 	}
@@ -162,7 +173,12 @@ func moveFile(rootfs string, path string, targetPath string) error {
 		return err
 	}
 
-	return os.Remove(filepath.Join(rootfs, resolved))
+	err = unix.Unlinkat(int(parent.Fd()), name, 0)
+	if err != nil {
+		return fmt.Errorf("failed to remove %s: %w", path, err)
+	}
+
+	return nil
 }
 
 // resolveInRootfs resolves a path inside a rootfs with SecureJoin. The result

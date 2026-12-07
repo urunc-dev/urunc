@@ -29,7 +29,6 @@ import (
 	"slices"
 
 	"github.com/containerd/containerd/v2/core/mount"
-	securejoin "github.com/cyphar/filepath-securejoin"
 	"github.com/moby/sys/userns"
 	"golang.org/x/sys/unix"
 
@@ -439,12 +438,13 @@ func applyMounts(rootfsPath string, mounts []specs.Mount) error {
 
 // applyMount mounts a single entry under rootfsPath.
 func applyMount(rootfsPath string, m specs.Mount) error {
-	target, err := securejoin.SecureJoin(rootfsPath, m.Destination)
+	dest, err := resolveInRootfs(rootfsPath, m.Destination)
 	if err != nil {
 		return fmt.Errorf("failed to resolve mount target %s: %w", m.Destination, err)
 	}
+	target := filepath.Join(rootfsPath, dest)
 
-	err = createMountPoint(target, m)
+	err = createMountPoint(rootfsPath, dest, m)
 	if err != nil {
 		return fmt.Errorf("failed to create mount target %s: %w", target, err)
 	}
@@ -592,39 +592,43 @@ func onlyBindMounts(mounts []specs.Mount) ([]specs.Mount, error) {
 	return result, nil
 }
 
-// createMountPoint creates the mountpoint of a mount.
-func createMountPoint(target string, m specs.Mount) error {
+// createMountPoint creates the mount point of a mount inside rootfsPath and
+// keeps an existing one. The mount point can be a path of the image.
+// openMountpoint looks the path up on an O_PATH fd, so a FIFO or a device node
+// at the path is never opened for I/O.
+//
+// Arguments:
+//   - rootfsPath: the path of the rootfs that holds the mount point.
+//   - dest: the mount point inside rootfsPath. dest is absolute and clean.
+//   - m: the mount. A bind mount of anything but a directory gets an empty
+//     file as mount point. Every other mount gets a directory.
+//
+// Returns:
+//   - an error when stat fails on the source of a bind mount, or when the
+//     mount point can not be looked up or created.
+func createMountPoint(rootfsPath string, dest string, m specs.Mount) error {
+	isDir := true
 	if isBindMount(m) {
 		var st unix.Stat_t
 		err := unix.Stat(m.Source, &st)
 		if err != nil {
 			return fmt.Errorf("failed to stat mount source %s: %w", m.Source, err)
 		}
-		if st.Mode&unix.S_IFMT != unix.S_IFDIR {
-			dstDir := filepath.Dir(target)
-			err := os.MkdirAll(dstDir, 0755)
-			if err != nil {
-				return fmt.Errorf("failed to create directory %s: %w", dstDir, err)
-			}
-			fd, err := unix.Open(target, unix.O_CREAT, 0644)
-			if err != nil {
-				return fmt.Errorf("failed to create file %s: %w", target, err)
-			}
-			err = unix.Close(fd)
-			if err != nil {
-				return fmt.Errorf("failed to close file %s: %w", target, err)
-			}
-
-			return nil
-		}
+		isDir = st.Mode&unix.S_IFMT == unix.S_IFDIR
 	}
 
-	err := os.MkdirAll(target, 0755)
+	root, err := confinedfd.OpenRoot(rootfsPath)
 	if err != nil {
-		return fmt.Errorf("failed to create directory %s: %w", target, err)
+		return err
+	}
+	defer root.Close()
+
+	mountpoint, err := openMountpoint(root, dest, isDir)
+	if err != nil {
+		return err
 	}
 
-	return nil
+	return mountpoint.Close()
 }
 
 // splitMountOptions splits a mount's options into three groups: the options

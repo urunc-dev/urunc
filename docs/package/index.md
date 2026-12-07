@@ -103,6 +103,13 @@ placed in the root directory of the container's rootfs and it should have a JSON
 format with the above information, where the values are base64 encoded. The
 vAccel annotations are an exception, since `urunc` never reads them from
 `urunc.json`.
+`urunc` reads `urunc.json` only when the container lacks one of the required
+annotations. Without `urunc.json`, the container is not a urunc container,
+and `urunc` hands it to `runc`. A `urunc.json` symlink whose target is missing
+inside the container's rootfs counts as a missing `urunc.json`. Any other
+`urunc.json`, including any other symlink, must resolve to a regular file of
+at most 64 KiB and must hold the required annotations as valid JSON with
+base64-encoded values, or the creation of the container fails.
 
 ## Tools to construct OCI images with `urunc`'s annotations
 

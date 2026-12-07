@@ -64,6 +64,11 @@ const (
 	criUserCntr       = "user-container"
 )
 
+// maxUruncJSONSize bounds urunc.json, since the image controls its size.
+// validateValues bounds every value, so the largest valid urunc.json stays
+// below 40 KiB. TestGetConfigFromJSONLargestValidFile checks that bound.
+const maxUruncJSONSize = 64 << 10
+
 // allowedPathRe constrains the characters of the filepaths that we receive
 // through the annotations, since these paths end up in the command line of the
 // monitor. Instead of listing every rune that is unsafe, we accept only the ones
@@ -122,7 +127,7 @@ var solo5DevNameRe = regexp.MustCompile(`^[A-Za-z0-9]{1,67}$`)
 // on to a comma-separated list of ports and LOW-HIGH ranges.
 var hyperlightPortsRe = regexp.MustCompile(`^[0-9]{1,5}(-[0-9]{1,5})?(,[0-9]{1,5}(-[0-9]{1,5})?)*$`)
 
-var ErrNotUnikernel = errors.New("this is not a unikernel container")
+var ErrNotUnikernel = errors.New("this is not a urunc container")
 
 // validate checks if the mandatory configuration fields are present. It
 // expects decoded values: the annotations of the spec as the shim hands them
@@ -145,6 +150,8 @@ func (c *UnikernelConfig) validate() error {
 
 // GetUnikernelConfig tries to get the Unikernel config from the bundle annotations.
 // If that fails, it gets the Unikernel config from the urunc.json file inside the rootfs.
+// Only a missing urunc.json returns ErrNotUnikernel, which hands the container
+// to runc. Every other failure is an error that fails the create.
 func GetUnikernelConfig(bundleDir string, spec *specs.Spec) (*UnikernelConfig, error) {
 	conf := getConfigFromSpec(spec)
 	err := conf.validate()
@@ -160,20 +167,25 @@ func GetUnikernelConfig(bundleDir string, spec *specs.Spec) (*UnikernelConfig, e
 		rootFSDir = filepath.Join(bundleDir, rootFSDir)
 	}
 	jsonConf, err := getConfigFromJSON(rootFSDir)
-	if err != nil {
+	if errors.Is(err, ErrNotUnikernel) {
 		return nil, ErrNotUnikernel
 	}
+	if err != nil {
+		return nil, fmt.Errorf("failed to read %s: %w", uruncJSONFilename, err)
+	}
 
+	// urunc.json exists, so the image asks for a urunc container, and a
+	// bad value fails the create instead of handing the container to runc.
 	// urunc.json holds its values base64-encoded, and validate() looks at
 	// the hypervisor's value, so decode first.
 	err = jsonConf.decode()
 	if err != nil {
-		return nil, ErrNotUnikernel
+		return nil, fmt.Errorf("failed to decode %s: %w", uruncJSONFilename, err)
 	}
 
 	err = jsonConf.validate()
 	if err != nil {
-		return nil, ErrNotUnikernel
+		return nil, fmt.Errorf("invalid %s: %w", uruncJSONFilename, err)
 	}
 
 	// The vAccel annotations are runtime specific and deliberately never
@@ -252,8 +264,11 @@ func getConfigFromSpec(spec *specs.Spec) *UnikernelConfig {
 //
 // Returns:
 //   - the config, with the values still base64-encoded.
-//   - an error when the rootfs or urunc.json can not be opened or read, when
-//     urunc.json is not a regular file, or when urunc.json is not valid JSON.
+//   - an error that wraps ErrNotUnikernel when urunc.json does not exist. The
+//     container then goes to runc.
+//   - another error when urunc.json is not a regular file, is larger than
+//     maxUruncJSONSize or is not valid JSON, or when the rootfs or urunc.json
+//     can not be opened or read. The create then fails.
 func getConfigFromJSON(rootfs string) (*UnikernelConfig, error) {
 	root, err := confinedfd.OpenRoot(rootfs)
 	if err != nil {
@@ -261,15 +276,25 @@ func getConfigFromJSON(rootfs string) (*UnikernelConfig, error) {
 	}
 	defer root.Close()
 
+	// Only a missing urunc.json marks a container for runc. An image that
+	// ships a urunc.json asks for a unikernel container, so every problem
+	// with the file fails the create.
 	file, err := confinedfd.OpenAt(root, uruncJSONFilename, os.O_RDONLY)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, fmt.Errorf("%w: %w", ErrNotUnikernel, err)
+	}
 	if err != nil {
 		return nil, err
 	}
 	defer file.Close()
 
-	byteData, err := io.ReadAll(file)
+	// One byte past the limit tells a file at the limit from a larger one.
+	byteData, err := io.ReadAll(io.LimitReader(file, maxUruncJSONSize+1))
 	if err != nil {
 		return nil, err
+	}
+	if len(byteData) > maxUruncJSONSize {
+		return nil, fmt.Errorf("%s is larger than %d bytes", uruncJSONFilename, maxUruncJSONSize)
 	}
 
 	var conf UnikernelConfig

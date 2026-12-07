@@ -376,6 +376,7 @@ unikontainer
 unikontainers
 unikraft
 unpkg
+unlinkat
 urandom
 userns
 urfave

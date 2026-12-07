@@ -277,6 +277,9 @@ func initrdUpdates(t *testing.T, source string) map[string]func(rootfs, initrdPa
 		"merge": func(rootfs, initrdPath string) error {
 			return MergeFileMountsIntoInitrd(rootfs, initrdPath, mounts)
 		},
+		"add": func(rootfs, initrdPath string) error {
+			return AddFileToInitrd(rootfs, initrdPath, "data", "/added")
+		},
 	}
 }
 
