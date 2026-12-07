@@ -17,10 +17,12 @@
 package main
 
 import (
+	"fmt"
 	"os"
 
 	"github.com/opencontainers/runc/libcontainer"
 	_ "github.com/opencontainers/runc/libcontainer/nsenter"
+	"github.com/urunc-dev/urunc/pkg/unikontainers"
 )
 
 // Taken from https://github.com/opencontainers/runc/blob/v1.5.1/init.go
@@ -29,5 +31,14 @@ func init() {
 		// This is the golang entry point for runc init, executed
 		// before main() but after libcontainer/nsenter's nsexec().
 		libcontainer.Init()
+	}
+	// The place-mounts hook runs after the mounts, before the pivot.
+	if len(os.Args) > 2 && os.Args[1] == unikontainers.PlaceMountsArgv {
+		err := unikontainers.PlaceMountsHook(os.Args[2:])
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		os.Exit(0)
 	}
 }

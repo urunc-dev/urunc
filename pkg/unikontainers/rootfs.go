@@ -35,7 +35,7 @@ const tmpfsSizeForNoRootfs = "65536k"
 type rootfsBuilder interface {
 	preSetup() error
 	postSetup() error
-	getMounts() ([]specs.Mount, error)
+	getMounts() ([]specs.Mount, []StagedMount, error)
 	getBlockDevs() ([]types.BlockDevParams, error)
 	getSharedDirs() (types.SharedfsParams, error)
 	preStartCmd() []string
@@ -154,7 +154,7 @@ func (n noRootfs) postSetup() error {
 	return nil
 }
 
-func (n noRootfs) getMounts() ([]specs.Mount, error) {
+func (n noRootfs) getMounts() ([]specs.Mount, []StagedMount, error) {
 	// The monitor needs write access to the container rootfs only when it
 	// attaches a block image that lives inside it to the guest.
 	readOnly := n.annotBlockPath == "" || n.annotBlockMountPoint == ""
@@ -162,7 +162,7 @@ func (n noRootfs) getMounts() ([]specs.Mount, error) {
 	return []specs.Mount{
 		bindMount(n.containerRootfsPath, containerRootfsMountPath, true, readOnly, "nodev", "nosuid", "noexec"),
 		tmpfsMount("/tmp", tmpfsSizeForNoRootfs),
-	}, nil
+	}, nil, nil
 }
 
 func (n noRootfs) getBlockDevs() ([]types.BlockDevParams, error) {

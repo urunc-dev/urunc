@@ -561,3 +561,8 @@ jsmin
 sdist
 sdists
 setuptools
+pathrs
+nonroot
+datalink
+dests
+rootlink

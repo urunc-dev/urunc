@@ -57,6 +57,9 @@ type monitorResources struct {
 	BlockArgs   []types.BlockDevParams `json:"blockArgs"`
 	Sharedfs    types.SharedfsParams   `json:"sharedfs"`
 	PreStartCmd []string               `json:"preStartCmd,omitempty"`
+	// StagedMounts holds the destination and the propagation options of
+	// each staged mount, in order.
+	StagedMounts []StagedMount `json:"stagedMounts,omitempty"`
 }
 
 // saveMonitorResources stores the monitorResources passed as an argument in a JSON

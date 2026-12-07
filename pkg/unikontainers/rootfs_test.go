@@ -195,7 +195,7 @@ func TestNoRootfsGetMounts(t *testing.T) {
 		t.Parallel()
 		n := noRootfs{containerRootfsPath: "/run/rootfs"}
 
-		mounts, err := n.getMounts()
+		mounts, _, err := n.getMounts()
 		require.NoError(t, err)
 		require.Len(t, mounts, 2)
 		assert.Equal(t, "/run/rootfs", mounts[0].Source)
@@ -213,7 +213,7 @@ func TestNoRootfsGetMounts(t *testing.T) {
 			annotBlockMountPoint: "/data",
 		}
 
-		mounts, err := n.getMounts()
+		mounts, _, err := n.getMounts()
 		require.NoError(t, err)
 		require.Len(t, mounts, 2)
 		assert.Equal(t, containerRootfsMountPath, mounts[0].Destination)

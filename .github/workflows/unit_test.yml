@@ -41,6 +41,9 @@ jobs:
           go-version-file: go.mod
           cache: false
 
-      - name: Run unikontainers pkg unit tests
-        run: make unittest
+      - name: Run the unit tests that need no root
+        run: make unittest_nonroot
+
+      - name: Run the unit tests that need root
+        run: sudo -E env "PATH=$PATH" "GOROOT=$GOROOT" make unittest_root
 

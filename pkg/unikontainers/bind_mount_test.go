@@ -43,7 +43,7 @@ func TestIsBindMount(t *testing.T) {
 	// rebaseBindMounts re-roots such volumes under the shared rootfs.
 	dir := t.TempDir()
 	vol := t.TempDir()
-	mounts, err := rebaseBindMounts(dir, []specs.Mount{
+	mounts, _, err := rebaseBindMounts(dir, []specs.Mount{
 		{Type: "none", Source: vol, Destination: "/data", Options: []string{"rbind", "rw"}},
 	})
 	require.NoError(t, err)

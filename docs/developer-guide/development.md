@@ -53,15 +53,19 @@ make && sudo make install
 At last, please validate that the dev environment has been set correctly
 by running the:
 
-- unit tests: `make unittest` and
+- unit tests that need no root: `make unittest_nonroot`,
+
+- all unit tests: `sudo make unittest` and
+
 - end-to-end tests: `sudo make e2etest`, which uses `nerdctl`, `ctr`, `crictl`
+
   and `docker`. The tests of a single tool run with the respective target, e.g.
   `sudo make test_nerdctl`.
 
 !!! note
     When running `make` commands for `urunc` that will use go (i.e. build,
-    unittest, e2etest) you might need to specify the path to the go binary
-    with `sudo GO=$(which go) make`.
+    unittest, unittest_nonroot, e2etest) you might need to specify the path
+    to the go binary with `sudo GO=$(which go) make`.
 
 ## Next steps
 

@@ -79,6 +79,17 @@ func TestWritePidFile(t *testing.T) {
 	os.Remove(pidFilePath)
 }
 
+// skipAsRoot skips a test that expects a permission error. Root passes every
+// permission check, so the error never comes. make unittest_nonroot runs the
+// test.
+func skipAsRoot(t *testing.T) {
+	t.Helper()
+
+	if os.Geteuid() == 0 {
+		t.Skip("expects a permission error, see make unittest_nonroot")
+	}
+}
+
 func TestCopyFile(t *testing.T) {
 	t.Run("copy file success", func(t *testing.T) {
 		t.Parallel()
@@ -121,6 +132,7 @@ func TestCopyFile(t *testing.T) {
 
 	t.Run("copy file target dir creation failed", func(t *testing.T) {
 		t.Parallel()
+		skipAsRoot(t)
 		// Create a temporary source file
 		tmpDir := t.TempDir()
 		srcFile, err := os.CreateTemp(tmpDir, "src*.txt")
@@ -142,6 +154,7 @@ func TestCopyFile(t *testing.T) {
 
 	t.Run("copy file target file creation failed", func(t *testing.T) {
 		t.Parallel()
+		skipAsRoot(t)
 		// Create a temporary source file
 		tmpDir := t.TempDir()
 		srcFile, err := os.CreateTemp(tmpDir, "src*.txt")
@@ -212,6 +225,7 @@ func TestMoveFile(t *testing.T) {
 
 	t.Run("move file target dir creation failed", func(t *testing.T) {
 		t.Parallel()
+		skipAsRoot(t)
 		// Create a temporary source file
 		tmpDir := t.TempDir()
 		srcFile, err := os.CreateTemp(tmpDir, "src*.txt")
@@ -237,6 +251,7 @@ func TestMoveFile(t *testing.T) {
 
 	t.Run("move file target file creation failed", func(t *testing.T) {
 		t.Parallel()
+		skipAsRoot(t)
 		// Create a temporary source file
 		tmpDir := t.TempDir()
 		srcFile, err := os.CreateTemp(tmpDir, "src*.txt")

@@ -405,7 +405,7 @@ func (b blockRootfs) postSetup() error {
 	return nil
 }
 
-func (b blockRootfs) getMounts() ([]specs.Mount, error) {
+func (b blockRootfs) getMounts() ([]specs.Mount, []StagedMount, error) {
 	mounts := []specs.Mount{tmpfsMount("/tmp", tmpfsSizeForBlockRootfs)}
 
 	if b.mountedPath == "" {
@@ -415,7 +415,7 @@ func (b blockRootfs) getMounts() ([]specs.Mount, error) {
 		mounts = append(mounts, bindMount(b.containerRootfs, containerRootfsMountPath, true, false, "nodev", "nosuid", "noexec"))
 	}
 
-	return mounts, nil
+	return mounts, nil, nil
 }
 
 func (b blockRootfs) getBlockDevs() ([]types.BlockDevParams, error) {

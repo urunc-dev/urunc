@@ -205,7 +205,9 @@ type fakeRootfs struct {
 	blockErr  error
 }
 
-func (f fakeRootfs) getMounts() ([]specs.Mount, error)             { return f.mounts, nil }
+func (f fakeRootfs) getMounts() ([]specs.Mount, []StagedMount, error) {
+	return f.mounts, nil, nil
+}
 func (f fakeRootfs) getBlockDevs() ([]types.BlockDevParams, error) { return f.blockArgs, f.blockErr }
 func (fakeRootfs) getSharedDirs() (types.SharedfsParams, error)    { return types.SharedfsParams{}, nil }
 func (fakeRootfs) preStartCmd() []string                           { return nil }
@@ -268,6 +270,25 @@ func TestMonitorHostLibs(t *testing.T) {
 	assert.Equal(t, []string{"/usr/lib", "/lib"}, monitorHostLibs(cfg, "qemu", "virtiofs"))
 	assert.Empty(t, qemuLibsArray[1], "the libraries of the configuration were modified")
 	assert.Nil(t, monitorHostLibs(cfg, "hvt", "block"))
+}
+
+// The destinations of the staged mounts reach the monitor resources. Host
+// libraries can not overlap the staging tmpfs.
+func TestGetMonitorResourcesStagedMounts(t *testing.T) {
+	t.Parallel()
+
+	rfs := sharedfsRootfs{
+		mountedPath: t.TempDir(),
+		sfsType:     "9pfs",
+		mounts:      []specs.Mount{specBindMount(t.TempDir(), "/data"), specBindMount(t.TempDir(), "/data/sub")},
+	}
+
+	res, err := getMonitorResources(rfs, hvtVMM{}, hypervisors.HvtVmm, types.MonitorConfig{}, nil)
+	require.NoError(t, err)
+	assert.Equal(t, []StagedMount{{Destination: "/data"}, {Destination: "/data/sub"}}, res.StagedMounts)
+
+	_, err = getMonitorResources(rfs, hvtVMM{}, hypervisors.HvtVmm, types.MonitorConfig{HostLibs: []string{mountStagingPath}}, nil)
+	assert.ErrorContains(t, err, "overlaps "+mountStagingPath+",")
 }
 
 // The control socket of the monitor is reserved, since a library that contains

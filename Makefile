@@ -255,9 +255,31 @@ urunc_deploy:
 .PHONY: test
 test: unittest e2etest
 
-## unittest Run all unit tests
+## unittest Run all unit tests, as root
+# The few cases that can not pass as root skip themselves. unittest_nonroot
+# runs them.
 .PHONY: unittest
-unittest: test_unikontainers test_initrd test_metrics test_network test_hypervisors test_unikernels test_shim
+unittest: require_root test_unikontainers test_initrd test_metrics test_network test_hypervisors test_unikernels test_shim
+
+## unittest_nonroot Run the unit tests that need no root
+# Tests that need root have names ending with AsRoot.
+.PHONY: unittest_nonroot
+unittest_nonroot:
+	@echo "Unit testing without the tests that need root"
+	@GOFLAGS=$(TEST_FLAGS) $(GO) test $(TEST_OPTS) ./pkg/... ./internal/... -skip='AsRoot$$' -v
+	@echo " "
+
+## unittest_root Run only the unit tests that need root, as root
+.PHONY: unittest_root
+unittest_root: require_root
+	@echo "Unit testing as root"
+	@GOFLAGS=$(TEST_FLAGS) $(GO) test $(TEST_OPTS) ./pkg/... ./internal/... -run='AsRoot$$' -v
+	@echo " "
+
+# require_root fails when make does not run as root.
+.PHONY: require_root
+require_root:
+	@if [ "$$(id -u)" -ne 0 ]; then echo "$(MAKECMDGOALS) must run as root"; exit 1; fi
 
 ## e2etest Run all end-to-end tests
 .PHONY: e2etest

@@ -464,7 +464,7 @@ func getMonitorResources(rfs rootfsBuilder, vmm types.VMM, vmmType hypervisors.V
 	var res monitorResources
 	var err error
 
-	res.Mounts, err = rfs.getMounts()
+	res.Mounts, res.StagedMounts, err = rfs.getMounts()
 	if err != nil {
 		return res, fmt.Errorf("failed to get mounts for monitor rootfs: %w", err)
 	}
@@ -721,6 +721,13 @@ func (u *Unikontainer) setupMonitorRootfs(monRootfs string, monRes monitorResour
 	err = applyMounts(monRootfs, monRes.Mounts)
 	if err != nil {
 		return fmt.Errorf("failed to apply rootfs mounts: %w", err)
+	}
+
+	if len(monRes.StagedMounts) > 0 {
+		err = placeStagedMounts(monRootfs, monRes.StagedMounts)
+		if err != nil {
+			return err
+		}
 	}
 
 	// setupDevices decides whether to create the TUN/TAP device based on the

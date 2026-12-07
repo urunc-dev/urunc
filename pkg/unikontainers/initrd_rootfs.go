@@ -57,11 +57,11 @@ func (i initrdRootfs) postSetup() error {
 	return nil
 }
 
-func (i initrdRootfs) getMounts() ([]specs.Mount, error) {
+func (i initrdRootfs) getMounts() ([]specs.Mount, []StagedMount, error) {
 	return []specs.Mount{
 		bindMount(i.mountedPath, containerRootfsMountPath, true, false, "nodev", "nosuid", "noexec"),
 		tmpfsMount("/tmp", tmpfsSizeForInitrdRootfs),
-	}, nil
+	}, nil, nil
 }
 
 func (i initrdRootfs) getBlockDevs() ([]types.BlockDevParams, error) {

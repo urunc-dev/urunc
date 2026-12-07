@@ -15,6 +15,7 @@
 package unikontainers
 
 import (
+	"fmt"
 	"path/filepath"
 	"strings"
 
@@ -44,7 +45,7 @@ func (s sharedfsRootfs) postSetup() error {
 	return nil
 }
 
-func (s sharedfsRootfs) getMounts() ([]specs.Mount, error) {
+func (s sharedfsRootfs) getMounts() ([]specs.Mount, []StagedMount, error) {
 	// Get the virtiofsd binary from host in monRootfs first, so that the rest
 	// of the mounts hide it if they overlap. Then mount the container's rootfs
 	// inside the monitor rootfs and the container's volumes on top of it.
@@ -57,13 +58,19 @@ func (s sharedfsRootfs) getMounts() ([]specs.Mount, error) {
 	tmpfsSize := chooseTmpfsSize(s.sfsType, s.memory)
 	mounts = append(mounts, tmpfsMount("/tmp", tmpfsSize))
 
-	bindMounts, err := rebaseBindMounts(s.mountedPath, s.mounts)
+	bindMounts, nested, err := rebaseBindMounts(s.mountedPath, s.mounts)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
+	}
+	// With nesting, the bind mounts are staged first. placeStagedMounts
+	// moves the staged mounts to their destinations.
+	var staged []StagedMount
+	if nested {
+		bindMounts, staged = stageBindMounts(bindMounts)
 	}
 	mounts = append(mounts, bindMounts...)
 
-	return mounts, nil
+	return mounts, staged, nil
 }
 
 func (s sharedfsRootfs) getBlockDevs() ([]types.BlockDevParams, error) {
@@ -116,10 +123,22 @@ func chooseTmpfsSize(sfsType string, mem uint64) string {
 }
 
 // rebaseBindMounts adjusts the Destination path of the bind mounts passed to the
-// guest, as selected by onlyBindMounts, to the mountpoint of the container's
-// rootfs inside the monitor rootfs.
-func rebaseBindMounts(containerRootfs string, mounts []specs.Mount) ([]specs.Mount, error) {
+// guest to the mountpoint of the container's rootfs inside the monitor rootfs.
+// Each destination is first resolved inside the container's rootfs, so the
+// symlinks of the image stay inside the rootfs.
+//
+// Arguments:
+//   - containerRootfs: the path of the container's rootfs on the host.
+//   - mounts: the bind mounts, as onlyBindMounts selects them.
+//
+// Returns:
+//   - the bind mounts with their new destinations, in order.
+//   - whether a bind mount lies on or under an earlier one.
+//   - an error when a destination can not be resolved or covers the whole
+//     container rootfs.
+func rebaseBindMounts(containerRootfs string, mounts []specs.Mount) ([]specs.Mount, bool, error) {
 	var result []specs.Mount
+	nested := false
 	for _, m := range mounts {
 		// Resolve the destination against the real container rootfs,
 		// and then re-root the resolved path under the container
@@ -127,19 +146,26 @@ func rebaseBindMounts(containerRootfs string, mounts []specs.Mount) ([]specs.Mou
 		// actually applied.
 		resolved, err := securejoin.SecureJoin(containerRootfs, m.Destination)
 		if err != nil {
-			return nil, err
+			return nil, false, err
 		}
 		rel, err := filepath.Rel(containerRootfs, resolved)
 		if err != nil {
-			return nil, err
+			return nil, false, err
+		}
+		if rel == "." {
+			return nil, false, fmt.Errorf("the mount of %s can not cover the container's rootfs", m.Source)
+		}
+		dest := filepath.Join(containerRootfsMountPath, rel)
+		for i := 0; i < len(result) && !nested; i++ {
+			nested = hasPathPrefix(dest, result[i].Destination)
 		}
 		result = append(result, specs.Mount{
 			Type:        "bind",
 			Source:      m.Source,
-			Destination: filepath.Join(containerRootfsMountPath, rel),
+			Destination: dest,
 			Options:     m.Options,
 		})
 	}
 
-	return result, nil
+	return result, nested, nil
 }
