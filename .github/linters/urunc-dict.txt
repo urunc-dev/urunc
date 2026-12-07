@@ -146,6 +146,7 @@ cmainas
 Divyam
 cmdline
 cntr
+confinedfd
 conflist
 containerdshim
 containerd
@@ -183,8 +184,10 @@ execve's
 extrahead
 extldflags
 figcaption
+fchmod
 fprop
 fsdev
+fstat
 fstype
 futex
 getrandom
@@ -358,6 +361,7 @@ tmpfs
 tmpl
 tomlq
 traefik
+trunc
 ttrpc
 twemoji
 typesapi

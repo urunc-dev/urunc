@@ -22,6 +22,7 @@ package unikontainers
 import (
 	"errors"
 	"fmt"
+	"io"
 	"math"
 	"os"
 	"path/filepath"
@@ -33,6 +34,7 @@ import (
 	"golang.org/x/sys/unix"
 
 	"github.com/opencontainers/runtime-spec/specs-go"
+	"github.com/urunc-dev/urunc/pkg/unikontainers/internal/confinedfd"
 )
 
 var ErrNotRegularFile = errors.New("not a regular file")
@@ -133,14 +135,27 @@ func setupDev(monRootfs string, dev specs.LinuxDevice) error {
 	return nil
 }
 
-// fileFromHost copies a file from the host's rootfs into monRootfs, preserving
-// the original file's permissions and ownership. If target is empty, the file
-// is placed at the same path it has on the host.
-// A copy is preferred for monitor binaries: none of the monitor processes share
-// memory with other processes of the same monitor, at the cost of being slower
-// and consuming more space. Only regular files can be copied; for anything
-// else (a directory, socket, FIFO or device node) it returns ErrNotRegularFile.
-func fileFromHost(monRootfs string, hostPath string, target string) error {
+// fileFromHost copies a regular file of the host into the container rootfs,
+// with the permissions and the ownership of the original file.
+//
+// The source and the target fail in different ways. A source that is not a
+// regular file, such as a directory, socket, FIFO or device node, has no
+// content to copy, and fileFromHost skips it with ErrNotRegularFile. The
+// image controls the target instead. An existing target that is not a regular
+// file is an error that wraps confinedfd.ErrNotRegular, so the caller does not
+// skip it.
+//
+// Arguments:
+//   - rootfs: the container rootfs.
+//   - hostPath: the file to copy, on the host.
+//   - target: the path of the copy inside rootfs. If target is empty, the copy
+//     is placed at hostPath inside rootfs.
+//
+// Returns:
+//   - ErrNotRegularFile when hostPath is not a regular file.
+//   - another error when hostPath can not be read, or when the target can not
+//     be opened, created or written.
+func fileFromHost(rootfs string, hostPath string, target string) error {
 	// Get the info of the original file
 	var fileInfo unix.Stat_t
 	err := unix.Stat(hostPath, &fileInfo)
@@ -155,6 +170,12 @@ func fileFromHost(monRootfs string, hostPath string, target string) error {
 		return ErrNotRegularFile
 	}
 
+	source, err := os.Open(hostPath)
+	if err != nil {
+		return err
+	}
+	defer source.Close()
+
 	if target == "" {
 		// Set the correct path
 		target, err = filepath.Rel("/", hostPath)
@@ -162,28 +183,66 @@ func fileFromHost(monRootfs string, hostPath string, target string) error {
 			return fmt.Errorf("failed to get relative path of %s to /: %w", hostPath, err)
 		}
 	}
-	dstPath, err := securejoin.SecureJoin(monRootfs, target)
-	if err != nil {
-		return fmt.Errorf("failed to resolve target %s: %w", target, err)
-	}
 
-	err = copyFile(hostPath, dstPath)
+	dst, err := openCopyTarget(rootfs, target)
+	if err != nil {
+		return fmt.Errorf("failed to open target %s: %w", target, err)
+	}
+	defer dst.Close()
+
+	_, err = io.Copy(dst, source)
 	if err != nil {
 		return fmt.Errorf("failed to copy file %s: %w", hostPath, err)
 	}
 
 	// Set up the permissions and ownership to match the original file.
-	err = unix.Chmod(dstPath, fileInfo.Mode)
+	err = unix.Fchmod(int(dst.Fd()), fileInfo.Mode)
 	if err != nil {
-		return fmt.Errorf("failed to chmod %s: %w", dstPath, err)
+		return fmt.Errorf("failed to chmod %s: %w", target, err)
 	}
 
-	err = os.Chown(dstPath, int(fileInfo.Uid), int(fileInfo.Gid))
+	err = dst.Chown(int(fileInfo.Uid), int(fileInfo.Gid))
 	if err != nil {
-		return fmt.Errorf("failed to chown %s: %w", dstPath, err)
+		return fmt.Errorf("failed to chown %s: %w", target, err)
 	}
 
 	return nil
+}
+
+// openCopyTarget opens the target of a copy inside the container rootfs for
+// writing.
+//
+// Arguments:
+//   - rootfs: the container rootfs.
+//   - target: the target inside rootfs. A symlink at target resolves inside
+//     rootfs, as the guest resolves it. An existing target is truncated, and
+//     a missing target is created with its parent directories.
+//
+// Returns:
+//   - the target, open for writing.
+//   - an error when the target exists and is not a regular file, or when the
+//     target can not be opened or created.
+func openCopyTarget(rootfs string, target string) (*os.File, error) {
+	// Images link files like /etc/resolv.conf to a missing file.
+	// resolveInRootfs finds the missing file, which Create can not do through
+	// the symlink. The fd-based calls below keep the lookup inside rootfs.
+	resolved, err := resolveInRootfs(rootfs, target)
+	if err != nil {
+		return nil, err
+	}
+
+	root, err := confinedfd.OpenRoot(rootfs)
+	if err != nil {
+		return nil, err
+	}
+	defer root.Close()
+
+	dst, err := confinedfd.OpenAt(root, resolved, os.O_WRONLY|os.O_TRUNC)
+	if !errors.Is(err, os.ErrNotExist) {
+		return dst, err
+	}
+
+	return confinedfd.Create(root, resolved, os.O_WRONLY, 0o644)
 }
 
 // mapRootfsPropagationFlag retrieves the propagation flags of the rootfs

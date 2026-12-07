@@ -22,6 +22,7 @@ import (
 	"github.com/opencontainers/runtime-spec/specs-go"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"github.com/urunc-dev/urunc/pkg/unikontainers/internal/confinedfd"
 	"golang.org/x/sys/unix"
 )
 
@@ -134,4 +135,94 @@ func TestCopyMountfilesSkipsSpecialFiles(t *testing.T) {
 	assert.Equal(t, "data", string(content))
 	assert.NoFileExists(t, filepath.Join(target, "run/fifo"))
 	assert.NoFileExists(t, filepath.Join(target, "dev/null"))
+}
+
+// The image controls the target of a copy. A target that is not a regular file
+// fails the copy instead of being skipped, and a FIFO fails at once instead of
+// blocking.
+func TestCopyMountfilesRefusesNonRegularTarget(t *testing.T) {
+	t.Parallel()
+
+	src := filepath.Join(t.TempDir(), "file")
+	require.NoError(t, os.WriteFile(src, []byte("data"), 0o600))
+
+	for _, target := range []string{"/fifo", "/dir", "/link"} {
+		rootfs := t.TempDir()
+		require.NoError(t, unix.Mkfifo(filepath.Join(rootfs, "fifo"), 0o600))
+		require.NoError(t, os.Mkdir(filepath.Join(rootfs, "dir"), 0o755))
+		require.NoError(t, os.Symlink("fifo", filepath.Join(rootfs, "link")))
+
+		err := copyMountfiles(rootfs, []specs.Mount{
+			{Type: "bind", Source: src, Destination: target, Options: []string{"rbind"}},
+		})
+		assert.ErrorIs(t, err, confinedfd.ErrNotRegular, target)
+	}
+}
+
+// An existing target is truncated, so no old content remains after the copy.
+func TestCopyMountfilesOverwritesTarget(t *testing.T) {
+	t.Parallel()
+
+	src := filepath.Join(t.TempDir(), "file")
+	require.NoError(t, os.WriteFile(src, []byte("data"), 0o640)) //nolint:gosec // a non-default mode, to check it is kept
+	rootfs := t.TempDir()
+	require.NoError(t, os.Mkdir(filepath.Join(rootfs, "etc"), 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(rootfs, "etc/file"), []byte("old content"), 0o600))
+
+	require.NoError(t, copyMountfiles(rootfs, []specs.Mount{
+		{Type: "bind", Source: src, Destination: "/etc/file", Options: []string{"rbind"}},
+	}))
+
+	content, err := os.ReadFile(filepath.Join(rootfs, "etc/file"))
+	require.NoError(t, err)
+	assert.Equal(t, "data", string(content))
+	info, err := os.Stat(filepath.Join(rootfs, "etc/file"))
+	require.NoError(t, err)
+	assert.Equal(t, os.FileMode(0o640), info.Mode().Perm())
+}
+
+// A symlink at the target resolves inside the rootfs, as the guest resolves
+// it. The test covers an absolute symlink and a symlink to a missing file.
+func TestCopyMountfilesTargetStaysInsideRootfs(t *testing.T) {
+	t.Parallel()
+
+	src := filepath.Join(t.TempDir(), "file")
+	require.NoError(t, os.WriteFile(src, []byte("data"), 0o600))
+	outside := filepath.Join(t.TempDir(), "hosts")
+	require.NoError(t, os.WriteFile(outside, []byte("host"), 0o600))
+	rootfs := t.TempDir()
+	require.NoError(t, os.Mkdir(filepath.Join(rootfs, "etc"), 0o755))
+	require.NoError(t, os.Symlink(outside, filepath.Join(rootfs, "etc/hosts")))
+	require.NoError(t, os.Symlink("../run/resolve/stub", filepath.Join(rootfs, "etc/resolv.conf")))
+
+	require.NoError(t, copyMountfiles(rootfs, []specs.Mount{
+		{Type: "bind", Source: src, Destination: "/etc/hosts", Options: []string{"rbind"}},
+		{Type: "bind", Source: src, Destination: "/etc/resolv.conf", Options: []string{"rbind"}},
+	}))
+
+	content, err := os.ReadFile(outside)
+	require.NoError(t, err)
+	assert.Equal(t, "host", string(content))
+	for _, path := range []string{outside, "run/resolve/stub"} {
+		content, err = os.ReadFile(filepath.Join(rootfs, path))
+		require.NoError(t, err, path)
+		assert.Equal(t, "data", string(content), path)
+	}
+}
+
+// A device node at the copy target must fail the copy before the open. Only
+// root can create a device node.
+func TestCopyMountfilesRefusesDeviceTargetAsRoot(t *testing.T) {
+	requireRoot(t)
+
+	src := filepath.Join(t.TempDir(), "file")
+	require.NoError(t, os.WriteFile(src, []byte("data"), 0o600))
+	rootfs := t.TempDir()
+	// The character device 1:3 is /dev/null.
+	require.NoError(t, unix.Mknod(filepath.Join(rootfs, "null"), unix.S_IFCHR|0o666, int(unix.Mkdev(1, 3)))) //#nosec G115 -- constant device number
+
+	err := copyMountfiles(rootfs, []specs.Mount{
+		{Type: "bind", Source: src, Destination: "/null", Options: []string{"rbind"}},
+	})
+	assert.ErrorIs(t, err, confinedfd.ErrNotRegular)
 }

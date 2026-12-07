@@ -24,6 +24,8 @@ import (
 	"github.com/cavaliergopher/cpio"
 	"github.com/opencontainers/runtime-spec/specs-go"
 	"github.com/stretchr/testify/require"
+	"github.com/urunc-dev/urunc/pkg/unikontainers/internal/confinedfd"
+	"golang.org/x/sys/unix"
 )
 
 func TestMergeFileMountsIntoInitrd(t *testing.T) {
@@ -47,7 +49,7 @@ func TestMergeFileMountsIntoInitrd(t *testing.T) {
 		{Type: "bind", Source: replacementSource, Destination: "/etc/original"},
 	}
 
-	require.NoError(t, MergeFileMountsIntoInitrd(initrdPath, mounts))
+	require.NoError(t, MergeFileMountsIntoInitrd(dir, "initrd.cpio", mounts))
 
 	updated := readFile(t, initrdPath)
 	require.Equal(t, original[:originalTrailer], updated[:originalTrailer], "existing records changed")
@@ -79,7 +81,7 @@ func TestMergeFileMountsIntoInitrdCanonicalizesExistingNames(t *testing.T) {
 
 	configSource := writeSource(t, dir, "config", "mounted config")
 	replacementSource := writeSource(t, dir, "replacement", "new")
-	require.NoError(t, MergeFileMountsIntoInitrd(initrdPath, []specs.Mount{
+	require.NoError(t, MergeFileMountsIntoInitrd(dir, "initrd.cpio", []specs.Mount{
 		{Type: "bind", Source: configSource, Destination: "/etc/app/config"},
 		{Type: "bind", Source: replacementSource, Destination: "/etc/original"},
 	}))
@@ -130,7 +132,7 @@ func TestMergeFileMountsIntoInitrdAssignsUnusedInodes(t *testing.T) {
 	})
 	source := writeSource(t, dir, "mounted", "new")
 
-	require.NoError(t, MergeFileMountsIntoInitrd(initrdPath, []specs.Mount{
+	require.NoError(t, MergeFileMountsIntoInitrd(dir, "initrd.cpio", []specs.Mount{
 		{Type: "bind", Source: source, Destination: "/new/child/file"},
 	}))
 
@@ -162,7 +164,7 @@ func TestCopyFileMountsToInitrdStillAppendsArchive(t *testing.T) {
 	original := readFile(t, initrdPath)
 	source := writeSource(t, dir, "mounted", "new")
 
-	require.NoError(t, CopyFileMountsToInitrd(initrdPath, []specs.Mount{
+	require.NoError(t, CopyFileMountsToInitrd(dir, "initrd.cpio", []specs.Mount{
 		{Type: "bind", Source: source, Destination: "/mounted"},
 	}))
 
@@ -180,7 +182,7 @@ func TestMergeFileMountsIntoInitrdWithoutRegularBindMountsDoesNotRewrite(t *test
 	originalInfo, err := os.Stat(initrdPath)
 	require.NoError(t, err)
 
-	require.NoError(t, MergeFileMountsIntoInitrd(initrdPath, []specs.Mount{
+	require.NoError(t, MergeFileMountsIntoInitrd(dir, "initrd.cpio", []specs.Mount{
 		{Type: "bind", Source: dir, Destination: "/directory"},
 	}))
 
@@ -199,7 +201,7 @@ func TestMergeFileMountsIntoInitrdParseFailureDoesNotMutateOriginal(t *testing.T
 	require.NoError(t, err)
 	source := writeSource(t, dir, "mounted", "new")
 
-	err = MergeFileMountsIntoInitrd(initrdPath, []specs.Mount{
+	err = MergeFileMountsIntoInitrd(dir, "initrd.cpio", []specs.Mount{
 		{Type: "bind", Source: source, Destination: "/mounted"},
 	})
 
@@ -248,7 +250,7 @@ func TestMergeFileMountsIntoInitrdInvalidTrailerDoesNotMutateOriginal(t *testing
 			require.NoError(t, err)
 			source := writeSource(t, dir, "mounted", "new")
 
-			err = MergeFileMountsIntoInitrd(initrdPath, []specs.Mount{
+			err = MergeFileMountsIntoInitrd(dir, "initrd.cpio", []specs.Mount{
 				{Type: "bind", Source: source, Destination: "/mounted"},
 			})
 
@@ -257,6 +259,76 @@ func TestMergeFileMountsIntoInitrdInvalidTrailerDoesNotMutateOriginal(t *testing
 			updatedInfo, err := os.Stat(initrdPath)
 			require.NoError(t, err)
 			require.True(t, os.SameFile(originalInfo, updatedInfo), "initrd was replaced")
+		})
+	}
+}
+
+// initrdUpdates returns, by name, every function that updates the initrd.
+// Each mount list binds the regular file source, so that
+// MergeFileMountsIntoInitrd opens the initrd.
+func initrdUpdates(t *testing.T, source string) map[string]func(rootfs, initrdPath string) error {
+	t.Helper()
+
+	mounts := []specs.Mount{{Type: "bind", Source: source, Destination: "/mounted"}}
+	return map[string]func(rootfs, initrdPath string) error{
+		"copy": func(rootfs, initrdPath string) error {
+			return CopyFileMountsToInitrd(rootfs, initrdPath, mounts)
+		},
+		"merge": func(rootfs, initrdPath string) error {
+			return MergeFileMountsIntoInitrd(rootfs, initrdPath, mounts)
+		},
+	}
+}
+
+// The image controls the initrd. A FIFO there must fail at once instead of
+// blocking, and a directory must fail too.
+func TestInitrdUpdatesRefuseNonRegularInitrd(t *testing.T) {
+	source := writeSource(t, t.TempDir(), "mounted", "new")
+	for name, update := range initrdUpdates(t, source) {
+		t.Run(name, func(t *testing.T) {
+			rootfs := t.TempDir()
+			require.NoError(t, unix.Mkfifo(filepath.Join(rootfs, "fifo"), 0o600))
+			require.NoError(t, os.Mkdir(filepath.Join(rootfs, "dir"), 0o755))
+
+			require.ErrorIs(t, update(rootfs, "fifo"), confinedfd.ErrNotRegular)
+			require.ErrorIs(t, update(rootfs, "dir"), confinedfd.ErrNotRegular)
+		})
+	}
+}
+
+// The annotation names an existing initrd, so a missing one is an error, and
+// no file is created in its place.
+func TestInitrdUpdatesDoNotCreateMissingInitrd(t *testing.T) {
+	source := writeSource(t, t.TempDir(), "mounted", "new")
+	for name, update := range initrdUpdates(t, source) {
+		t.Run(name, func(t *testing.T) {
+			rootfs := t.TempDir()
+
+			require.ErrorIs(t, update(rootfs, "initrd.cpio"), os.ErrNotExist)
+			_, err := os.Lstat(filepath.Join(rootfs, "initrd.cpio"))
+			require.ErrorIs(t, err, os.ErrNotExist)
+		})
+	}
+}
+
+// A symlink at the initrd path resolves inside the rootfs.
+func TestInitrdUpdatesStayInsideRootfs(t *testing.T) {
+	source := writeSource(t, t.TempDir(), "mounted", "new")
+	for name, update := range initrdUpdates(t, source) {
+		t.Run(name, func(t *testing.T) {
+			tmp := t.TempDir()
+			rootfs := filepath.Join(tmp, "rootfs")
+			require.NoError(t, os.Mkdir(rootfs, 0o755))
+			outside := filepath.Join(tmp, "outside.cpio")
+			writeArchive(t, outside, []archiveEntry{{name: "./original", mode: cpio.TypeReg | 0o644, content: "old"}})
+			original := readFile(t, outside)
+
+			require.NoError(t, os.Symlink("../outside.cpio", filepath.Join(rootfs, "relative")))
+			require.NoError(t, os.Symlink(outside, filepath.Join(rootfs, "absolute")))
+
+			require.ErrorIs(t, update(rootfs, "relative"), os.ErrNotExist)
+			require.ErrorIs(t, update(rootfs, "absolute"), os.ErrNotExist)
+			require.Equal(t, original, readFile(t, outside), "the initrd outside the rootfs changed")
 		})
 	}
 }

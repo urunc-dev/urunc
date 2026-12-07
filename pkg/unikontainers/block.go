@@ -124,47 +124,35 @@ func findMountInfo(mountInfo []*mountinfo.Info, path string) (types.BlockDevPara
 // FIXME: This approach fills up /run with unikernel binaries, initrds and urunc.json
 // files for each unikernel we run
 func extractBootFiles(rootfsPath string, newRootfsPath string, unikernel string, uruncJSON string, initrd string) error {
-	// Resolve every boot file both in the source rootfs and in the new rootfs
-	// with SecureJoin.
-	currentUnikernelPath, err := securejoin.SecureJoin(rootfsPath, unikernel)
-	if err != nil {
-		return err
-	}
+	// moveFile opens every boot file inside the source rootfs. SecureJoin
+	// resolves the target in the new rootfs.
 	targetUnikernelPath, err := securejoin.SecureJoin(newRootfsPath, unikernel)
 	if err != nil {
 		return err
 	}
-	err = moveFile(currentUnikernelPath, targetUnikernelPath)
+	err = moveFile(rootfsPath, unikernel, targetUnikernelPath)
 	if err != nil {
-		return fmt.Errorf("could not move %s to %s: %w", currentUnikernelPath, targetUnikernelPath, err)
+		return fmt.Errorf("could not move %s to %s: %w", unikernel, targetUnikernelPath, err)
 	}
 
 	if initrd != "" {
-		currentInitrdPath, err := securejoin.SecureJoin(rootfsPath, initrd)
-		if err != nil {
-			return err
-		}
 		targetInitrdPath, err := securejoin.SecureJoin(newRootfsPath, initrd)
 		if err != nil {
 			return err
 		}
-		err = moveFile(currentInitrdPath, targetInitrdPath)
+		err = moveFile(rootfsPath, initrd, targetInitrdPath)
 		if err != nil {
-			return fmt.Errorf("could not move %s to %s: %w", currentInitrdPath, targetInitrdPath, err)
+			return fmt.Errorf("could not move %s to %s: %w", initrd, targetInitrdPath, err)
 		}
 	}
 
-	currentConfigPath, err := securejoin.SecureJoin(rootfsPath, uruncJSON)
-	if err != nil {
-		return err
-	}
 	targetConfigPath, err := securejoin.SecureJoin(newRootfsPath, uruncJSON)
 	if err != nil {
 		return err
 	}
-	err = moveFile(currentConfigPath, targetConfigPath)
+	err = moveFile(rootfsPath, uruncJSON, targetConfigPath)
 	if err != nil {
-		return fmt.Errorf("could not move %s to %s: %w", currentConfigPath, targetConfigPath, err)
+		return fmt.Errorf("could not move %s to %s: %w", uruncJSON, targetConfigPath, err)
 	}
 
 	return nil

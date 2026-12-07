@@ -24,6 +24,7 @@ import (
 
 	pathrs "github.com/cyphar/filepath-securejoin/pathrs-lite"
 	"github.com/opencontainers/runtime-spec/specs-go"
+	"github.com/urunc-dev/urunc/pkg/unikontainers/internal/confinedfd"
 	"golang.org/x/sys/unix"
 )
 
@@ -403,17 +404,5 @@ func openMountpoint(root *os.File, dest string, isDir bool) (*os.File, error) {
 		return pathrs.MkdirAllHandle(root, dest, 0o755)
 	}
 
-	parent, err := pathrs.MkdirAllHandle(root, filepath.Dir(dest), 0o755)
-	if err != nil {
-		return nil, err
-	}
-	defer parent.Close()
-
-	// O_EXCL does not follow a symlink and fails on an existing path.
-	fd, err := unix.Openat(int(parent.Fd()), filepath.Base(dest), unix.O_CREAT|unix.O_EXCL|unix.O_NOFOLLOW|unix.O_RDONLY|unix.O_CLOEXEC, 0o644)
-	if err != nil {
-		return nil, err
-	}
-
-	return os.NewFile(uintptr(fd), dest), nil
+	return confinedfd.Create(root, dest, unix.O_RDONLY, 0o644)
 }

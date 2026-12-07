@@ -25,8 +25,11 @@ import (
 
 	"github.com/opencontainers/runtime-spec/specs-go"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"github.com/urunc-dev/urunc/pkg/unikontainers/hypervisors"
+	"github.com/urunc-dev/urunc/pkg/unikontainers/internal/confinedfd"
 	"github.com/urunc-dev/urunc/pkg/unikontainers/unikernels"
+	"golang.org/x/sys/unix"
 )
 
 func TestGetConfigFromSpec(t *testing.T) {
@@ -128,41 +131,53 @@ func TestGetConfigFromJSON(t *testing.T) {
 		assert.NoError(t, err)
 
 		// Call the function
-		config, err := getConfigFromJSON(configPath)
+		config, err := getConfigFromJSON(rootfsDir)
 		assert.NoError(t, err, "Expected no error in getting config from JSON")
 		assert.Equal(t, expectedConfig, config, "Expected config to match")
 	})
 
 	t.Run("get config from json file not found", func(t *testing.T) {
 		t.Parallel()
-		// Create a temporary directory
-		tempDir := t.TempDir()
-		configPath := filepath.Join(tempDir, uruncJSONFilename)
-
 		// Call the function with a missing urunc.json file
-		_, err := getConfigFromJSON(configPath)
-		assert.Error(t, err, "Expected an error for missing "+
+		_, err := getConfigFromJSON(t.TempDir())
+		assert.ErrorIs(t, err, os.ErrNotExist, "Expected an error for missing "+
 			uruncJSONFilename+" file")
-		assert.Contains(t, err.Error(), "no such file or directory", "Expected specific error message")
 	})
 
 	t.Run("get config from json is directory", func(t *testing.T) {
 		t.Parallel()
-		// Create a temporary directory
-		tempDir := t.TempDir()
-
 		// Create a directory instead of a urunc.json file
-		rootfsDir := filepath.Join(tempDir, rootfsDirName)
-		err := os.Mkdir(rootfsDir, 0755)
-		assert.NoError(t, err)
-		configDirPath := filepath.Join(rootfsDir, uruncJSONFilename)
-		err = os.Mkdir(configDirPath, 0755)
+		rootfsDir := t.TempDir()
+		err := os.Mkdir(filepath.Join(rootfsDir, uruncJSONFilename), 0755)
 		assert.NoError(t, err)
 
-		// Call the function
-		_, err = getConfigFromJSON(configDirPath)
-		assert.Error(t, err, "Expected an error for "+uruncJSONFilename+" being a directory")
-		assert.Contains(t, err.Error(), uruncJSONFilename+" is a directory", "Expected specific error message")
+		_, err = getConfigFromJSON(rootfsDir)
+		assert.ErrorIs(t, err, confinedfd.ErrNotRegular, "Expected an error for "+uruncJSONFilename+" being a directory")
+	})
+
+	// The image controls urunc.json. A FIFO must fail at once instead of
+	// blocking.
+	t.Run("get config from json is FIFO", func(t *testing.T) {
+		t.Parallel()
+		rootfsDir := t.TempDir()
+		err := unix.Mkfifo(filepath.Join(rootfsDir, uruncJSONFilename), 0o600)
+		require.NoError(t, err)
+
+		_, err = getConfigFromJSON(rootfsDir)
+		assert.ErrorIs(t, err, confinedfd.ErrNotRegular)
+	})
+
+	// A symlink at urunc.json resolves inside the rootfs.
+	t.Run("get config from json stays inside rootfs", func(t *testing.T) {
+		t.Parallel()
+		tmp := t.TempDir()
+		rootfsDir := filepath.Join(tmp, rootfsDirName)
+		require.NoError(t, os.Mkdir(rootfsDir, 0o755))
+		require.NoError(t, os.WriteFile(filepath.Join(tmp, "outside.json"), []byte(`{}`), 0o600))
+		require.NoError(t, os.Symlink("../outside.json", filepath.Join(rootfsDir, uruncJSONFilename)))
+
+		_, err := getConfigFromJSON(rootfsDir)
+		assert.ErrorIs(t, err, os.ErrNotExist)
 	})
 
 	t.Run("get config from invalid JSON", func(t *testing.T) {
@@ -180,7 +195,7 @@ func TestGetConfigFromJSON(t *testing.T) {
 		assert.NoError(t, err)
 
 		// Call the function
-		_, err = getConfigFromJSON(configPath)
+		_, err = getConfigFromJSON(rootfsDir)
 		assert.Error(t, err, "Expected an error for invalid "+uruncJSONFilename+" file")
 		assert.Contains(t, err.Error(), "invalid character", "Expected specific error message")
 	})
@@ -615,7 +630,7 @@ func TestValidateValuesVAccel(t *testing.T) {
 		err = os.WriteFile(filepath.Join(rootfsDir, uruncJSONFilename), configData, 0600)
 		assert.NoError(t, err)
 
-		conf, err := getConfigFromJSON(filepath.Join(rootfsDir, uruncJSONFilename))
+		conf, err := getConfigFromJSON(rootfsDir)
 		assert.NoError(t, err)
 		assert.Empty(t, conf.VAccel, "Expected urunc.json not to set vAccel")
 		assert.Empty(t, conf.RPCAddress, "Expected urunc.json not to set the rpc address")
@@ -728,6 +743,25 @@ func TestGetUnikernelConfigHyperlightPortsFromJSONFallback(t *testing.T) {
 		assert.NoError(t, err)
 		assert.Empty(t, conf.HyperlightPorts, "Expected no ports restriction")
 	})
+}
+
+// A device node at urunc.json must not be opened. Reading the character device
+// 1:5, /dev/zero, never ends. getConfigFromJSON must refuse the device before
+// the open, and the container goes to runc. Only root can create a device
+// node.
+func TestGetUnikernelConfigRefusesDeviceNodeAsRoot(t *testing.T) {
+	requireRoot(t)
+
+	bundle := t.TempDir()
+	rootfsDir := filepath.Join(bundle, rootfsDirName)
+	require.NoError(t, os.Mkdir(rootfsDir, 0o755))
+	require.NoError(t, unix.Mknod(filepath.Join(rootfsDir, uruncJSONFilename), unix.S_IFCHR|0o666, int(unix.Mkdev(1, 5)))) //#nosec G115 -- constant device number
+	spec := &specs.Spec{Root: &specs.Root{Path: rootfsDirName}}
+
+	_, err := getConfigFromJSON(rootfsDir)
+	assert.ErrorIs(t, err, confinedfd.ErrNotRegular)
+	_, err = GetUnikernelConfig(bundle, spec)
+	assert.ErrorIs(t, err, ErrNotUnikernel)
 }
 
 // writeBundle creates a bundle directory with a config.json holding annots.

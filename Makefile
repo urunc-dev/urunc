@@ -76,6 +76,7 @@ URUNC_SRC      += $(wildcard $(CURDIR)/pkg/unikontainers/hypervisors/*.go)
 URUNC_SRC      += $(wildcard $(CURDIR)/pkg/unikontainers/unikernels/*.go)
 URUNC_SRC      += $(wildcard $(CURDIR)/pkg/unikontainers/types/*.go)
 URUNC_SRC      += $(wildcard $(CURDIR)/pkg/unikontainers/initrd/*.go)
+URUNC_SRC      += $(wildcard $(CURDIR)/pkg/unikontainers/internal/confinedfd/*.go)
 URUNC_SRC      += $(wildcard $(CURDIR)/pkg/network/*.go)
 SHIM_SRC       := $(wildcard $(CURDIR)/cmd/containerd-shim-urunc-v2/*.go)
 SHIM_SRC       += $(wildcard $(CURDIR)/pkg/containerd-shim/*.go)
@@ -259,7 +260,7 @@ test: unittest e2etest
 # The few cases that can not pass as root skip themselves. unittest_nonroot
 # runs them.
 .PHONY: unittest
-unittest: require_root test_unikontainers test_initrd test_metrics test_network test_hypervisors test_unikernels test_shim
+unittest: require_root test_unikontainers test_initrd test_confinedfd test_metrics test_network test_hypervisors test_unikernels test_shim
 
 ## unittest_nonroot Run the unit tests that need no root
 # Tests that need root have names ending with AsRoot.
@@ -296,6 +297,13 @@ test_unikontainers:
 test_initrd:
 	@echo "Unit testing in initrd"
 	@GOFLAGS=$(TEST_FLAGS) $(GO) test $(TEST_OPTS) ./pkg/unikontainers/initrd -v
+	@echo " "
+
+## test_confinedfd Run unit tests for confinedfd package
+.PHONY: test_confinedfd
+test_confinedfd:
+	@echo "Unit testing in confinedfd"
+	@GOFLAGS=$(TEST_FLAGS) $(GO) test $(TEST_OPTS) ./pkg/unikontainers/internal/confinedfd -v
 	@echo " "
 
 ## test_metrics Run unit tests for metrics package

@@ -17,7 +17,6 @@ package unikontainers
 import (
 	"fmt"
 
-	securejoin "github.com/cyphar/filepath-securejoin"
 	"github.com/opencontainers/runtime-spec/specs-go"
 	"github.com/urunc-dev/urunc/pkg/unikontainers/initrd"
 	"github.com/urunc-dev/urunc/pkg/unikontainers/types"
@@ -39,16 +38,12 @@ func (i initrdRootfs) preSetup() error {
 }
 
 func (i initrdRootfs) postSetup() error {
-	initrdHostFullPath, err := securejoin.SecureJoin(i.mountedPath, i.initrdPath)
-	if err != nil {
-		return fmt.Errorf("failed to resolve guest's initrd path: %w", err)
-	}
-
 	// i.mounts holds only bind mounts, as the initrd package expects.
+	var err error
 	if i.guestType == unikernels.UnikraftUnikernel {
-		err = initrd.MergeFileMountsIntoInitrd(initrdHostFullPath, i.mounts)
+		err = initrd.MergeFileMountsIntoInitrd(i.mountedPath, i.initrdPath, i.mounts)
 	} else {
-		err = initrd.CopyFileMountsToInitrd(initrdHostFullPath, i.mounts)
+		err = initrd.CopyFileMountsToInitrd(i.mountedPath, i.initrdPath, i.mounts)
 	}
 	if err != nil {
 		return fmt.Errorf("failed to update guest's initrd: %w", err)

@@ -27,6 +27,7 @@ import (
 
 	"github.com/cavaliergopher/cpio"
 	"github.com/opencontainers/runtime-spec/specs-go"
+	"github.com/urunc-dev/urunc/pkg/unikontainers/internal/confinedfd"
 )
 
 const maxNewcInode int64 = 1<<32 - 1
@@ -116,12 +117,45 @@ func copyFileToInitrdWithInode(w *cpio.Writer, srcFile string, destFile string, 
 	return nil
 }
 
-// CopyFileMountsToInitrd appends the files of the given mounts to the initrd
-// as a new archive member. The caller should pass only bind mounts.
-func CopyFileMountsToInitrd(oldInitrd string, mounts []specs.Mount) error {
-	f, err := os.OpenFile(oldInitrd, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
+// openInitrd opens the initrd inside the container rootfs.
+//
+// Arguments:
+//   - rootfs: the container rootfs that holds the initrd.
+//   - initrdPath: the initrd inside rootfs.
+//   - flags: the open(2) flags of the returned file.
+//
+// Returns:
+//   - the open initrd.
+//   - an error when rootfs or the initrd can not be opened, or when the
+//     initrd is not a regular file. A missing rootfs and a missing initrd
+//     both fail the update, so the error does not tell them apart.
+func openInitrd(rootfs string, initrdPath string, flags int) (*os.File, error) {
+	root, err := confinedfd.OpenRoot(rootfs)
 	if err != nil {
-		return fmt.Errorf("could not open %s: %w", oldInitrd, err)
+		return nil, err
+	}
+	defer root.Close()
+
+	return confinedfd.OpenAt(root, initrdPath, flags)
+}
+
+// CopyFileMountsToInitrd appends the files of the given mounts to the initrd
+// as a new archive member.
+//
+// Arguments:
+//   - rootfs: the container rootfs that holds the initrd.
+//   - initrdPath: the initrd inside rootfs. The initrd must be an existing
+//     regular file.
+//   - mounts: the mounts whose regular files are appended. The caller should
+//     pass only bind mounts.
+//
+// Returns:
+//   - an error when the initrd can not be opened or is not a regular file, or
+//     when a file can not be appended.
+func CopyFileMountsToInitrd(rootfs string, initrdPath string, mounts []specs.Mount) error {
+	f, err := openInitrd(rootfs, initrdPath, os.O_WRONLY|os.O_APPEND)
+	if err != nil {
+		return fmt.Errorf("could not open %s: %w", initrdPath, err)
 	}
 	defer f.Close()
 
@@ -142,8 +176,21 @@ func CopyFileMountsToInitrd(oldInitrd string, mounts []specs.Mount) error {
 
 // MergeFileMountsIntoInitrd adds regular-file bind mounts before the trailer
 // of an uncompressed newc archive. The archive is fully parsed before the
-// disposable initrd is updated in place. The caller should pass only bind mounts.
-func MergeFileMountsIntoInitrd(oldInitrd string, mounts []specs.Mount) (retErr error) {
+// disposable initrd is updated in place.
+//
+// Arguments:
+//   - rootfs: the container rootfs that holds the initrd.
+//   - initrdPath: the initrd inside rootfs. The initrd must be an existing
+//     regular file. Without a regular file in mounts, the initrd is not
+//     opened.
+//   - mounts: the mounts whose regular files are added. The caller should
+//     pass only bind mounts.
+//
+// Returns:
+//   - an error when a mount source can not be read, when the initrd can not
+//     be opened or is not a regular file, when the initrd is not a valid newc
+//     archive, or when the update fails.
+func MergeFileMountsIntoInitrd(rootfs string, initrdPath string, mounts []specs.Mount) (retErr error) {
 	fileMounts, err := regularFileBindMounts(mounts)
 	if err != nil {
 		return err
@@ -152,13 +199,13 @@ func MergeFileMountsIntoInitrd(oldInitrd string, mounts []specs.Mount) (retErr e
 		return nil
 	}
 
-	initrdFile, err := os.OpenFile(oldInitrd, os.O_RDWR, 0)
+	initrdFile, err := openInitrd(rootfs, initrdPath, os.O_RDWR)
 	if err != nil {
-		return fmt.Errorf("could not open %s: %w", oldInitrd, err)
+		return fmt.Errorf("could not open %s: %w", initrdPath, err)
 	}
 	defer func() {
 		if err := initrdFile.Close(); err != nil {
-			closeErr := fmt.Errorf("could not close %s: %w", oldInitrd, err)
+			closeErr := fmt.Errorf("could not close %s: %w", initrdPath, err)
 			if retErr == nil {
 				retErr = closeErr
 			} else {
@@ -169,13 +216,13 @@ func MergeFileMountsIntoInitrd(oldInitrd string, mounts []specs.Mount) (retErr e
 
 	trailerOffset, existingNames, inodes, err := inspectInitrd(initrdFile)
 	if err != nil {
-		return fmt.Errorf("could not parse %s: %w", oldInitrd, err)
+		return fmt.Errorf("could not parse %s: %w", initrdPath, err)
 	}
 	if err := initrdFile.Truncate(trailerOffset); err != nil {
-		return fmt.Errorf("could not truncate %s: %w", oldInitrd, err)
+		return fmt.Errorf("could not truncate %s: %w", initrdPath, err)
 	}
 	if _, err := initrdFile.Seek(trailerOffset, io.SeekStart); err != nil {
-		return fmt.Errorf("could not seek in %s: %w", oldInitrd, err)
+		return fmt.Errorf("could not seek in %s: %w", initrdPath, err)
 	}
 
 	w := cpio.NewWriter(initrdFile)

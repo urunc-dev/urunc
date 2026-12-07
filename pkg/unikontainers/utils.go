@@ -32,8 +32,10 @@ import (
 
 	"golang.org/x/sys/unix"
 
+	securejoin "github.com/cyphar/filepath-securejoin"
 	"github.com/opencontainers/runtime-spec/specs-go"
 	"github.com/urunc-dev/urunc/internal/constants"
+	"github.com/urunc-dev/urunc/pkg/unikontainers/internal/confinedfd"
 	"github.com/urunc-dev/urunc/pkg/unikontainers/types"
 )
 
@@ -93,17 +95,20 @@ func loadMonitorResources(baseDir string) (monitorResources, error) {
 	return res, err
 }
 
-// copy sourceFile to targetDir
-// creates targetDir and all necessary parent directories
-func copyFile(sourceFile string, targetPath string) error {
+// copyFile copies the content of source to a new file.
+//
+// Arguments:
+//   - source: the content to copy.
+//   - targetPath: the path of the copy. Missing parent directories are
+//     created. copyFile follows symlinks, so targetPath must lie in a
+//     directory that urunc controls, never in the image.
+//
+// Returns:
+//   - an error when targetPath or a parent directory can not be created, or
+//     when the copy fails.
+func copyFile(source io.Reader, targetPath string) error {
 	targetDir := filepath.Dir(targetPath)
-	source, err := os.Open(sourceFile)
-	if err != nil {
-		return err
-	}
-	defer source.Close()
-
-	err = os.MkdirAll(targetDir, 0755)
+	err := os.MkdirAll(targetDir, 0755)
 	if err != nil {
 		return err
 	}
@@ -122,14 +127,69 @@ func copyFile(sourceFile string, targetPath string) error {
 	return nil
 }
 
-// moveFile moves sourceFile to targetPath creating any missing parent
-// directories, and removes the source afterwards.
-func moveFile(sourceFile string, targetPath string) error {
-	err := copyFile(sourceFile, targetPath)
+// moveFile moves a regular file out of the container rootfs, and removes the
+// original file afterwards.
+//
+// Arguments:
+//   - rootfs: the container rootfs.
+//   - path: the file inside rootfs. The file must be a regular file. A
+//     symlink resolves inside rootfs, and the file behind the symlink moves.
+//   - targetPath: the path of the moved file, in a directory that urunc
+//     controls. Missing parent directories are created.
+//
+// Returns:
+//   - an error when path can not be opened or is not a regular file, when the
+//     copy fails, or when the original file can not be removed.
+func moveFile(rootfs string, path string, targetPath string) error {
+	resolved, err := resolveInRootfs(rootfs, path)
 	if err != nil {
 		return err
 	}
-	return os.Remove(sourceFile)
+	root, err := confinedfd.OpenRoot(rootfs)
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+
+	source, err := confinedfd.OpenAt(root, resolved, os.O_RDONLY)
+	if err != nil {
+		return err
+	}
+	defer source.Close()
+
+	err = copyFile(source, targetPath)
+	if err != nil {
+		return err
+	}
+
+	return os.Remove(filepath.Join(rootfs, resolved))
+}
+
+// resolveInRootfs resolves a path inside a rootfs with SecureJoin. The result
+// holds no symlink when resolveInRootfs returns. The fd-based helpers then act
+// on the file itself, not on a symlink to the file. A dangling symlink, such
+// as /etc/resolv.conf in many images, resolves to its missing target, which
+// pathrs can then create.
+//
+// Arguments:
+//   - rootfs: the path of the rootfs.
+//   - path: the path inside rootfs. Symlinks resolve inside rootfs.
+//
+// Returns:
+//   - the resolved path inside rootfs, absolute and clean. The rootfs itself
+//     is "/".
+//   - an error when SecureJoin fails.
+func resolveInRootfs(rootfs string, path string) (string, error) {
+	resolved, err := securejoin.SecureJoin(rootfs, path)
+	if err != nil {
+		return "", err
+	}
+	rel, err := filepath.Rel(rootfs, resolved)
+	if err != nil {
+		return "", err
+	}
+
+	return filepath.Join("/", rel), nil
 }
 
 // loadSpec returns the Spec found in the given bundle directory

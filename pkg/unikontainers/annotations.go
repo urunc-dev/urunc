@@ -26,10 +26,10 @@ import (
 	"strconv"
 	"strings"
 
-	securejoin "github.com/cyphar/filepath-securejoin"
 	"github.com/opencontainers/runtime-spec/specs-go"
 	"github.com/sirupsen/logrus"
 	"github.com/urunc-dev/urunc/pkg/unikontainers/hypervisors"
+	"github.com/urunc-dev/urunc/pkg/unikontainers/internal/confinedfd"
 	"github.com/urunc-dev/urunc/pkg/unikontainers/unikernels"
 )
 
@@ -159,12 +159,7 @@ func GetUnikernelConfig(bundleDir string, spec *specs.Spec) (*UnikernelConfig, e
 	if !filepath.IsAbs(rootFSDir) {
 		rootFSDir = filepath.Join(bundleDir, rootFSDir)
 	}
-	jsonFilePath, err := securejoin.SecureJoin(rootFSDir, uruncJSONFilename)
-	if err != nil {
-		return nil, err
-	}
-
-	jsonConf, err := getConfigFromJSON(jsonFilePath)
+	jsonConf, err := getConfigFromJSON(rootFSDir)
 	if err != nil {
 		return nil, ErrNotUnikernel
 	}
@@ -249,21 +244,28 @@ func getConfigFromSpec(spec *specs.Spec) *UnikernelConfig {
 	}
 }
 
-// getConfigFromJSON retrieves the Unikernel config parameters from the urunc.json file inside the rootfs.
-func getConfigFromJSON(jsonFilePath string) (*UnikernelConfig, error) {
-	file, err := os.Open(jsonFilePath)
+// getConfigFromJSON retrieves the Unikernel config parameters from the
+// urunc.json file inside the rootfs.
+//
+// Arguments:
+//   - rootfs: the container rootfs. urunc.json lies in its root directory.
+//
+// Returns:
+//   - the config, with the values still base64-encoded.
+//   - an error when the rootfs or urunc.json can not be opened or read, when
+//     urunc.json is not a regular file, or when urunc.json is not valid JSON.
+func getConfigFromJSON(rootfs string) (*UnikernelConfig, error) {
+	root, err := confinedfd.OpenRoot(rootfs)
+	if err != nil {
+		return nil, err
+	}
+	defer root.Close()
+
+	file, err := confinedfd.OpenAt(root, uruncJSONFilename, os.O_RDONLY)
 	if err != nil {
 		return nil, err
 	}
 	defer file.Close()
-
-	fileInfo, err := file.Stat()
-	if err != nil {
-		return nil, err
-	}
-	if fileInfo.IsDir() {
-		return nil, errors.New(uruncJSONFilename + " is a directory")
-	}
 
 	byteData, err := io.ReadAll(file)
 	if err != nil {
