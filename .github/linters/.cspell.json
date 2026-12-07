@@ -9,7 +9,9 @@
   "dictionaries": [
     "project-dict"
   ],
-  "words": [],
+  "words": [
+    "endraw"
+  ],
   "ignorePaths": [
     "node_modules",
     "vendor",
@@ -18,6 +20,8 @@
     "out",
     "coverage",
     "**/*.lock",
+    "**/requirements*.txt",
+    "**/package-lock.json",
     "**/*.pb.go",
     "**/*.pb.cc",
     "**/*.pb.h",

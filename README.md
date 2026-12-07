@@ -15,11 +15,11 @@ Welcome to `urunc`, the "runc for unikernels".
 7. [Bug Reporting](#bug-reporting)
 8. [Community & Meetings](#community-and-meetings)
 9. [Roadmap](#roadmap)
-10. [Contributing](#Contributing)
+10. [Contributing](#contributing)
 11. [Security Policy](#security-policy)
 12. [Changelog](#changelog)
-13. [License](#Introduction)
-14. [Contact](#Introduction)
+13. [License](#license)
+14. [Contact](#contact)
 
 ## Introduction
 
@@ -41,7 +41,7 @@ particular software running alongside the user's application, inside or outside
 the unikernel. As a result, `urunc` manages the user's application running
 inside the unikernel through the respective VM process.
 
-![demo](docs/img/urunc-nerdctl-example.gif)
+![demo](docs/assets/images/urunc-nerdctl-example.gif)
 
 ## Quick start
 
@@ -77,6 +77,36 @@ Install QEMU:
 ```bash
 sudo apt install -y qemu-kvm
 ```
+
+`urunc` creates a minimal execution environment for each monitor, which by
+default contains no host libraries. However, since the QEMU package is
+dynamically linked, it can not start without its shared libraries. Therefore,
+the host directories with QEMU's libraries need to be listed in the `host_libs`
+field of [`urunc`'s
+configuration](https://urunc.io/configuration#monitor-fields). Moreover,
+QEMU's data files (e.g. BIOS) need to be listed in the `data_files` field. For
+example, on Debian and Ubuntu (x86_64), the following configuration lists the
+data files of Unikraft and Linux guests and a coarse-grained selection of host
+libraries:
+
+```bash
+sudo mkdir -p /etc/urunc
+sudo tee -a /etc/urunc/config.toml > /dev/null <<'EOF'
+[monitors.qemu]
+data_files = ["/usr/share/seabios/bios-256k.bin",
+              "/usr/share/qemu/kvmvapic.bin",
+              "/usr/share/qemu/multiboot_dma.bin",
+              "/usr/share/qemu/linuxboot_dma.bin",
+              "/usr/lib/ipxe/qemu/efi-virtio.rom"]
+host_libs = ["/lib", "/lib64", "/usr/lib"]
+EOF
+```
+
+On arm64, leave out `/lib64` and `/usr/share/seabios/bios-256k.bin`, which do
+not exist there, since every listed path must exist on the host.
+
+Please use a much more fine-grained list of libraries in production. The `ldd`
+tool can help identify the exact paths.
 
 Now we are ready to run nginx as a Unikraft unikernel using Docker and `urunc`:
 
@@ -202,6 +232,11 @@ connected with the project team and other contributors.
 - Invitation: [link](https://zoom-lfx.platform.linuxfoundation.org/meeting/91431746302?password=92a8b698-8d9d-43d3-9037-450804362208&invite=true)
 - [Slack channel](https://cloud-native.slack.com/archives/C08V201G35J)
 
+## Adopters
+
+See [ADOPTERS.md](ADOPTERS.md) for organizations using `urunc`. If you use
+`urunc`, please consider adding yourself to the list.
+
 ## Contributing
 
 We will be very happy to receive any feedback and any kind of contributions for
@@ -228,4 +263,4 @@ for more information on what changed in the latest and previous releases.
 We kindly invite everyone interested in `urunc` to join our
 [Slack channel](https://cloud-native.slack.com/archives/C08V201G35J).
 To directly communicate with the maintainers, feel free to drop an email at
-[`urunc`'s maintainers' mailing list](cncf-urunc-maintainers@lists.cncf.io )
+[`urunc`'s maintainers' mailing list](mailto:cncf-urunc-maintainers@lists.cncf.io)

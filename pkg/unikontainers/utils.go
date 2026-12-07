@@ -18,6 +18,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -46,12 +47,13 @@ const (
 )
 
 // monitorResources holds the chosen guest rootfs params, the mounts and devices
-// that must be replicated inside the monitor's rootfs, and the block parameters
-// the guest needs.
+// that must be replicated inside the monitor's rootfs, whether the monitor gets
+// a tap device, and the block parameters the guest needs.
 type monitorResources struct {
 	Rootfs      types.RootfsParams     `json:"rootfs"`
 	Mounts      []specs.Mount          `json:"mounts"`
 	Devices     []specs.LinuxDevice    `json:"devices"`
+	TUNTAP      bool                   `json:"tuntap"`
 	BlockArgs   []types.BlockDevParams `json:"blockArgs"`
 	Sharedfs    types.SharedfsParams   `json:"sharedfs"`
 	PreStartCmd []string               `json:"preStartCmd,omitempty"`
@@ -258,11 +260,31 @@ func spawnProcess(argv []string) error {
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 
-	if err := cmd.Start(); err != nil {
-		return fmt.Errorf("failed to start %s: %w", argv[0], err)
+	err := cmd.Start()
+	if err != nil {
+		return hintHostLibs(fmt.Errorf("failed to start %s: %w", argv[0], err))
 	}
 
 	return nil
+}
+
+// hintHostLibs adds a hint about host_libs to an error of executing a binary
+// in the monitor rootfs. urunc mounts the binary there before executing it.
+// An ENOENT of execve then means that an interpreter of the binary is
+// missing, e.g. the dynamic loader of a dynamically linked binary without its
+// libraries in host_libs.
+//
+// Arguments:
+//   - err: the error of the execution.
+//
+// Returns:
+//   - err with the hint, when err is ENOENT.
+//   - err as it is, otherwise.
+func hintHostLibs(err error) error {
+	if !errors.Is(err, unix.ENOENT) {
+		return err
+	}
+	return fmt.Errorf("%w (an interpreter of the binary is missing, e.g. the dynamic loader of a dynamically linked binary, which needs its libraries in host_libs)", err)
 }
 
 func resolveAgainstBase(base string, path string) (string, error) {
@@ -311,37 +333,6 @@ func findNS(namespaces []specs.LinuxNamespace, nsType specs.LinuxNamespaceType) 
 	return "", fmt.Errorf("namespace %s was not found", string(nsType))
 }
 
-// findQemuDataDir tries to find the location of data and BIOS files for Qemu.
-// At first checks /usr/local/share and if it does not exist, it falls back to
-// /usr/share. If /usr/local/share is a soft link, it will find its target.
-func findQemuDataDir(basename string) (string, error) {
-	// First check if the file exists under /usr/local/share
-	qdPath := filepath.Join("/usr/local/share/", basename)
-	info, err := os.Lstat(qdPath)
-	if err != nil {
-		if !os.IsNotExist(err) {
-			return "", fmt.Errorf("failed to get info of %s: %w", qdPath, err)
-		}
-		// The file does not exist under /usr/local/share
-		// fallback to the usual path /usr/share/
-		qdPath = filepath.Join("/usr/share/", basename)
-	} else {
-		// The file exists under /usr/local/share, but check if it is a link
-		if info.Mode()&os.ModeSymlink != 0 {
-			// It is a link, get the target
-			qdPath, err = os.Readlink(qdPath)
-			if err != nil {
-				return "", fmt.Errorf("failed to get target of %s %w", qdPath, err)
-			}
-		}
-
-		// It is not a link, so we found it
-		return qdPath, nil
-	}
-
-	return qdPath, nil
-}
-
 func executeHook(hook specs.Hook, state []byte) error {
 	var stdout, stderr bytes.Buffer
 	var cancel context.CancelFunc
@@ -377,17 +368,24 @@ func executeHook(hook specs.Hook, state []byte) error {
 	return nil
 }
 
-func getDNSServer(mounts []specs.Mount) string {
-	resolvConf := ""
-	for _, mount := range mounts {
-		if filepath.Clean(mount.Destination) == "/etc/resolv.conf" {
-			resolvConf = mount.Source
-			break
+// resolvConfMount returns the mount of the container's /etc/resolv.conf,
+// or false when there is none. Mounts apply in order, so the last one is the
+// file the container sees.
+func resolvConfMount(mounts []specs.Mount) (specs.Mount, bool) {
+	for i := len(mounts) - 1; i >= 0; i-- {
+		if filepath.Clean(mounts[i].Destination) == "/etc/resolv.conf" {
+			return mounts[i], true
 		}
 	}
-	if resolvConf == "" {
+	return specs.Mount{}, false
+}
+
+func getDNSServer(mounts []specs.Mount) string {
+	m, ok := resolvConfMount(mounts)
+	if !ok {
 		return ""
 	}
+	resolvConf := m.Source
 
 	data, err := os.ReadFile(resolvConf)
 	if err != nil {

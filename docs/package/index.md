@@ -55,12 +55,16 @@ required annotations are the following:
   unikernel. Currently supported values: a) `qemu`, b) `firecracker`, c)
   `cloud-hypervisor`, d) `spt`,  e) `hvt`, f) `hyperlight-unikraft`.
 - `com.urunc.unikernel.binary`: The path to the unikernel binary inside the
-  container's rootfs
+  container's rootfs. Optional for `hyperlight-unikraft`, whose `hluk` boots
+  an embedded kernel when the image ships none.
 
 Apart from the above, `urunc` accepts the following optional annotations:
 
 - `com.urunc.unikernel.initrd`: The path to the initrd of the unikernel inside
   the container's rootfs.
+- `com.urunc.unikernel.snapshot`: The path to a directory inside the
+  container's rootfs holding a saved snapshot of the guest. Only supported by
+  `hyperlight-unikraft`, in place of the `binary` and `initrd` annotations.
 - `com.urunc.unikernel.unikernelVersion`: The version of the unikernel framework
   (e.g.  0.17.0).
 - `com.urunc.unikernel.block`: The path to a block image inside container's
@@ -70,6 +74,10 @@ Apart from the above, `urunc` accepts the following optional annotations:
 - `com.urunc.unikernel.mountRootfs`: A boolean value that if it is `true`,
   requests from `urunc` to mount the container's image rootfs in the unikernel
   (either as a block device or through shared-fs).
+- `com.urunc.unikernel.hyperlightPorts`: The ports a `hyperlight-unikraft`
+  guest may serve on, as a comma-separated list of ports and `LOW-HIGH` ranges
+  (e.g. `8080,9000-9100`). Without it the guest serves on any port, as a
+  container does. Only supported by `hyperlight-unikraft`.
 
 Due to the fact that [Docker](https://www.docker.com/) and some high-level
 container runtimes do not pass the image annotations to the underlying container

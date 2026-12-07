@@ -14,6 +14,13 @@ and a few comments regarding their integration with `urunc`.
 > Note: In general, `urunc` expects all supported VM/Sandbox monitors to be available
 somewhere in the `$PATH`.
 
+`urunc` creates a minimal execution environment for each monitor, which by
+default contains no host libraries. Therefore, we strongly recommend the
+use of statically linked monitors. See the [monitors-build
+releases](https://github.com/urunc-dev/monitors-build/releases) for how to
+build and obtain statically linked binaries. Alternatively, each monitor can be
+installed following its respective guide below.
+
 ## Virtual Machine Monitors (VMMs)
 
 VMMs use hardware-assisted virtualization technologies in order to create a
@@ -42,9 +49,16 @@ We can easily install [Qemu](https://www.qemu.org/) through almost all package
 managers. For more details check [Qemu's download
 page](https://www.qemu.org/download#linux). For instance, in the case of
 Ubuntu, we can simply run the following command:
+
 ```bash
 sudo apt-get install qemu-system
 ```
+
+With the above installation process, the Qemu binary is dynamically linked, so
+its shared libraries need to be listed in the `host_libs` field of [`urunc`'s
+configuration](../configuration#monitor-fields). Moreover, regardless of how it
+was built, Qemu needs its data files (e.g. BIOS), listed one by one or as the
+single directory with all of them, in the `data_files` field.
 
 #### Qemu and `urunc`
 
@@ -215,14 +229,17 @@ Next, we can clone and build `solo5-hvt`.
 git clone -b v[[ versions.solo5 ]] https://github.com/Solo5/solo5.git
 cd solo5
 ./configure.sh && make -j$(nproc)
+sudo cp tenders/hvt/solo5-hvt /usr/local/bin
 ```
 
 It is important to note that `urunc` expects to find the `solo5-hvt` binary
-located in the `$PATH` and named as `solo5-hvt`. Therefore, to install it:
+located in the `$PATH` and named as `solo5-hvt`. Otherwise its full path must be
+specified in the `path` field of [`urunc`'s
+configuration](../configuration#monitor-fields).
 
-```bash
-sudo cp tenders/hvt/solo5-hvt /usr/local/bin
-```
+The `solo5-hvt` built this way is dynamically linked, so its shared libraries
+need to be listed in the `host_libs` field of [`urunc`'s
+configuration](../configuration#monitor-fields).
 
 #### Solo5-hvt and `urunc`
 
@@ -271,46 +288,111 @@ typed host function calls, rather than through paravirtual devices.
 
 #### Installing Hyperlight
 
-[Hyperlight](https://github.com/hyperlight-dev/hyperlight) is not available
-through a package manager. The host binary that `urunc` invokes is built from
-the [hyperlight-unikraft](https://github.com/hyperlight-dev/hyperlight-unikraft)
-repository, which requires [Rust](https://rustup.rs/) 1.89 or newer.
+The host binary that `urunc` invokes is `hluk`, the CLI of the
+[hyperlight-unikraft](https://github.com/hyperlight-dev/hyperlight-unikraft)
+project. It embeds the Unikraft kernel it boots, so there is nothing else to
+install. Every release provides a prebuilt, statically linked `hluk` for
+x86_64 Linux:
 
 ```bash
-sudo apt-get install build-essential
-git clone https://github.com/hyperlight-dev/hyperlight-unikraft.git
-cd hyperlight-unikraft/host
-cargo build --release
+VERSION="v[[ versions["hyperlight-unikraft"] ]]"
+release_url="https://github.com/hyperlight-dev/hyperlight-unikraft/releases"
+curl -fsSL "${release_url}/download/${VERSION}/hluk-${VERSION}-x86_64-unknown-linux-musl.tar.gz" | tar -xz
 ```
 
-It is important to note that `urunc` expects to find the `hyperlight-unikraft`
-binary located in the `$PATH` and named `hyperlight-unikraft`. Otherwise, the
-path should be declared in the [urunc
-configuration](../configuration#monitor-configuration). Therefore, to
+We recommend this static (musl) build of `hluk` for use with `urunc`.
+
+Alternatively, `hluk` can be installed from
+[crates.io](https://crates.io/crates/hyperlight-unikraft) with
+`cargo install hyperlight-unikraft`, or built from source with
+`cargo build --release` at the root of the repository, which pins the
+[Rust](https://rustup.rs/) toolchain it requires.
+
+It is important to note that `urunc` expects to find the `hluk` binary located
+in the `$PATH` and named `hluk`. Otherwise, the path should be declared in the
+[urunc configuration](../configuration#monitor-configuration). Therefore, to
 install it:
 
 ```bash
-sudo cp target/release/hyperlight-unikraft /usr/local/bin
+sudo install -m0755 hluk /usr/local/bin/hluk
 ```
+
+On Kubernetes, [`urunc-deploy`](../tutorials/How-to-urunc-on-k8s#urunc-deploy)
+ships `hluk` and, with `hluk` in its `HYPERVISORS` list as it is by default,
+installs it on every node under `/opt/urunc/bin` and points the configuration
+it writes at it, so there is nothing to install by hand.
 
 #### Hyperlight and `urunc`
 
 In the case of [Hyperlight](https://github.com/hyperlight-dev/hyperlight),
-`urunc` only supports plain examples. It passes the unikernel image as the
-kernel argument of `hyperlight-unikraft` and uses its initrd option in order to
-provide the unikernel with an initial RamFS (initramfs). Consequently, the
-`binary` and `initrd` annotations keep the same meaning as with the rest of the
-supported VMMs.
+`urunc` boots the guest with `hluk run`. The `initrd` annotation keeps the
+same meaning as with the rest of the supported VMMs: it is the rootfs CPIO
+that `hluk` maps into the guest as its initial RamFS (initramfs). The `binary`
+annotation, on the other hand, is optional for this monitor, since `hluk`
+embeds the Unikraft kernel it boots. When an image sets it, `urunc` passes the
+file to `hluk` as the kernel to boot instead (its `--kernel` option). Both
+files are tied to the installed `hluk` version: a kernel has to match its host
+ABI and the runtime driver inside the rootfs speaks the protocol of that
+version, so the images that
+[hyperlight-unikraft](https://github.com/hyperlight-dev/hyperlight-unikraft)
+publishes for a release are the ones to build on for that release.
+
+An image can also carry a saved `hluk` snapshot instead of a kernel and an
+initrd, through the `com.urunc.unikernel.snapshot` annotation. It names a
+directory inside the image, written by `hluk snapshot save`, which `urunc`
+hands to `hluk snapshot run`, so the guest resumes from the saved state, with
+its runtime already initialized, instead of booting. A snapshot stands in for
+both the `binary` and the `initrd` annotations and cannot be combined with
+them. It is tied to the exact `hluk` release that saved it.
+
+The command line of the container is passed to `hluk` through its
+`--guest-exec` option. It names a file inside the initrd along with its
+arguments, which the runtime driver of the guest executes. An empty command
+line leaves the guest to its conventional entrypoint (`/entrypoint.py`,
+`/entrypoint` etc.). The environment variables of the container are set in the
+guest (`--env`).
+
+A memory limit of the container becomes the scratch memory of the guest
+(`--scratch-mb`). Without a limit, `urunc` does not apply the
+`default_memory_mb` of the monitor, as it does for the rest of the VMMs, and
+leaves the size to `hluk`, which gives each guest runtime the memory it is
+tested with (e.g. 256 MiB for Python, 1536 MiB for the agent image).
 
 [Hyperlight](https://github.com/hyperlight-dev/hyperlight) does not provide any
-VirtIO devices, nor a tap-based network interface. As a result, networking is
-not available for unikernels running on top of Hyperlight and, for the time
-being, initramfs is the only supported storage option. Neither virtio-block nor
-devmapper-backed block storage can be used.
+VirtIO devices, nor a tap-based network interface. Instead, `hluk` forwards the
+socket calls of the guest to real sockets that it opens itself. Since `hluk`
+runs inside the network namespace of the container, the guest uses that
+namespace as it is: the address of the pod, its routes, and any
+NetworkPolicy that applies to it. For that reason, `urunc` does not create a
+tap device for this monitor, nor does it redirect the traffic of the
+container's interface or give the monitor `CAP_NET_ADMIN` and `/dev/net/tun`,
+and it starts `hluk` with networking enabled, both
+outbound (`--net`) and inbound (`--port=all`). The network namespace remains the
+boundary, as for any other container. A container started with no network has
+no interface in its namespace, and `urunc` then leaves the guest to the default
+of `hluk`, which is no network at all. A deployment can also limit the ports
+the guest may serve on, as a second boundary inside the namespace, with the
+`com.urunc.unikernel.hyperlightPorts` annotation; without it the guest serves
+on any port, as a container does. The `resolv.conf` of the container is
+mounted into the monitor and installed in the guest as well (`--resolv-conf`),
+both when it boots and when it resumes from a snapshot, so that cluster names
+resolve inside the guest. The guest binds ports as the user of the container:
+a container that runs as a non-root user needs
+`net.ipv4.ip_unprivileged_port_start=0` in its network namespace to serve on a
+port below 1024 (Docker sets it; on Kubernetes, set the sysctl in the pod),
+since the monitor keeps no capability across the switch to that user.
 
-Upstream `hyperlight-unikraft` can preopen a host directory for the guest and
-forward POSIX file operations to it. We plan to add support for this option,
-along with networking as it becomes available.
+For the time being, initramfs is the only supported storage option. Neither
+virtio-block nor devmapper-backed block storage can be used. Upstream `hluk`
+can also preopen host directories for the guest and forward POSIX file
+operations to them. We plan to add support for this option.
+
+Rootfs images for every guest runtime that `hluk` supports (Python, Node.js,
+.NET, Go, Rust, C, Bash and more) are published under
+`ghcr.io/hyperlight-dev/hyperlight-unikraft`, and the `demos/urunc` directory
+of the [hyperlight-unikraft](https://github.com/hyperlight-dev/hyperlight-unikraft)
+repository shows how to package one of them, along with its annotations, as an
+OCI image for `urunc`.
 
 Supported unikernel frameworks with `urunc`:
 
@@ -319,7 +401,7 @@ Supported unikernel frameworks with `urunc`:
 An example unikernel:
 
 ```bash
-sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 docker.io/urunc/hello-hyperlight-unikraft:latest
+sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 docker.io/urunc/hello-hyperlight-unikraft:v[[ versions["hyperlight-unikraft"] ]]
 ```
 
 ## Software-based isolation monitors
@@ -366,14 +448,17 @@ Next, we can clone and build `solo5-spt`.
 git clone -b v[[ versions.solo5 ]] https://github.com/Solo5/solo5.git
 cd solo5
 ./configure.sh && make -j$(nproc)
+sudo cp tenders/spt/solo5-spt /usr/local/bin
 ```
 
 It is important to note that `urunc` expects to find the `solo5-spt` binary
-located in the `$PATH` and named `solo5-spt`. Therefore, to install it:
+located in the `$PATH` and named `solo5-spt`. Otherwise its full path must be
+specified in the `path` field of [`urunc`'s
+configuration](../configuration#monitor-fields).
 
-```bash
-sudo cp tenders/spt/solo5-spt /usr/local/bin
-```
+The `solo5-spt` built this way is dynamically linked, so its shared libraries
+need to be listed in the `host_libs` field of [`urunc`'s
+configuration](../configuration#monitor-fields).
 
 #### Solo5-spt and `urunc`
 

@@ -17,6 +17,7 @@ package unikontainers
 import (
 	"encoding/base64"
 	"encoding/json"
+	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -33,15 +34,17 @@ func TestGetConfigFromSpec(t *testing.T) {
 		t.Parallel()
 		spec := &specs.Spec{
 			Annotations: map[string]string{
-				annotType:          "type1",
-				annotBinary:        "binary1",
-				annotHypervisor:    "hypervisor1",
-				annotInitrd:        "initrd1",
-				annotBlock:         "block1",
-				annotBlockMntPoint: "point1",
-				annotMountRootfs:   "true",
-				annotNetDev:        "management",
-				annotBlkDev:        "database",
+				annotType:            "type1",
+				annotBinary:          "binary1",
+				annotHypervisor:      "hypervisor1",
+				annotInitrd:          "initrd1",
+				annotSnapshot:        "snapshot1",
+				annotBlock:           "block1",
+				annotBlockMntPoint:   "point1",
+				annotMountRootfs:     "true",
+				annotNetDev:          "management",
+				annotBlkDev:          "database",
+				annotHyperlightPorts: "8080",
 			},
 		}
 
@@ -50,11 +53,13 @@ func TestGetConfigFromSpec(t *testing.T) {
 			UnikernelType:   "type1",
 			Hypervisor:      "hypervisor1",
 			Initrd:          "initrd1",
+			Snapshot:        "snapshot1",
 			Block:           "block1",
 			BlkMntPoint:     "point1",
 			MountRootfs:     "true",
 			NetDev:          "management",
 			BlkDev:          "database",
+			HyperlightPorts: "8080",
 		}
 
 		config := getConfigFromSpec(spec)
@@ -189,12 +194,16 @@ func TestDecode(t *testing.T) {
 		encodedType := base64.StdEncoding.EncodeToString([]byte("testType"))
 		encodedBinary := base64.StdEncoding.EncodeToString([]byte("testBinary"))
 		encodedInitrd := base64.StdEncoding.EncodeToString([]byte("testInitrd"))
+		encodedSnapshot := base64.StdEncoding.EncodeToString([]byte("testSnapshot"))
+		encodedPorts := base64.StdEncoding.EncodeToString([]byte("8080,9000-9100"))
 
 		config := &UnikernelConfig{
 			Hypervisor:      encodedHypervisor,
 			UnikernelType:   encodedType,
 			UnikernelBinary: encodedBinary,
 			Initrd:          encodedInitrd,
+			Snapshot:        encodedSnapshot,
+			HyperlightPorts: encodedPorts,
 		}
 
 		// Call the decode method
@@ -206,6 +215,8 @@ func TestDecode(t *testing.T) {
 		assert.Equal(t, "testType", config.UnikernelType)
 		assert.Equal(t, "testBinary", config.UnikernelBinary)
 		assert.Equal(t, "testInitrd", config.Initrd)
+		assert.Equal(t, "testSnapshot", config.Snapshot)
+		assert.Equal(t, "8080,9000-9100", config.HyperlightPorts)
 	})
 
 	t.Run("decode invalid base64", func(t *testing.T) {
@@ -235,26 +246,30 @@ func TestMap(t *testing.T) {
 			UnikernelType:   "type_value",
 			Hypervisor:      "hypervisor_value",
 			Initrd:          "initrd_value",
+			Snapshot:        "snapshot_value",
 			Block:           "block_value",
 			BlkMntPoint:     "point_value",
 			MountRootfs:     "false",
 			NetDev:          "netdev_value",
 			BlkDev:          "blkdev_value",
+			HyperlightPorts: "443",
 			VAccel:          "vsock",
 			RPCAddress:      "vsock://2:1234",
 		}
 		expectedMap := map[string]string{
-			annotType:          "type_value",
-			annotHypervisor:    "hypervisor_value",
-			annotBinary:        "binary_value",
-			annotInitrd:        "initrd_value",
-			annotBlock:         "block_value",
-			annotBlockMntPoint: "point_value",
-			annotMountRootfs:   "false",
-			annotNetDev:        "netdev_value",
-			annotBlkDev:        "blkdev_value",
-			annotVAccel:        "vsock",
-			annotRPCAddress:    "vsock://2:1234",
+			annotType:            "type_value",
+			annotHypervisor:      "hypervisor_value",
+			annotBinary:          "binary_value",
+			annotInitrd:          "initrd_value",
+			annotSnapshot:        "snapshot_value",
+			annotBlock:           "block_value",
+			annotBlockMntPoint:   "point_value",
+			annotMountRootfs:     "false",
+			annotNetDev:          "netdev_value",
+			annotBlkDev:          "blkdev_value",
+			annotHyperlightPorts: "443",
+			annotVAccel:          "vsock",
+			annotRPCAddress:      "vsock://2:1234",
 		}
 		resultMap := config.Map()
 		assert.Equal(t, expectedMap, resultMap)
@@ -646,6 +661,75 @@ func TestGetUnikernelConfigVAccelFromJSONFallback(t *testing.T) {
 	assert.Equal(t, "vsock://2:1234", conf.RPCAddress, "Expected the rpc address to be read from the spec")
 }
 
+// GetUnikernelConfig must read the ports annotation from the spec when the
+// rest of the config comes from urunc.json, as a docker image's does: the
+// ports are the deployment's choice, so a runtime supplied --annotation
+// replaces what the image says, and the image's value stands without one.
+func TestGetUnikernelConfigHyperlightPortsFromJSONFallback(t *testing.T) {
+	t.Parallel()
+
+	writeJSONBundle := func(t *testing.T, ports string) string {
+		t.Helper()
+		jsonConf := map[string]string{
+			annotType:       base64.StdEncoding.EncodeToString([]byte(unikernels.UnikraftUnikernel)),
+			annotHypervisor: base64.StdEncoding.EncodeToString([]byte(hypervisors.HyperlightVmm)),
+			annotInitrd:     base64.StdEncoding.EncodeToString([]byte("/unikernel/initrd.cpio")),
+		}
+		if ports != "" {
+			jsonConf[annotHyperlightPorts] = base64.StdEncoding.EncodeToString([]byte(ports))
+		}
+		configData, err := json.Marshal(jsonConf)
+		assert.NoError(t, err)
+
+		bundle := t.TempDir()
+		rootfsDir := filepath.Join(bundle, rootfsDirName)
+		err = os.Mkdir(rootfsDir, 0755)
+		assert.NoError(t, err)
+		err = os.WriteFile(filepath.Join(rootfsDir, uruncJSONFilename), configData, 0600)
+		assert.NoError(t, err)
+		return bundle
+	}
+
+	t.Run("the spec annotation replaces the ports of urunc.json", func(t *testing.T) {
+		t.Parallel()
+		bundle := writeJSONBundle(t, "8080")
+		spec := &specs.Spec{
+			Root:        &specs.Root{Path: rootfsDirName},
+			Annotations: map[string]string{annotHyperlightPorts: "9000-9100"},
+		}
+
+		conf, err := GetUnikernelConfig(bundle, spec)
+		assert.NoError(t, err)
+		assert.Equal(t, "9000-9100", conf.HyperlightPorts, "Expected the ports to be read from the spec")
+	})
+
+	t.Run("the ports of urunc.json stand without a spec annotation", func(t *testing.T) {
+		t.Parallel()
+		bundle := writeJSONBundle(t, "8080")
+		spec := &specs.Spec{
+			Root:        &specs.Root{Path: rootfsDirName},
+			Annotations: map[string]string{},
+		}
+
+		conf, err := GetUnikernelConfig(bundle, spec)
+		assert.NoError(t, err)
+		assert.Equal(t, "8080", conf.HyperlightPorts, "Expected the ports to be read from urunc.json")
+	})
+
+	t.Run("no ports anywhere leaves the guest to any port", func(t *testing.T) {
+		t.Parallel()
+		bundle := writeJSONBundle(t, "")
+		spec := &specs.Spec{
+			Root:        &specs.Root{Path: rootfsDirName},
+			Annotations: map[string]string{},
+		}
+
+		conf, err := GetUnikernelConfig(bundle, spec)
+		assert.NoError(t, err)
+		assert.Empty(t, conf.HyperlightPorts, "Expected no ports restriction")
+	})
+}
+
 // writeBundle creates a bundle directory with a config.json holding annots.
 func writeBundle(t *testing.T, annots map[string]string) string {
 	t.Helper()
@@ -730,4 +814,249 @@ func TestNewAnnotationsSanity(t *testing.T) {
 		_, err := New(writeBundle(t, map[string]string{}), "test-container", t.TempDir(), defaultUruncConfig())
 		assert.ErrorIs(t, err, ErrNotUnikernel, "Expected ErrNotUnikernel for a plain container")
 	})
+}
+
+// The unikernel binary is mandatory for every monitor that boots it, but
+// hyperlight-unikraft embeds its own kernel, so an image may leave it out.
+func TestValidateUnikernelBinaryRequirement(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name       string
+		hypervisor string
+		binary     string
+		wantErr    bool
+	}{
+		{"qemu requires a binary", string(hypervisors.QemuVmm), "", true},
+		{"firecracker requires a binary", string(hypervisors.FirecrackerVmm), "", true},
+		{"qemu with a binary", string(hypervisors.QemuVmm), "/unikernel/app", false},
+		{"hyperlight-unikraft boots its embedded kernel without one", string(hypervisors.HyperlightVmm), "", false},
+		{"hyperlight-unikraft boots a kernel from the image instead", string(hypervisors.HyperlightVmm), "/unikernel/kernel", false},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			conf := &UnikernelConfig{
+				UnikernelType:   unikernels.UnikraftUnikernel,
+				Hypervisor:      tc.hypervisor,
+				UnikernelBinary: tc.binary,
+			}
+			err := conf.validate()
+			if tc.wantErr {
+				assert.Error(t, err)
+				assert.ErrorContains(t, err, annotBinary)
+				return
+			}
+			assert.NoError(t, err)
+		})
+	}
+}
+
+// What urunc does with an image whose annotations name a type and a monitor
+// but no binary must not change for the monitors that need one: such a
+// container is not a unikernel one and goes to runc, as before.
+func TestNewWithoutBinary(t *testing.T) {
+	t.Parallel()
+
+	t.Run("qemu without a binary still falls back to runc", func(t *testing.T) {
+		t.Parallel()
+		annots := validAnnots()
+		delete(annots, annotBinary)
+
+		_, err := New(writeBundle(t, annots), "test-container", t.TempDir(), defaultUruncConfig())
+		assert.ErrorIs(t, err, ErrNotUnikernel, "Expected ErrNotUnikernel without a binary on qemu")
+	})
+
+	t.Run("hyperlight-unikraft without a binary is a unikernel container", func(t *testing.T) {
+		t.Parallel()
+		annots := validAnnots()
+		delete(annots, annotBinary)
+		annots[annotHypervisor] = string(hypervisors.HyperlightVmm)
+		annots[annotInitrd] = "/unikernel/initrd.cpio"
+
+		u, err := New(writeBundle(t, annots), "test-container", t.TempDir(), defaultUruncConfig())
+		assert.NoError(t, err, "Expected New to succeed without a binary on hyperlight-unikraft")
+		assert.Equal(t, "", u.State.Annotations[annotBinary])
+	})
+
+	// urunc.json stores its values base64-encoded, so the monitor is only
+	// recognizable once decoded: the same two outcomes must hold there.
+	t.Run("qemu without a binary in urunc.json still falls back to runc", func(t *testing.T) {
+		t.Parallel()
+		annots := validAnnots()
+		delete(annots, annotBinary)
+
+		_, err := New(writeBundleWithUruncJSON(t, annots), "test-container", t.TempDir(), defaultUruncConfig())
+		assert.ErrorIs(t, err, ErrNotUnikernel, "Expected ErrNotUnikernel without a binary on qemu")
+	})
+
+	t.Run("hyperlight-unikraft without a binary in urunc.json is a unikernel container", func(t *testing.T) {
+		t.Parallel()
+		annots := validAnnots()
+		delete(annots, annotBinary)
+		annots[annotHypervisor] = string(hypervisors.HyperlightVmm)
+		annots[annotInitrd] = "/unikernel/initrd.cpio"
+
+		u, err := New(writeBundleWithUruncJSON(t, annots), "test-container", t.TempDir(), defaultUruncConfig())
+		assert.NoError(t, err, "Expected New to succeed without a binary on hyperlight-unikraft")
+		assert.Equal(t, string(hypervisors.HyperlightVmm), u.State.Annotations[annotHypervisor])
+		assert.Equal(t, "", u.State.Annotations[annotBinary])
+	})
+}
+
+// writeBundleWithUruncJSON writes a bundle whose spec carries no urunc
+// annotations and whose rootfs holds them in urunc.json, base64-encoded as
+// the packaging tools write it.
+func writeBundleWithUruncJSON(t *testing.T, annots map[string]string) string {
+	t.Helper()
+
+	bundle := writeBundle(t, map[string]string{})
+	encoded := make(map[string]string, len(annots))
+	for k, v := range annots {
+		encoded[k] = base64.StdEncoding.EncodeToString([]byte(v))
+	}
+	data, err := json.Marshal(encoded)
+	assert.NoError(t, err)
+	rootfs := filepath.Join(bundle, rootfsDirName)
+	assert.NoError(t, os.MkdirAll(rootfs, 0o755))
+	assert.NoError(t, os.WriteFile(filepath.Join(rootfs, uruncJSONFilename), data, 0o600))
+
+	return bundle
+}
+
+// A snapshot is a saved hluk guest, so it replaces the binary and the initrd
+// and only hyperlight-unikraft can resume it.
+func TestValidateValuesSnapshot(t *testing.T) {
+	t.Parallel()
+
+	hyperlight := string(hypervisors.HyperlightVmm)
+	testCases := []struct {
+		name    string
+		annots  map[string]string
+		wantErr bool
+	}{
+		{
+			name: "snapshot alone on hyperlight-unikraft",
+			annots: map[string]string{
+				annotType:       unikernels.UnikraftUnikernel,
+				annotHypervisor: hyperlight,
+				annotSnapshot:   "/unikernel/snapshot",
+			},
+		},
+		{
+			name: "snapshot with an initrd is rejected",
+			annots: map[string]string{
+				annotType:       unikernels.UnikraftUnikernel,
+				annotHypervisor: hyperlight,
+				annotSnapshot:   "/unikernel/snapshot",
+				annotInitrd:     "/unikernel/initrd.cpio",
+			},
+			wantErr: true,
+		},
+		{
+			name: "snapshot with a binary is rejected",
+			annots: map[string]string{
+				annotType:       unikernels.UnikraftUnikernel,
+				annotHypervisor: hyperlight,
+				annotSnapshot:   "/unikernel/snapshot",
+				annotBinary:     "/unikernel/kernel",
+			},
+			wantErr: true,
+		},
+		{
+			name: "snapshot on qemu is rejected",
+			annots: map[string]string{
+				annotType:       unikernels.UnikraftUnikernel,
+				annotHypervisor: string(hypervisors.QemuVmm),
+				annotBinary:     "/unikernel/app",
+				annotSnapshot:   "/unikernel/snapshot",
+			},
+			wantErr: true,
+		},
+		{
+			name: "snapshot on firecracker is rejected",
+			annots: map[string]string{
+				annotType:       unikernels.UnikraftUnikernel,
+				annotHypervisor: string(hypervisors.FirecrackerVmm),
+				annotBinary:     "/unikernel/app",
+				annotSnapshot:   "/unikernel/snapshot",
+			},
+			wantErr: true,
+		},
+		{
+			name: "snapshot path escaping the image is rejected",
+			annots: map[string]string{
+				annotType:       unikernels.UnikraftUnikernel,
+				annotHypervisor: hyperlight,
+				annotSnapshot:   "../snapshot",
+			},
+			wantErr: true,
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			err := validateAnnots(tc.annots)
+			if tc.wantErr {
+				assert.Error(t, err)
+				assert.ErrorContains(t, err, annotSnapshot, "Expected error to mention the annotation")
+				return
+			}
+			assert.NoError(t, err)
+		})
+	}
+}
+
+// The ports annotation lists the ports a hyperlight-unikraft guest may serve
+// on, and no other monitor can enforce it.
+func TestValidateValuesHyperlightPorts(t *testing.T) {
+	t.Parallel()
+
+	hyperlight := map[string]string{
+		annotType:       unikernels.UnikraftUnikernel,
+		annotHypervisor: string(hypervisors.HyperlightVmm),
+		annotInitrd:     "/unikernel/initrd.cpio",
+	}
+	qemu := map[string]string{
+		annotType:       unikernels.UnikraftUnikernel,
+		annotHypervisor: string(hypervisors.QemuVmm),
+		annotBinary:     "/unikernel/app",
+	}
+	testCases := []struct {
+		name    string
+		base    map[string]string
+		ports   string
+		wantErr bool
+	}{
+		{name: "a port", base: hyperlight, ports: "8080"},
+		{name: "ports and ranges", base: hyperlight, ports: "80,443,8000-8100"},
+		{name: "the whole range", base: hyperlight, ports: "1-65535"},
+		{name: "unset on qemu", base: qemu, ports: ""},
+		{name: "port zero is rejected", base: hyperlight, ports: "0", wantErr: true},
+		{name: "a port above 65535 is rejected", base: hyperlight, ports: "65536", wantErr: true},
+		{name: "a range from high to low is rejected", base: hyperlight, ports: "8100-8000", wantErr: true},
+		{name: "a trailing comma is rejected", base: hyperlight, ports: "80,", wantErr: true},
+		{name: "all is not a value", base: hyperlight, ports: "all", wantErr: true},
+		{name: "none is not a value", base: hyperlight, ports: "none", wantErr: true},
+		{name: "a word is rejected", base: hyperlight, ports: "http", wantErr: true},
+		{name: "a value on qemu is rejected", base: qemu, ports: "8080", wantErr: true},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			annots := maps.Clone(tc.base)
+			if tc.ports != "" {
+				annots[annotHyperlightPorts] = tc.ports
+			}
+			err := validateAnnots(annots)
+			if tc.wantErr {
+				assert.ErrorContains(t, err, annotHyperlightPorts, "Expected error to mention the annotation")
+				return
+			}
+			assert.NoError(t, err)
+		})
+	}
 }

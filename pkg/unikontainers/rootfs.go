@@ -20,10 +20,12 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 
 	"github.com/opencontainers/runtime-spec/specs-go"
 	"golang.org/x/sys/unix"
 
+	"github.com/urunc-dev/urunc/pkg/unikontainers/hypervisors"
 	"github.com/urunc-dev/urunc/pkg/unikontainers/types"
 )
 
@@ -415,8 +417,9 @@ func changeRoot(rootfsDir string, pivot bool) error {
 }
 
 // getMonitorDevices returns the devices which are needed for the execution of
-// the monitor process
-func getMonitorDevices(needsKVM bool) ([]specs.LinuxDevice, error) {
+// the monitor process. needsTUN is false for a monitor that never creates a
+// tap device.
+func getMonitorDevices(needsKVM bool, needsTUN bool) ([]specs.LinuxDevice, error) {
 	nullDev, err := deviceFromHost("/dev/null")
 	if err != nil {
 		return nil, fmt.Errorf("could not get host device /dev/null: %w", err)
@@ -426,21 +429,25 @@ func getMonitorDevices(needsKVM bool) ([]specs.LinuxDevice, error) {
 		return nil, fmt.Errorf("could not get host device /dev/urandom: %w", err)
 	}
 	devices := []specs.LinuxDevice{nullDev, randomDev}
-	// The tun device is always included because in urunc create we can not know
-	// if there will be a virtual ethernet device or not, since the CNI hooks
-	// have not executed yet. Therefore, the decision about whether it is actually
-	// created in the monitor rootfs is decided in Exec, which checks the
-	// network configuration. However, if the host does not have the "/dev/net/tun"
-	// device then simply skip it and fail later if the container requires network
-	tunDev, err := deviceFromHost("/dev/net/tun")
-	if err != nil {
-		if errors.Is(err, unix.ENOENT) {
-			uniklog.Warnf("could not find /dev/net/tun in host, skipping it")
+	// A monitor that opens the guest's sockets itself never creates a tap, so
+	// it gets no tun device. For the others it is always included, because in
+	// urunc create we can not know if there will be a virtual ethernet device
+	// or not, since the CNI hooks have not executed yet. Therefore, the
+	// decision about whether it is actually created in the monitor rootfs is
+	// decided in Exec, which checks the network configuration. However, if the
+	// host does not have the "/dev/net/tun" device then simply skip it and fail
+	// later if the container requires network
+	if needsTUN {
+		tunDev, err := deviceFromHost("/dev/net/tun")
+		if err != nil {
+			if errors.Is(err, unix.ENOENT) {
+				uniklog.Warnf("could not find /dev/net/tun in host, skipping it")
+			} else {
+				return nil, fmt.Errorf("could not get host device /dev/net/tun: %w", err)
+			}
 		} else {
-			return nil, fmt.Errorf("could not get host device /dev/net/tun: %w", err)
+			devices = append(devices, tunDev)
 		}
-	} else {
-		devices = append(devices, tunDev)
 	}
 
 	if needsKVM {
@@ -480,12 +487,12 @@ func setupConsole(monRootfs string) error {
 	return nil
 }
 
-// mountsForMonitor returns all the required mounts from the host for the
-// monitor execution: the binary, supporting libraries and data directories.
-// These are the host files that need to be mirrored inside the monitor rootfs.
-// In addition, it also includes the special filesystems required for the monitor
-// execution (e.g. procfs)
-func mountsForMonitor(monitorPath string, monitorDataPath string) ([]specs.Mount, error) {
+// mountsForMonitor returns the mounts of the monitor rootfs: the special
+// filesystems, the monitor binary, Qemu's data files and the host libraries.
+// The libraries can not overlap these mounts, otherMounts or the control
+// socket. They are mounted first, so a later mount hides them if they still
+// overlap. All the paths must be absolute and clean.
+func mountsForMonitor(vmmType hypervisors.VmmType, monitorPath string, monCfg types.MonitorConfig, otherMounts []specs.Mount) ([]specs.Mount, error) {
 	procMount := specs.Mount{
 		Type:        "proc",
 		Source:      "proc",
@@ -504,48 +511,145 @@ func mountsForMonitor(monitorPath string, monitorDataPath string) ([]specs.Mount
 		Options:     []string{"nosuid", "noexec", "newinstance", "ptmxmode=0666", "mode=0620"},
 	}
 
-	mounts := []specs.Mount{procMount, devMount, devPtsMount, bindMount(monitorPath, monitorPath, true, true)}
+	mounts := []specs.Mount{bindMount(monitorPath, monitorPath, true, true), procMount, devMount, devPtsMount}
 
-	monitorName := filepath.Base(monitorPath)
-	// TODO: Remove most of these when we switch to static binaries.
-	if monitorName != "firecracker" {
-		mounts = append(mounts, bindMount("/lib", "/lib", true, true))
-
-		// If /lib64 does not exist, just ignore it
-		if _, err := os.Stat("/lib64"); err == nil {
-			mounts = append(mounts, bindMount("/lib64", "/lib64", true, true))
-		} else if !os.IsNotExist(err) {
+	// Decide by the monitor's type, since its binary can have any name.
+	if vmmType == hypervisors.QemuVmm {
+		dataMounts, err := qemuDataMounts(monCfg.DataFiles)
+		if err != nil {
 			return nil, err
 		}
-
-		mounts = append(mounts, bindMount("/usr/lib", "/usr/lib", true, true))
+		mounts = append(mounts, dataMounts...)
 	}
 
-	if len(monitorName) >= 4 && monitorName[:4] == "qemu" {
-		qDataPath := filepath.Join(monitorDataPath, "qemu")
-		sBiosPath := filepath.Join(monitorDataPath, "seabios")
-		if monitorDataPath == "" {
-			var err error
-			qDataPath, err = findQemuDataDir("qemu")
-			if err != nil {
-				return nil, err
+	// Without host libraries, the default, there is nothing to check.
+	if len(monCfg.HostLibs) == 0 {
+		return mounts, nil
+	}
+
+	// The host libraries can not overlap anything else that urunc adds in the
+	// monitor rootfs.
+	reservedPaths := make([]string, 0, len(otherMounts)+len(mounts)+3)
+	for _, m := range otherMounts {
+		reservedPaths = append(reservedPaths, m.Destination)
+	}
+	for _, m := range mounts {
+		reservedPaths = append(reservedPaths, m.Destination)
+	}
+	// urunc writes the boot files of a block rootfs and the monitor spec of
+	// libcontainer before the mounts. A library mounted there would hide
+	// them, so reserve them too.
+	reservedPaths = append(reservedPaths, containerRootfsMountPath, "/"+monitorSpecFilename)
+	// Reserve the socket itself, not its directory, which might be / (e.g.
+	// for /api.sock). A library that contains the socket would make its
+	// directory read-only, so neither urunc nor the monitor could create it.
+	if monCfg.SocketPath != "" {
+		reservedPaths = append(reservedPaths, monCfg.SocketPath)
+	}
+	libMounts, err := hostLibMounts(monCfg.HostLibs, reservedPaths)
+	if err != nil {
+		return nil, err
+	}
+
+	return append(libMounts, mounts...), nil
+}
+
+// hostLibMounts returns a read-only, nodev and nosuid bind mount for each path
+// in libs, at the same path in the monitor rootfs. Each path must exist and be
+// a regular file or a directory. It can not overlap reservedPaths or another
+// path in libs. A path listed twice, e.g. by the monitor and virtiofsd, is
+// mounted once. All the paths must be absolute and clean.
+func hostLibMounts(libs []string, reservedPaths []string) ([]specs.Mount, error) {
+	var valid []string
+	var mounts []specs.Mount
+	for _, lib := range libs {
+		// Any other path in libs that overlaps lib would also overlap a
+		// duplicate of lib, so if lib is a duplicate, it is found first.
+		path, found := overlappingPath(lib, valid)
+		if found {
+			if path == lib {
+				continue
 			}
-			sBiosPath, err = findQemuDataDir("seabios")
-			if err != nil {
-				return nil, fmt.Errorf("failed to get info of seabios directory: %w", err)
-			}
+			return nil, fmt.Errorf("host library path %s overlaps the host library path %s", lib, path)
+		}
+		path, found = overlappingPath(lib, reservedPaths)
+		if found {
+			return nil, fmt.Errorf("host library path %s overlaps %s, which urunc adds itself", lib, path)
 		}
 
-		mounts = append(mounts, bindMount(qDataPath, "/usr/share/qemu", true, true))
-
-		// In urunc-deploy and in some distros seabios does not exist and
-		// we do not need it. So if we could not find it, just ignore it.
-		if _, err := os.Stat(sBiosPath); err == nil {
-			mounts = append(mounts, bindMount(sBiosPath, "/usr/share/seabios", true, true))
-		} else if !os.IsNotExist(err) {
-			return nil, err
+		info, err := os.Stat(lib)
+		if err != nil {
+			return nil, fmt.Errorf("failed to get info of host library path %s: %w", lib, err)
 		}
+		if !info.Mode().IsRegular() && !info.IsDir() {
+			return nil, fmt.Errorf("host library path %s is neither a regular file nor a directory", lib)
+		}
+		valid = append(valid, lib)
+		mounts = append(mounts, bindMount(lib, lib, true, true, "nodev", "nosuid"))
 	}
 
 	return mounts, nil
+}
+
+// qemuDataMounts returns the mounts of Qemu's data files, which come only from
+// the data_files of its configuration: either a single directory, mounted as a
+// whole at hypervisors.QemuDataDir, or files, each mounted there under its own
+// name. Every path must be absolute and clean, as LoadUruncConfig checks, and
+// exist on the host. Two files can not have the same name, so a file listed
+// twice is an error too. Since a bind mount follows the symlinks of its source,
+// a file that is a link (e.g. to ../seabios/bios-256k.bin) brings its target
+// along.
+func qemuDataMounts(dataFiles []string) ([]specs.Mount, error) {
+	var mounts []specs.Mount
+	names := make(map[string]string)
+	for _, path := range dataFiles {
+		info, err := os.Stat(path)
+		if err != nil {
+			return nil, fmt.Errorf("failed to get info of qemu data file %s: %w", path, err)
+		}
+		if info.IsDir() {
+			if len(dataFiles) > 1 {
+				return nil, fmt.Errorf("qemu data directory %s must be the only entry of data_files", path)
+			}
+			return []specs.Mount{bindMount(path, hypervisors.QemuDataDir, true, true, "nodev", "nosuid", "noexec")}, nil
+		}
+		if !info.Mode().IsRegular() {
+			return nil, fmt.Errorf("qemu data file %s is neither a regular file nor a directory", path)
+		}
+		name := filepath.Base(path)
+		other, found := names[name]
+		if found {
+			return nil, fmt.Errorf("qemu data files %s and %s have the same name", other, path)
+		}
+		names[name] = path
+		mounts = append(mounts, bindMount(path, filepath.Join(hypervisors.QemuDataDir, name), true, true, "nodev", "nosuid", "noexec"))
+	}
+
+	return mounts, nil
+}
+
+// overlappingPath returns the first of paths that overlaps path, i.e. that:
+//   - is the same path, e.g. /proc
+//   - contains it, e.g. /dev, which contains /dev/shm
+//   - is inside it, e.g. Qemu's /usr/share/qemu inside /usr/share
+//
+// Either way, a mount at one of the two would hide the other. All the paths
+// must be clean and absolute.
+func overlappingPath(path string, paths []string) (string, bool) {
+	for _, p := range paths {
+		if hasPathPrefix(path, p) || hasPathPrefix(p, path) {
+			return p, true
+		}
+	}
+	return "", false
+}
+
+// hasPathPrefix reports whether path is prefix itself or a path under it.
+// Unlike strings.HasPrefix, it compares whole path elements: /usr/lib has the
+// path prefix /usr, but /usr2 does not. Both paths must be clean and absolute.
+func hasPathPrefix(path string, prefix string) bool {
+	if prefix == "/" {
+		return true
+	}
+	return strings.HasPrefix(path, prefix) && (len(path) == len(prefix) || path[len(prefix)] == '/')
 }

@@ -1,6 +1,6 @@
 This document acts as a quickstart guide to showcase `urunc` features. Please
 refer to the [installation guide](../installation) for more detailed installation
-instructions, or the [design](../design#architecture) document for more
+instructions, or the [design](design/index.md) document for more
 details regarding `urunc`'s architecture.
 
 We can quickly set up `urunc` either with [docker](https://docs.docker.com/engine/install/ubuntu/) or [containerd](https://github.com/containerd/containerd) and [nerdctl](https://github.com/containerd/nerdctl/).
@@ -39,7 +39,7 @@ Then we need `urunc`:
 ```bash
 sudo apt install -y git make
 git clone https://github.com/urunc-dev/urunc.git
-docker run --rm -ti -v $PWD/urunc:/urunc -w /urunc golang:1.25 bash -c "git config --global --add safe.directory /urunc && make"
+docker run --rm -ti -v $PWD/urunc:/urunc -w /urunc golang:[[ versions.go ]] bash -c "git config --global --add safe.directory /urunc && make"
 sudo make -C urunc install
 ```
 
@@ -54,6 +54,43 @@ Let's make sure that [Qemu](https://www.qemu.org/download/) is installed:
 ```bash
 sudo apt install -y qemu-system
 ```
+
+`urunc` creates a minimal execution environment for each monitor, which by
+default contains no host libraries. However, since the Qemu package is
+dynamically linked, it can not start without its shared libraries. Therefore,
+the host directories with Qemu's libraries need to be listed in the `host_libs`
+field of [`urunc`'s configuration](../configuration#monitor-fields).
+Moreover, Qemu's data files (e.g. BIOS) need to be listed in the `data_files`
+field. For example, on Debian and Ubuntu (x86_64), the following configuration
+lists the data files of Unikraft and Linux guests and a coarse-grained
+selection of host libraries:
+
+```bash
+sudo mkdir -p /etc/urunc
+sudo tee -a /etc/urunc/config.toml > /dev/null <<'EOF'
+[monitors.qemu]
+data_files = ["/usr/share/seabios/bios-256k.bin",
+              "/usr/share/qemu/kvmvapic.bin",
+              "/usr/share/qemu/multiboot_dma.bin",
+              "/usr/share/qemu/linuxboot_dma.bin",
+              "/usr/lib/ipxe/qemu/efi-virtio.rom"]
+host_libs = ["/lib", "/lib64", "/usr/lib"]
+EOF
+```
+
+On arm64, leave out `/lib64`, which does not exist there, since every listed
+path must exist on the host.
+
+Please use a much more fine-grained list of libraries in production: the files
+that `ldd` shows for Qemu. On Debian and Ubuntu (x86_64), the following command
+prints them:
+
+```bash
+ldd /usr/bin/qemu-system-x86_64 | grep -o '/[^ ]*'
+```
+
+Every listed path is a mount at each container start, so a long list also makes
+the containers start slower.
 
 #### Run the unikernel
 
@@ -150,7 +187,7 @@ sudo /usr/local/bin/scripts/dm_create.sh
 
 > Note: The above instructions will create the thinpool, but in case of reboot,
 > you will need to reload it running the `dm_reload.sh` script. Otherwise
-> check the [installation guide for creating a service](../installation#create-a-service-for-thinpool-reloading). 
+> check the [installation guide for creating a service](installation.md#setting-and-configuring-devmapper). 
 
 At last, we need to modify
 [containerd](https://github.com/containerd/containerd/tree/main) configuration
@@ -245,6 +282,24 @@ cd solo5
 ./configure.sh  && make -j$(nproc)
 sudo cp tenders/hvt/solo5-hvt /usr/local/bin
 ```
+
+Similarly to [Qemu](#install-qemu), the `solo5-hvt` built this way is
+dynamically linked, so its shared libraries need to be listed in the `host_libs`
+field of `urunc`'s configuration:
+
+```bash
+sudo mkdir -p /etc/urunc
+sudo tee -a /etc/urunc/config.toml > /dev/null <<'EOF'
+[monitors.hvt]
+host_libs = ["/lib", "/lib64", "/usr/lib"]
+EOF
+```
+
+As with Qemu, leave out `/lib64` on arm64.
+
+If `/etc/urunc/config.toml` already has a `[monitors.hvt]` table, add
+`host_libs` to it instead of appending a second one, since a table can not be
+defined twice in TOML.
 
 #### Run the Unikernel!
 

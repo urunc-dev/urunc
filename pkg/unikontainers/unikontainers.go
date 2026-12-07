@@ -25,8 +25,8 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
-	"sync"
 	"syscall"
 
 	"github.com/urunc-dev/urunc/internal/constants"
@@ -207,25 +207,43 @@ func (u *Unikontainer) InitialSetup() error {
 	}
 
 	vmmType := u.State.Annotations[annotHypervisor]
+	monCfg := u.UruncCfg.Monitors[vmmType]
 	vmm, err := hypervisors.NewVMM(hypervisors.VmmType(vmmType), u.UruncCfg.Monitors)
 	if err != nil {
 		return err
 	}
 
-	defaultMemSizeMB := u.UruncCfg.Monitors[vmmType].DefaultMemoryMB
-	memory := monitorMemoryBytes(defaultMemSizeMB, u.Spec.Linux.Resources)
-	rfsBuilder := u.newRootfsBuilder(rootfsDir, rootfsParams, unikernel, unikernelPath, initrdPath, memory)
+	memory := monitorMemoryBytes(monCfg.DefaultMemoryMB, u.Spec.Linux.Resources)
+	rfsBuilder, err := u.newRootfsBuilder(rootfsDir, rootfsParams, unikernel, unikernelPath, initrdPath, memory)
+	if err != nil {
+		return err
+	}
+
+	// Collect the resources of the monitor before preSetup changes the host,
+	// so that a bad configuration fails early. The monitor rootfs also needs
+	// the host libraries of the extra binaries. They are added to a copy of
+	// the monitor's configuration, which is not stored.
+	monRootfsCfg := monCfg
+	monRootfsCfg.HostLibs = monitorHostLibs(u.UruncCfg, vmmType, rootfsParams.Type)
+	monRes, err := getMonitorResources(rfsBuilder, vmm, hypervisors.VmmType(vmmType), monRootfsCfg, u.Spec.Mounts)
+	if err != nil {
+		return err
+	}
+	monRes.Rootfs = rootfsParams
 
 	err = rfsBuilder.preSetup()
 	if err != nil {
 		return fmt.Errorf("pre setup step for rootfs failed: %w", err)
 	}
 
-	monRes, err := getMonitorResources(rfsBuilder, rootfsParams, vmm, u.UruncCfg.Monitors[vmmType].DataPath)
+	// preSetup copies the file mounts of the container, which might be in a
+	// block volume. So the block volumes are unmounted after it.
+	blockArgs, blockDevs, err := getBlockResources(rfsBuilder, rootfsParams)
 	if err != nil {
 		return err
 	}
-	monRes.Rootfs = rootfsParams
+	monRes.BlockArgs = blockArgs
+	monRes.Devices = append(monRes.Devices, blockDevs...)
 
 	err = rfsBuilder.postSetup()
 	if err != nil {
@@ -281,11 +299,54 @@ func (u *Unikontainer) SetRunningState() error {
 	return u.saveContainerState()
 }
 
-// SetupNet creates the sandbox's network device (tap) in the current network
-// namespace and returns its parameters; uid and gid own the tap device.
-func SetupNet(networkType string, uid, gid uint32) (types.NetDevParams, error) {
-	uniklog.WithField("network type", networkType).Debug("Retrieved network type")
+// monitorResolvConfMount returns the container's own resolv.conf mount, to
+// apply in the monitor rootfs as well, for a monitor that serves the guest's
+// sockets itself: it installs the whole file in the guest, search domains
+// included, so that cluster names resolve as they do in a container, and the
+// guest follows the engine's file as a container does. The monitor only
+// reads it, so it gets it read-only. The other monitors get none, and neither
+// does a container without a resolv.conf.
+func monitorResolvConfMount(vmm types.VMM, cntrMounts []specs.Mount) (specs.Mount, bool) {
+	if vmm.UsesTUNTAP() {
+		return specs.Mount{}, false
+	}
+	m, ok := resolvConfMount(cntrMounts)
+	if !ok {
+		return specs.Mount{}, false
+	}
+	m.Destination = types.ResolvConfPath
+	if !slices.Contains(m.Options, "ro") {
+		m.Options = append(slices.Clone(m.Options), "ro")
+	}
+	return m, true
+}
+
+// SetupNet gives the guest its network. A monitor on a tap gets one created in
+// the current network namespace, owned by uid and gid, with the traffic of the
+// container's interface redirected to it. Any other monitor opens the guest's
+// sockets in that namespace itself, so the interface is left as it is and only
+// described, for the monitor to know whether the container has a network at
+// all: one started with none gets empty parameters.
+func SetupNet(tuntap bool, networkType string, uid, gid uint32) (types.NetDevParams, error) {
 	netArgs := types.NetDevParams{}
+	if !tuntap {
+		iface, err := network.ContainerIface()
+		if errors.Is(err, network.ErrNoContainerIface) {
+			uniklog.Debug("no interface in the network namespace of the container, the guest gets no network")
+			return netArgs, nil
+		}
+		if err != nil {
+			return netArgs, fmt.Errorf("failed to describe the container's interface: %w", err)
+		}
+		netArgs.IP = iface.IP
+		netArgs.Mask = iface.Mask
+		netArgs.Gateway = iface.DefaultGateway
+		netArgs.MAC = iface.MAC
+		netArgs.MTU = iface.MTU
+		return netArgs, nil
+	}
+
+	uniklog.WithField("network type", networkType).Debug("Retrieved network type")
 	netManager, err := network.NewNetworkManager(networkType)
 	if err != nil {
 		return netArgs, fmt.Errorf("failed to create network manager for %s type: %v", networkType, err)
@@ -385,36 +446,39 @@ func ChooseRootfs(bundle, specRoot string, annot map[string]string, cfg *UruncCo
 	return switchMonRootfs(result, bundleDir), nil
 }
 
+// monitorHostLibs returns the host libraries of the monitor rootfs. They are
+// the ones of the monitor and, for a virtiofs rootfs, the ones of virtiofsd,
+// which runs there too.
+func monitorHostLibs(cfg *UruncConfig, vmmType string, rootfsType string) []string {
+	libs := cfg.Monitors[vmmType].HostLibs
+	if rootfsType != "virtiofs" {
+		return libs
+	}
+	// Clone, so that append never writes into the slice of the configuration.
+	return append(slices.Clone(libs), cfg.ExtraBins["virtiofsd"].HostLibs...)
+}
+
 // getMonitorResources collects every mount and device required for the monitor's
-// execution environment, plus the block parameters passed to the guest.
-func getMonitorResources(rfs rootfsBuilder, rootfsParams types.RootfsParams, vmm types.VMM, monitorDataPath string) (monitorResources, error) {
+// execution environment, apart from the block devices.
+func getMonitorResources(rfs rootfsBuilder, vmm types.VMM, vmmType hypervisors.VmmType, monCfg types.MonitorConfig, cntrMounts []specs.Mount) (monitorResources, error) {
 	var res monitorResources
 	var err error
 
-	res.Mounts, err = mountsForMonitor(vmm.Path(), monitorDataPath)
-	if err != nil {
-		return res, err
-	}
-	rootfsMounts, err := rfs.getMounts()
+	res.Mounts, err = rfs.getMounts()
 	if err != nil {
 		return res, fmt.Errorf("failed to get mounts for monitor rootfs: %w", err)
 	}
-	res.Mounts = append(res.Mounts, rootfsMounts...)
+	if m, ok := monitorResolvConfMount(vmm, cntrMounts); ok {
+		res.Mounts = append(res.Mounts, m)
+	}
 
-	res.Devices, err = getMonitorDevices(vmm.UsesKVM())
+	// Whether the monitor gets a tap is decided here, once, for its devices
+	// and for its capabilities.
+	res.TUNTAP = vmm.UsesTUNTAP()
+	res.Devices, err = getMonitorDevices(vmm.UsesKVM(), res.TUNTAP)
 	if err != nil {
 		return res, fmt.Errorf("failed to get host devices for monitor: %w", err)
 	}
-	res.BlockArgs, err = rfs.getBlockDevs()
-	if err != nil {
-		return res, fmt.Errorf("failed to get block devices to attach in sandbox: %w", err)
-	}
-	blockDevs, err := blockDevNodes(res.BlockArgs, rootfsParams)
-	if err != nil {
-		return res, fmt.Errorf("failed to get block devices which should be replicated inside monitor's execution environment: %w", err)
-	}
-	res.Devices = append(res.Devices, blockDevs...)
-
 	res.Sharedfs, err = rfs.getSharedDirs()
 	if err != nil {
 		return res, fmt.Errorf("failed to get directories to share with sandbox: %w", err)
@@ -422,7 +486,47 @@ func getMonitorResources(rfs rootfsBuilder, rootfsParams types.RootfsParams, vmm
 
 	res.PreStartCmd = rfs.preStartCmd()
 
+	// The mounts of the monitor come after the rest, so that its host
+	// libraries can be checked against them. They are still mounted first, so
+	// that e.g. /dev does not hide another mount inside it.
+	//
+	// Devices are not checked, since urunc creates them under /dev, which is
+	// reserved. Only a block device node made by hand may be elsewhere. If it
+	// is in a listed directory, setting it up fails at start, with or without
+	// a user namespace.
+	//
+	// Only a monitor with a control socket creates it in its rootfs.
+	if !vmm.SupportsControlSocket() {
+		monCfg.SocketPath = ""
+	}
+	monMounts, err := mountsForMonitor(vmmType, vmm.Path(), monCfg, res.Mounts)
+	if err != nil {
+		return res, err
+	}
+	res.Mounts = append(monMounts, res.Mounts...)
+
 	return res, nil
+}
+
+// getBlockResources returns the block devices to attach to the guest and their
+// device nodes in the monitor rootfs. getBlockDevs unmounts the block volumes
+// of the container on the host. If blockDevNodes fails, the volumes are
+// mounted back here, since Delete can restore them only after InitialSetup has
+// finished.
+func getBlockResources(rfs rootfsBuilder, rootfsParams types.RootfsParams) ([]types.BlockDevParams, []specs.LinuxDevice, error) {
+	blockArgs, err := rfs.getBlockDevs()
+	if err != nil {
+		return nil, nil, fmt.Errorf("failed to get the block devices of the guest: %w", err)
+	}
+	blockDevs, err := blockDevNodes(blockArgs, rootfsParams)
+	if err != nil {
+		restoreErr := restoreBlockVolumes(blockArgs)
+		if restoreErr != nil {
+			return nil, nil, fmt.Errorf("%w, and failed to mount the block volumes back: %w", err, restoreErr)
+		}
+		return nil, nil, err
+	}
+	return blockArgs, blockDevs, nil
 }
 
 // newRootfsBuilder constructs the rootfsBuilder matching the selected guest
@@ -432,11 +536,24 @@ func getMonitorResources(rfs rootfsBuilder, rootfsParams types.RootfsParams, vmm
 // because MountedPath is empty and this is the only way to reach the container
 // rootfs that holds the image and the boot files.
 // TODO: Find a better way for the explicit block image case to reduce arguments.
-func (u *Unikontainer) newRootfsBuilder(containerRootfs string, rootfsParams types.RootfsParams, unikernel types.Unikernel, unikernelPath string, initrdPath string, memory uint64) rootfsBuilder {
+func (u *Unikontainer) newRootfsBuilder(containerRootfs string, rootfsParams types.RootfsParams, unikernel types.Unikernel, unikernelPath string, initrdPath string, memory uint64) (rootfsBuilder, error) {
+	// Select the bind mounts passed to the guest once, for every step of the
+	// rootfs setup. Without a guest rootfs, no mount is passed to the guest.
+	// TODO handle other types of mounts too
+	var mounts []specs.Mount
+	switch rootfsParams.Type {
+	case "block", "initrd", "virtiofs", "9pfs":
+		var err error
+		mounts, err = onlyBindMounts(u.Spec.Mounts)
+		if err != nil {
+			return nil, err
+		}
+	}
+
 	switch rootfsParams.Type {
 	case "block":
 		return blockRootfs{
-			mounts:          u.Spec.Mounts,
+			mounts:          mounts,
 			monRootfs:       rootfsParams.MonRootfs,
 			mountedPath:     rootfsParams.MountedPath,
 			containerRootfs: containerRootfs,
@@ -446,29 +563,29 @@ func (u *Unikontainer) newRootfsBuilder(containerRootfs string, rootfsParams typ
 			uruncJSONPath:   uruncJSONFilename,
 			guestType:       u.State.Annotations[annotType],
 			guest:           unikernel,
-		}
+		}, nil
 	case "initrd":
 		return initrdRootfs{
-			mounts:      u.Spec.Mounts,
+			mounts:      mounts,
 			mountedPath: rootfsParams.MountedPath,
 			initrdPath:  rootfsParams.Path,
 			guestType:   u.State.Annotations[annotType],
-		}
+		}, nil
 	case "virtiofs", "9pfs":
 		return sharedfsRootfs{
-			mounts:      u.Spec.Mounts,
+			mounts:      mounts,
 			mountedPath: rootfsParams.MountedPath,
 			sfsType:     rootfsParams.Type,
 			vfsdConfig:  u.UruncCfg.ExtraBins["virtiofsd"],
 			sharedPath:  containerRootfsMountPath,
 			memory:      memory,
-		}
+		}, nil
 	default:
 		return noRootfs{
 			containerRootfsPath:  rootfsParams.MountedPath,
 			annotBlockPath:       u.State.Annotations[annotBlock],
 			annotBlockMountPoint: u.State.Annotations[annotBlockMntPoint],
-		}
+		}, nil
 	}
 }
 
@@ -485,6 +602,19 @@ func monitorMemoryBytes(defaultMem uint, resources *specs.LinuxResources) uint64
 	return mem
 }
 
+// guestDefaultMemoryMB returns the memory, in MiB, to give a guest when the
+// container has no memory limit, 0 leaving it to the monitor. hluk sizes a
+// guest by the runtime its rootfs carries, from 64 MiB to 1536 MiB, so a
+// default from the urunc configuration would starve the larger runtimes: on
+// hyperlight-unikraft only a memory limit of the container sizes the guest.
+func guestDefaultMemoryMB(vmmType string, defaultMem uint) uint {
+	if hypervisors.VmmType(vmmType) == hypervisors.HyperlightVmm {
+		return 0
+	}
+
+	return defaultMem
+}
+
 // buildMonitorSpec assembles the base MonitorSpec: everything the monitor needs
 // that can be derived from the OCI spec, the container's annotations and the
 // monitor resources gathered during InitialSetup.
@@ -496,6 +626,7 @@ func (u *Unikontainer) buildMonitorSpec(rootfsParams types.RootfsParams, monRes 
 	unikernelVersion := u.State.Annotations[annotVersion]
 	unikernelPath := u.State.Annotations[annotBinary]
 	initrdPath := u.State.Annotations[annotInitrd]
+	snapshotPath := u.State.Annotations[annotSnapshot]
 
 	uniklog.WithFields(logrus.Fields{
 		"vmm type":          vmmType,
@@ -503,24 +634,27 @@ func (u *Unikontainer) buildMonitorSpec(rootfsParams types.RootfsParams, monRes 
 		"unikernel version": unikernelVersion,
 		"unikernel Path":    unikernelPath,
 		"initrd Path":       initrdPath,
+		"snapshot Path":     snapshotPath,
 	}).Debug("Initialization values")
 
 	defaultVCPUs := u.UruncCfg.Monitors[vmmType].DefaultVCPUs
 	if defaultVCPUs < 1 {
 		defaultVCPUs = 1
 	}
-	defaultMemSizeMB := u.UruncCfg.Monitors[vmmType].DefaultMemoryMB
+	defaultMemSizeMB := guestDefaultMemoryMB(vmmType, u.UruncCfg.Monitors[vmmType].DefaultMemoryMB)
 	socketPath := u.UruncCfg.Monitors[vmmType].SocketPath
 
 	vmmArgs := types.ExecArgs{
 		ContainerID:   u.State.ID,
 		UnikernelPath: unikernelPath,
 		InitrdPath:    initrdPath,
+		SnapshotPath:  snapshotPath,
 		Seccomp:       true, // Enable Seccomp by default
 		MemSizeB:      monitorMemoryBytes(defaultMemSizeMB, u.Spec.Linux.Resources),
 		VCPUs:         uint(defaultVCPUs),
 		SocketPath:    socketPath,
 		Environment:   os.Environ(),
+		Ports:         u.State.Annotations[annotHyperlightPorts],
 	}
 
 	// Check if container is set to unconfined -- disable seccomp
@@ -530,10 +664,11 @@ func (u *Unikontainer) buildMonitorSpec(rootfsParams types.RootfsParams, monRes 
 	}
 
 	guest := types.UnikernelParams{
-		CmdLine: u.Spec.Process.Args,
-		EnvVars: u.Spec.Process.Env,
-		Monitor: vmmType,
-		Version: unikernelVersion,
+		CmdLine:  u.Spec.Process.Args,
+		EnvVars:  u.Spec.Process.Env,
+		Monitor:  vmmType,
+		Version:  unikernelVersion,
+		Hostname: guestHostname(u.Spec),
 		ProcConf: types.ProcessConfig{
 			UID:     u.Spec.Process.User.UID,
 			GID:     u.Spec.Process.User.GID,
@@ -554,10 +689,14 @@ func (u *Unikontainer) buildMonitorSpec(rootfsParams types.RootfsParams, monRes 
 	mSpec.ExecArgs = vmmArgs
 	mSpec.GuestParams = guest
 	mSpec.PreStartCmd = monRes.PreStartCmd
-	// Resolve the guest DNS server once, here in the builder shared by both the
-	// libcontainer and non-libcontainer paths, where the container mount
-	// sources are available.
-	mSpec.DNSServer = getDNSServer(u.Spec.Mounts)
+	// A monitor without a tap hands the container's resolv.conf, mounted in
+	// its rootfs, to the guest. The others get the nameserver out of it,
+	// resolved once here in the builder shared by both the libcontainer and
+	// non-libcontainer paths, where the container mount sources are available.
+	_, mSpec.ExecArgs.ResolvConf = resolvConfMount(monRes.Mounts)
+	if !mSpec.ExecArgs.ResolvConf {
+		mSpec.DNSServer = getDNSServer(u.Spec.Mounts)
+	}
 
 	return mSpec
 }
@@ -637,13 +776,13 @@ func (u *Unikontainer) Exec(metrics m.Writer) error {
 	}
 
 	// handle network
-	netArgs, err := SetupNet(u.getNetworkType(), u.Spec.Process.User.UID, u.Spec.Process.User.GID)
+	netArgs, err := SetupNet(vmm.UsesTUNTAP(), u.getNetworkType(), u.Spec.Process.User.UID, u.Spec.Process.User.GID)
 	if err != nil {
 		uniklog.Errorf("failed to setup network: %v", err)
 		return err
 	}
 	metrics.Capture(m.TS16)
-	withTUNTAP := netArgs.IP != ""
+	withTUNTAP := netArgs.TapDev != ""
 	// SetupNet does not resolve DNS; carry the server resolved at spec build.
 	netArgs.DNSServer = ms.DNSServer
 	unikernelParams.Net = netArgs
@@ -709,6 +848,10 @@ func (u *Unikontainer) Exec(metrics m.Writer) error {
 		return err
 	}
 	vmmArgs.InitrdPath, err = confineToContainerRootfs(vmmArgs.InitrdPath)
+	if err != nil {
+		return err
+	}
+	vmmArgs.SnapshotPath, err = confineToContainerRootfs(vmmArgs.SnapshotPath)
 	if err != nil {
 		return err
 	}
@@ -840,12 +983,12 @@ func confineBlockSources(blocks []types.BlockDevParams) ([]types.BlockDevParams,
 // It does not return on success:
 //
 // TODO: The container can still be reported as running if the PreExec step
-// (e.g., BPF/seccomp filter setup) fails after the caller reported success. We
+// fails after the caller reported success. We
 // should find a way to handle that case as well.
 func execMonitor(metrics m.Writer, vmm types.VMM, execArgs types.ExecArgs, execCmd []string) error {
 	uniklog.Debug("calling vmm execve")
 	metrics.Capture(m.TS18)
-	// Perform any monitor-specific pre-exec setup (e.g., seccomp filters for HVT).
+	// Perform any monitor-specific pre-exec setup.
 	err := vmm.PreExec(execArgs)
 	if err != nil {
 		uniklog.WithError(err).Error("failed to perform pre-exec setup")
@@ -854,7 +997,8 @@ func execMonitor(metrics m.Writer, vmm types.VMM, execArgs types.ExecArgs, execC
 
 	// Execute the VMM using the command we built earlier.
 	uniklog.WithField("command", execCmd).Debug("Ready to execve VMM")
-	return syscall.Exec(vmm.Path(), execCmd, execArgs.Environment) //nolint: gosec
+	err = syscall.Exec(vmm.Path(), execCmd, execArgs.Environment) //nolint: gosec
+	return hintHostLibs(fmt.Errorf("failed to execute %s: %w", vmm.Path(), err))
 }
 
 func setupUser(user specs.User) error {
@@ -948,27 +1092,14 @@ func (u *Unikontainer) Signal(signal unix.Signal) error {
 }
 
 // Kill stops the VMM process, first by asking the VMM struct to stop
-// and consequently by killing the process described in u.State.Pid
+// and consequently by killing the process described in u.State.Pid.
+// It returns once the monitor has exited and leaves the release of the
+// container's resources, including its network, to Delete.
 func (u *Unikontainer) Kill() error {
 	// A monitor that never started has no pid and nothing to stop.
 	if u.State.Pid <= 0 {
 		uniklog.Debugf("container %s has no monitor pid (%d), nothing to kill", u.State.ID, u.State.Pid)
 		return nil
-	}
-
-	// Try to join the Network namespace of the monitor before killing it.
-	// If we kill it there might be no process inside the namespace and hence
-	// the namespace gets destroyed.
-	err := u.joinSandboxNetNs()
-	if err != nil {
-		if errors.Is(err, ErrNotExistingNS) {
-			// There is no network namespace to join.
-			// Most probably the sandbox is dead and the namespace
-			// has been destroyed.
-			uniklog.Infof("could not find sandbox's network namespace: %v", err)
-			return nil
-		}
-		return fmt.Errorf("failed to join sandbox netns: %v", err)
 	}
 
 	// get a new vmm
@@ -977,21 +1108,18 @@ func (u *Unikontainer) Kill() error {
 	if err != nil {
 		return err
 	}
-	err = vmm.Stop(u.State.Pid)
-	if err != nil {
-		return err
-	}
 
-	err = network.CleanupAllUruncTaps()
-	if err != nil {
-		uniklog.Errorf("failed to cleanup tap devices: %v", err)
-	}
-
-	return nil
+	return vmm.Stop(u.State.Pid)
 }
 
-// Delete removes the monitor rootfs and the container's base directory.
-func (u *Unikontainer) Delete() error {
+// Delete releases the resources of a stopped container and removes its base
+// directory. The resources that outlive the monitor are released before the
+// base directory is removed, so a failed delete can be retried. With force, a
+// failure to release them is only logged, since a forced delete is the last
+// chance to remove the container.
+// This function should be called only from a locked thread
+// (i.e. runtime. LockOSThread()) because it joins a network namespace
+func (u *Unikontainer) Delete(force bool) error {
 	if u.isRunning() {
 		return fmt.Errorf("cannot delete running container: %s", u.State.ID)
 	}
@@ -1003,6 +1131,17 @@ func (u *Unikontainer) Delete() error {
 		if err != nil {
 			return err
 		}
+	}
+
+	// In Kubernetes the pod's network namespace outlives the container, and
+	// so does the tap device of the monitor. Remove it, so a container
+	// restarted in the same pod can set up its network.
+	err := u.cleanupNetwork()
+	if err != nil {
+		if !force {
+			return fmt.Errorf("failed to cleanup network: %w", err)
+		}
+		uniklog.Warnf("failed to cleanup network: %v", err)
 	}
 
 	// Restore the block volume mounts that were unmounted during create,
@@ -1030,37 +1169,72 @@ func (u *Unikontainer) Delete() error {
 	return os.RemoveAll(u.BaseDir)
 }
 
-// joinSandboxNetns joins the network namespace of the sandbox
+// cleanupNetwork removes the urunc tap devices, along with their tc rules,
+// from the sandbox's network namespace. Only a namespace that the container
+// joins by path can outlive the monitor and that is why we join the network
+// namespace only if a path was specified. If we had to create the network
+// namespace, then it will get removed when the monitor process exits (along
+// with the tap devices).
 // This function should be called only from a locked thread
 // (i.e. runtime. LockOSThread())
-func (u Unikontainer) joinSandboxNetNs() error {
-	netNsPath, err := findNS(u.Spec.Linux.Namespaces, specs.NetworkNamespace)
-	if err != nil && !errors.Is(err, ErrNotExistingNS) {
-		return err
-	}
-	// In case no path was specified for the network namespace it means,
-	// that we had to create a new one and therefore we can join it by
-	// using the pid of the monitor process.
-	if netNsPath == "" {
-		netNsPath = fmt.Sprintf("/proc/%d/ns/net", u.State.Pid)
-		err := checkValidNsPath(netNsPath)
-		if err != nil {
-			return err
+func (u *Unikontainer) cleanupNetwork() error {
+	netNsPath := ""
+	for _, ns := range u.Spec.Linux.Namespaces {
+		if ns.Type == specs.NetworkNamespace {
+			netNsPath = ns.Path
+			break
 		}
 	}
-	uniklog.WithFields(logrus.Fields{
-		"path": netNsPath,
-	}).Debug("Joining network namespace")
+	if netNsPath == "" {
+		return nil
+	}
+	err := checkValidNsPath(netNsPath)
+	if errors.Is(err, ErrNotExistingNS) {
+		// Most probably the sandbox is dead and the namespace
+		// has been destroyed, along with the tap devices.
+		uniklog.Infof("could not find sandbox's network namespace %s", netNsPath)
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+
+	return removeTapsInNetNs(netNsPath)
+}
+
+// removeTapsInNetNs cleans up the tap devices in the network namespace
+// defined by the path of the respective argument.
+// This function should be called only from a locked thread
+// (i.e. runtime. LockOSThread())
+func removeTapsInNetNs(netNsPath string) error {
+	origFd, err := unix.Open("/proc/thread-self/ns/net", unix.O_RDONLY|unix.O_CLOEXEC, 0)
+	if err != nil {
+		return fmt.Errorf("error opening current network namespace: %w", err)
+	}
+	defer unix.Close(origFd)
+
 	fd, err := unix.Open(netNsPath, unix.O_RDONLY|unix.O_CLOEXEC, 0)
 	if err != nil {
 		return fmt.Errorf("error opening namespace path: %w", err)
 	}
-	err = unix.Setns(int(fd), unix.CLONE_NEWNET)
+	defer unix.Close(fd)
+
+	uniklog.WithFields(logrus.Fields{
+		"path": netNsPath,
+	}).Debug("Joining network namespace")
+
+	err = unix.Setns(fd, unix.CLONE_NEWNET)
 	if err != nil {
 		return fmt.Errorf("error joining namespace: %w", err)
 	}
-	uniklog.Debug("Joined network namespace")
-	return nil
+
+	retErr := network.CleanupAllUruncTaps()
+	err = unix.Setns(origFd, unix.CLONE_NEWNET)
+	if err != nil {
+		retErr = errors.Join(retErr, fmt.Errorf("error returning to the original network namespace: %w", err))
+	}
+
+	return retErr
 }
 
 // Saves current Unikernel state as baseDir/state.json for later use
@@ -1117,70 +1291,6 @@ func (u *Unikontainer) ExecuteHooks(name string) error {
 		return err
 	}
 
-	// NOTE: This wrapper function provides an easy way to toggle between
-	// the sequential and concurrent hook execution.
-	// By default the hooks are executed concurrently.
-	// To execute hooks sequentially, change the following line to:
-	// if false
-	if true {
-		return u.executeHooksConcurrently(name, hooks, s)
-	}
-	return u.executeHooksSequentially(name, hooks, s)
-}
-
-// executeHooksConcurrently executes concurrently any hooks found in spec based on name:
-// NOTE: It is possible that the concurrent execution of the hooks may cause
-// some unknown problems down the line. Be sure to prioritize checking
-// with sequential hook execution when debugging.
-func (u *Unikontainer) executeHooksConcurrently(name string, hooks []specs.Hook, s []byte) error {
-	var (
-		wg       sync.WaitGroup
-		errChan  = make(chan error, len(hooks))
-		firstErr error
-	)
-	for i := range hooks {
-		uniklog.WithFields(logrus.Fields{
-			"id":   u.State.ID,
-			"name": name,
-			"path": hooks[i].Path,
-			"args": hooks[i].Args,
-		}).Debug("Executing hook")
-
-		wg.Add(1)
-		go func(h specs.Hook) {
-			defer wg.Done()
-			err := executeHook(h, s)
-			if err != nil {
-				uniklog.WithFields(logrus.Fields{
-					"id":    u.State.ID,
-					"name":  name,
-					"path":  h.Path,
-					"args":  h.Args,
-					"error": err,
-				}).Error("Executing hook failed")
-				errChan <- err
-			}
-		}(hooks[i])
-	}
-
-	go func() {
-		wg.Wait()
-		close(errChan)
-	}()
-
-	for err := range errChan {
-		uniklog.WithField("error", err.Error()).Error("failed to execute hook")
-		if firstErr == nil {
-			firstErr = err
-		}
-	}
-	return firstErr
-}
-
-// executeHooksSequentially executes sequentially any hooks found in spec based on name:
-// NOTE: This function is left on purpose to aid future debugging efforts
-// in case concurrent hook execution causes unexpected errors.
-func (u *Unikontainer) executeHooksSequentially(name string, hooks []specs.Hook, s []byte) error {
 	for i := range hooks {
 		uniklog.WithFields(logrus.Fields{
 			"id":   u.State.ID,
@@ -1200,7 +1310,6 @@ func (u *Unikontainer) executeHooksSequentially(name string, hooks []specs.Hook,
 			}).Error("Executing hook failed")
 			return fmt.Errorf("failed to execute %s hook: %w", name, err)
 		}
-
 	}
 	return nil
 }
@@ -1557,4 +1666,49 @@ func (u Unikontainer) getNetworkType() string {
 		return "static"
 	}
 	return "dynamic"
+}
+
+// hostnameFileMax bounds how much of the file mounted at /etc/hostname is read.
+const hostnameFileMax = 256
+
+// guestHostname returns the host name for the guest's kernel: the spec's
+// hostname, or else the first line of the file mounted at /etc/hostname.
+// containerd sets the spec's hostname for a Kubernetes pause container only,
+// so an application container carries its pod's name in that file. A name
+// the kernel's ip= cannot carry is logged and dropped, and the guest keeps
+// urunc's default.
+func guestHostname(spec *specs.Spec) string {
+	name := spec.Hostname
+	if name == "" {
+		name = hostnameFromMount(spec.Mounts)
+	}
+	if name != "" && !unikernels.ValidHostname(name) {
+		uniklog.WithField("hostname", name).Warn("the guest keeps the default host name: ip= takes only letters, digits and '-', up to 64 bytes")
+		return ""
+	}
+	return name
+}
+
+// hostnameFromMount returns the first line of the file mounted at
+// /etc/hostname, or "" when there is no such mount or it cannot be read.
+func hostnameFromMount(mounts []specs.Mount) string {
+	for _, m := range mounts {
+		if m.Destination != "/etc/hostname" {
+			continue
+		}
+		f, err := os.Open(m.Source)
+		if err != nil {
+			uniklog.WithError(err).Debug("cannot read the host name file")
+			return ""
+		}
+		defer f.Close()
+		buf, err := io.ReadAll(io.LimitReader(f, hostnameFileMax))
+		if err != nil {
+			uniklog.WithError(err).Debug("cannot read the host name file")
+			return ""
+		}
+		line, _, _ := strings.Cut(string(buf), "\n")
+		return strings.TrimSpace(line)
+	}
+	return ""
 }

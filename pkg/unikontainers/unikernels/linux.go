@@ -17,6 +17,7 @@ package unikernels
 import (
 	"fmt"
 	"net"
+	"regexp"
 	"runtime"
 	"strconv"
 	"strings"
@@ -31,6 +32,7 @@ const (
 	LinuxUnikernel   string = "linux"
 	urunitConfPath   string = "/urunit.conf"
 	retainInitrdPath string = "/sys/firmware/initrd"
+	defaultHostname  string = "urunc"
 	envStartMarker   string = "UES"
 	envEndMarker     string = "UEE"
 	lpcStartMarker   string = "UCS" // Linux process config start marker
@@ -42,7 +44,9 @@ const (
 type Linux struct {
 	App        string
 	Command    string
+	Args       []string // application command, verbatim, for urunit
 	Monitor    string
+	Hostname   string
 	Env        []string
 	Net        LinuxNet
 	Blk        []types.BlockDevParams
@@ -64,6 +68,26 @@ func IsIPInSubnet(ln LinuxNet) bool {
 	subnet := gw.Mask(mask)
 
 	return ip.Mask(mask).Equal(subnet)
+}
+
+// hostnameRe matches a host name the kernel's ip= can carry: one label of at
+// most 64 bytes, the size of the kernel's node name. A '.' ends the host name
+// in ip=, a ':' ends the field, and the kernel splits its command line on
+// blanks, '\v', '\f', '\r' and 0xA0.
+var hostnameRe = regexp.MustCompile(`^[A-Za-z0-9-]{1,64}$`)
+
+// ValidHostname reports whether name can be the host name in the kernel's ip=.
+func ValidHostname(name string) bool {
+	return hostnameRe.MatchString(name)
+}
+
+// kernelHostname returns the host name for the kernel's ip= argument: the
+// container's, or urunc when it is unset or invalid.
+func kernelHostname(name string) string {
+	if !ValidHostname(name) {
+		return defaultHostname
+	}
+	return name
 }
 
 func (l *Linux) CommandString() (string, error) {
@@ -100,10 +124,11 @@ func (l *Linux) CommandString() (string, error) {
 		bootParams += " " + rootParams
 	}
 	if l.Net.Address != "" {
-		netParams := fmt.Sprintf("ip=%s::%s:%s:urunc:eth0:off",
+		netParams := fmt.Sprintf("ip=%s::%s:%s:%s:eth0:off",
 			l.Net.Address,
 			l.Net.Gateway,
-			l.Net.Mask)
+			l.Net.Mask,
+			kernelHostname(l.Hostname))
 		bootParams += " " + netParams
 	}
 	if !l.InitrdConf {
@@ -123,7 +148,11 @@ func (l *Linux) CommandString() (string, error) {
 		bootParams += " URUNIT_DEFROUTE=1"
 	}
 	if l.App != "" {
-		initParams := rdinit + "init=" + l.App + " -- " + l.Command
+		initParams := rdinit + "init=" + l.App
+		// urunit takes the application command from its configuration
+		if !l.InitrdConf {
+			initParams += " -- " + l.Command
+		}
 		bootParams += " " + initParams
 	}
 
@@ -239,6 +268,7 @@ func (l *Linux) Init(data types.UnikernelParams) error {
 	l.RootFsType = data.Rootfs.Type
 	l.Env = data.EnvVars
 	l.Monitor = data.Monitor
+	l.Hostname = data.Hostname
 	l.ProcConfig = data.ProcConf
 
 	// if the application contains urunit, then we assume
@@ -257,29 +287,14 @@ func (l *Linux) Init(data types.UnikernelParams) error {
 }
 
 // parseCmdLine extracts the application and command from command line arguments.
-// Multi-word arguments are wrapped in single quotes for urunit compatibility.
 func (l *Linux) parseCmdLine(cmdLine []string) error {
 	if len(cmdLine) == 0 {
 		return fmt.Errorf("no init was specified")
 	}
 
-	// Wrap multi-word arguments in quotes for urunit
-	normalizedArgs := make([]string, len(cmdLine))
-	for i, arg := range cmdLine {
-		arg = strings.TrimSpace(arg)
-		if strings.Contains(arg, " ") {
-			normalizedArgs[i] = "'" + arg + "'"
-		} else {
-			normalizedArgs[i] = arg
-		}
-	}
-
-	l.App = normalizedArgs[0]
-	if len(normalizedArgs) > 1 {
-		l.Command = strings.Join(normalizedArgs[1:], " ")
-	} else {
-		l.Command = ""
-	}
+	l.App = cmdLine[0]
+	l.Args = cmdLine[1:]
+	l.Command = strings.Join(cmdLine[1:], " ")
 
 	return nil
 }
@@ -337,6 +352,14 @@ func (l *Linux) buildUrunitConfig() string {
 	sb.WriteString("WD:")
 	sb.WriteString(l.ProcConfig.WorkDir)
 	sb.WriteString("\n")
+	sb.WriteString("ARC:")
+	sb.WriteString(strconv.Itoa(len(l.Args)))
+	sb.WriteString("\n")
+	for _, arg := range l.Args {
+		sb.WriteString("ARV:")
+		sb.WriteString(arg)
+		sb.WriteString("\n")
+	}
 	sb.WriteString(lpcEndMarker)
 	sb.WriteString("\n")
 	sb.WriteString(blkStartMarker)

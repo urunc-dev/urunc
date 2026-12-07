@@ -8,6 +8,9 @@ on:
         type: string
         default: ''
 
+permissions:
+  contents: read
+
 jobs:
   linter-commitlint:
     name: Lint Commit Messages
@@ -16,7 +19,7 @@ jobs:
       matrix:
         include:
           - arch: amd64
-            runner: ubuntu-22.04
+            runner: ubuntu-24.04
       fail-fast: false
     defaults:
       run:
@@ -25,25 +28,27 @@ jobs:
 
     steps:
       - name: Harden the runner (Audit all outbound calls)
-        uses: step-security/harden-runner@351661ca32ac09a36dc5ee2d536e3128f2a3c8ed # v2.22.0
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
         with:
           egress-policy: audit
 
       - name: Checkout Code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: ${{ inputs.ref }}
+          # commitlint lints origin/main..HEAD, which needs the history of both.
+          fetch-depth: 0
 
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '22'
 
-      - run: npm install --legacy-peer-deps
+      - name: Install linters from package-lock.json
+        run: npm ci --legacy-peer-deps
 
       - name: Run commitlint
-        run: |
-          git fetch origin main --depth=1
-          npx commitlint --from=origin/main --config ./commitlint.config.js
+        run: npx commitlint --from=origin/main --config ./commitlint.config.js
 
   linter-typos:
     name: Spell Check Repo
@@ -52,28 +57,31 @@ jobs:
       matrix:
         include:
           - arch: amd64
-            runner: ubuntu-22.04
+            runner: ubuntu-24.04
       fail-fast: false
 
     steps:
       - name: Harden the runner (Audit all outbound calls)
-        uses: step-security/harden-runner@351661ca32ac09a36dc5ee2d536e3128f2a3c8ed # v2.22.0
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
         with:
           egress-policy: audit
 
       - name: Checkout Code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
   
       - name: Setup Node.js (for cspell)
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: '20'
-  
-      - name: Install cspell
-        run: npm install -g cspell
-  
+          node-version: '22'
+
+      - name: Install cspell from package-lock.json
+        working-directory: .github/linters
+        run: npm ci --legacy-peer-deps
+
       - name: Spell check repo
-        run: cspell --config .github/linters/.cspell.json
+        run: .github/linters/node_modules/.bin/cspell --config .github/linters/.cspell.json
   
 
   linter-license-eye:
@@ -83,17 +91,19 @@ jobs:
       matrix:
         include:
           - arch: amd64
-            runner: ubuntu-22.04
+            runner: ubuntu-24.04
       fail-fast: false
 
     steps:
       - name: Harden the runner (Audit all outbound calls)
-        uses: step-security/harden-runner@351661ca32ac09a36dc5ee2d536e3128f2a3c8ed # v2.22.0
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
         with:
           egress-policy: audit
 
       - name: Checkout Code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Fix paths
         run: |
@@ -107,7 +117,7 @@ jobs:
         shell: bash
 
       - name: Run license-eye
-        uses: apache/skywalking-eyes/header@315732dd4b8d3a015d8d9b91936b935a0b854817 # main
+        uses: apache/skywalking-eyes/header@de402d804643951e752b645b6e562c188470f68a # main
         with:
           config: .github/linters/licenserc.yml
           token: ${{ secrets.GITHUB_TOKEN }}

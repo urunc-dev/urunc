@@ -6,10 +6,6 @@ on:
 
 permissions:
   contents: read
-  pull-requests: read
-  packages: write
-  id-token: write
-  attestations: write
 
 jobs:
   build:
@@ -21,7 +17,6 @@ jobs:
     uses: ./.github/workflows/build.yml
     with:
       ref: ${{ github.sha }}
-      go_version: "1.26.4"
 
   release:
     name: Rolling release

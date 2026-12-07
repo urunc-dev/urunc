@@ -5,12 +5,26 @@ on:
       ref:
         type: string
         default: ''
+      # Optional overrides of the monitors' versions. An empty value selects
+      # the default in the find-monitors-release action.
       firecracker_version:
         type: string
-        required: true
+        default: ''
+      cloud_hypervisor_version:
+        type: string
+        default: ''
+      hluk_version:
+        type: string
+        default: ''
       solo5_version:
         type: string
-        required: true
+        default: ''
+      qemu_version:
+        type: string
+        default: ''
+      virtiofsd_version:
+        type: string
+        default: ''
       runc_version:
         required: true
         type: string
@@ -25,28 +39,41 @@ jobs:
       matrix:
         include:
           - arch: amd64
-            runner: ubuntu-22.04
+            runner: ubuntu-24.04
           - arch: arm64
-            runner: ubuntu-22.04-arm
+            runner: ubuntu-24.04-arm
       fail-fast: false
     steps:
     - name: Harden the runner (Audit all outbound calls)
-      uses: step-security/harden-runner@351661ca32ac09a36dc5ee2d536e3128f2a3c8ed # v2.22.0
+      uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
       with:
         egress-policy: audit
 
     - name: Checkout repository
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
+        persist-credentials: false
         ref: ${{ inputs.ref }}
+
+    # On pull requests, the checkout above is the head of the PR, while GitHub
+    # loaded this workflow from the merge commit (github.sha). Fetch the local
+    # actions from the latter, so that they match this workflow.
+    - name: Checkout the local actions
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        ref: ${{ github.sha }}
+        path: .workflow-actions
+        sparse-checkout: .github/actions/
+        sparse-checkout-cone-mode: false
+        persist-credentials: false
 
     - name: Install kind
       run: |
         ARCH=$(uname -m)
         if [ "$ARCH" = "x86_64" ]; then
-          curl -Lo ./kind https://kind.sigs.k8s.io/dl/v0.29.0/kind-linux-amd64
+          curl -fLo ./kind https://kind.sigs.k8s.io/dl/v0.29.0/kind-linux-amd64
         elif [ "$ARCH" = "aarch64" ]; then
-          curl -Lo ./kind https://kind.sigs.k8s.io/dl/v0.29.0/kind-linux-arm64
+          curl -fLo ./kind https://kind.sigs.k8s.io/dl/v0.29.0/kind-linux-arm64
         else
           echo "Unsupported architecture: $ARCH"
           exit 1
@@ -85,13 +112,16 @@ jobs:
     - name: Install dependencies inside kind node
       run: |
         docker exec urunc-test-control-plane apt-get update
-        docker exec urunc-test-control-plane apt-get install -y git wget build-essential libseccomp-dev pkg-config bc
+        docker exec urunc-test-control-plane apt-get install -y wget
 
     - name: Install runc inside kind node
+      env:
+        RUNC_VERSION: ${{ inputs.runc_version }}
       run: |
-        docker exec urunc-test-control-plane bash -c '
+        docker exec -e RUNC_VERSION urunc-test-control-plane bash -c '
+          set -e
           if ! which runc; then
-            wget -q https://github.com/opencontainers/runc/releases/download/v${{ inputs.runc_version }}/runc.$(dpkg --print-architecture)
+            wget -q "https://github.com/opencontainers/runc/releases/download/v${RUNC_VERSION}/runc.$(dpkg --print-architecture)"
             install -m 755 runc.$(dpkg --print-architecture) /usr/local/sbin/runc
             rm -f ./runc.$(dpkg --print-architecture)
           fi
@@ -110,13 +140,13 @@ jobs:
         'sed -i "s/snapshotter = \"devmapper\"/snapshotter = \"overlayfs\"/g" /etc/containerd/config.toml'
 
     - name: Download urunc artifact
-      uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
       with:
         name: urunc_static_${{ matrix.arch }}-${{ github.run_id }}
         path: ./artifacts
 
     - name: Download containerd-shim artifact
-      uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
       with:
         name: containerd-shim-urunc-v2_static_${{ matrix.arch }}-${{ github.run_id }}
         path: ./artifacts    
@@ -145,7 +175,7 @@ jobs:
           /usr/local/bin/urunc --version
         '
 
-    - name: Configure urunc with debug logging
+    - name: Configure urunc with debug logging and the monitors' paths
       run: |
         docker exec urunc-test-control-plane bash -c '
           mkdir -p /etc/urunc
@@ -153,38 +183,61 @@ jobs:
         [log]
         level = "debug"
         syslog = true
+
+        [monitors.qemu]
+        path = "/opt/urunc/bin/qemu-system-$(uname -m)"
+        data_files = ["/opt/urunc/share/qemu/qemu"]
+
+        [monitors.firecracker]
+        path = "/opt/urunc/bin/firecracker"
+
+        [monitors.cloud-hypervisor]
+        path = "/opt/urunc/bin/cloud-hypervisor"
+
+        [monitors.hyperlight-unikraft]
+        path = "/opt/urunc/bin/hluk"
+
+        [monitors.hvt]
+        path = "/opt/urunc/bin/solo5-hvt"
+
+        [monitors.spt]
+        path = "/opt/urunc/bin/solo5-spt"
+
+        [extra_binaries.virtiofsd]
+        path = "/opt/urunc/bin/virtiofsd"
         EOF
         '
 
-    - name: Install QEMU inside kind node (amd64 only)
-      if: matrix.arch == 'amd64'
+    - name: Find the monitors-build release with these versions
+      id: monitors
+      uses: ./.workflow-actions/.github/actions/find-monitors-release
+      with:
+        firecracker_version: ${{ inputs.firecracker_version }}
+        cloud_hypervisor_version: ${{ inputs.cloud_hypervisor_version }}
+        hluk_version: ${{ inputs.hluk_version }}
+        solo5_version: ${{ inputs.solo5_version }}
+        qemu_version: ${{ inputs.qemu_version }}
+        virtiofsd_version: ${{ inputs.virtiofsd_version }}
+        arch: ${{ matrix.arch }}
+
+    - name: Install monitors inside kind node
+      env:
+        MONITORS_URL: ${{ steps.monitors.outputs.url }}
+        MONITORS_SHA256: ${{ steps.monitors.outputs.sha256 }}
       run: |
-        docker exec urunc-test-control-plane apt-get install -y qemu-system
-
-
-    - name: Install Firecracker inside kind node
-      run: |      
-        FC_VERSION="${{ inputs.firecracker_version }}"
+        curl -fsSL -o monitors.tar.gz "${MONITORS_URL}"
+        echo "${MONITORS_SHA256}  monitors.tar.gz" | sha256sum -c -
+        docker cp monitors.tar.gz urunc-test-control-plane:/monitors.tar.gz
+        rm -f monitors.tar.gz
+        # The archive extracts to /opt/urunc, which is where the urunc
+        # configuration points to. It records the files as owned by the user
+        # that built it, so let root own them instead.
         docker exec urunc-test-control-plane bash -c '
-          ARCH=$(uname -m)
-          echo "Downloading Firecracker version: '"$FC_VERSION"'"
-          curl -fsSL https://github.com/firecracker-microvm/firecracker/releases/download/'"$FC_VERSION"'/firecracker-'"$FC_VERSION"'-${ARCH}.tgz | tar -xz
-          install -m 755 release-'"$FC_VERSION"'-${ARCH}/firecracker-'"$FC_VERSION"'-${ARCH} /usr/local/bin/firecracker
-          firecracker --version
-        '
-
-    - name: Install Solo5 inside kind node
-      run: |
-        SOLO5_VERSION="${{ inputs.solo5_version }}"
-        docker exec urunc-test-control-plane bash -c '
-          git clone -b "'"$SOLO5_VERSION"'" https://github.com/Solo5/solo5.git
-          cd solo5
-          ./configure.sh && make -j$(nproc)
-          install -m 755 tenders/hvt/solo5-hvt /usr/local/bin/
-          install -m 755 tenders/spt/solo5-spt /usr/local/bin/
-          cd ..
-          rm -rf solo5
-          solo5-hvt --version
+          set -ex
+          tar --no-same-owner --no-overwrite-dir -C /opt -xzf /monitors.tar.gz
+          rm -f /monitors.tar.gz
+          /opt/urunc/bin/firecracker --version
+          /opt/urunc/bin/solo5-hvt --version
         '
 
     - name: Add urunc to containerd config
@@ -210,6 +263,7 @@ jobs:
     - name: Verify urunc installation
       run: |
         docker exec urunc-test-control-plane bash -c '
+        set -e
         ls -la /usr/local/bin/urunc*
         ls -la /usr/local/bin/containerd-shim-urunc-v2*
         containerd --version
@@ -226,7 +280,7 @@ jobs:
           echo "Unsupported architecture: $ARCH"
           exit 1
         fi
-        curl -LO "https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/${KUBECTL_ARCH}/kubectl"
+        curl -fLO "https://dl.k8s.io/release/$(curl -fsSL https://dl.k8s.io/release/stable.txt)/bin/linux/${KUBECTL_ARCH}/kubectl"
         chmod +x kubectl
         sudo install -o root -g root -m 0755 kubectl /usr/local/bin/kubectl
 

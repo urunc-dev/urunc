@@ -56,6 +56,8 @@ TEST_OPTS      += -timeout 20m
 #   make test_crictl SKIP="Firecracker-unikraft-httpreply-static-net"
 #   make test_crictl SKIP="Crictl.*(CaseA|CaseB)"
 GINKGO_SKIP    := $(if $(SKIP),--ginkgo.skip="$(SKIP)")
+#? FUZZTIME How long each fuzz target runs (default: 15s)
+FUZZTIME       ?= 15s
 BUILD_TAGS     ?= netgo osusergo
 
 # Linking variables
@@ -85,12 +87,16 @@ CNTR_OPTS ?= run --rm -it
 
 # Linking variables
 LINT_CNTR_OPTS ?= $(CNTR_OPTS) -v $(CURDIR):/app -w /app
-#? LINT_CNTR_IMG The linter image to use (default: golangci/golangci-lint:v1.53.3)
-LINT_CNTR_IMG  ?= golangci/golangci-lint:v2.9
+#? LINT_CNTR_IMG The linter image to use (default: golangci/golangci-lint:v2.15)
+LINT_CNTR_IMG  ?= golangci/golangci-lint:v2.15
 LINT_CNTR_CMD  ?= golangci-lint run -v --timeout=5m
 
 #? DOCS_CNTR_IMG The mkdocs image to use (default: harbor.nbfc.io/nubificus/urunc/mkdocs:test)
 DOCS_CNTR_IMG  ?= harbor.nbfc.io/nubificus/urunc/mkdocs:latest
+
+#? URUNC_DEPLOY_IMG Name and tag of the urunc-deploy image (default: urunc-deploy:latest)
+URUNC_DEPLOY_IMG ?= urunc-deploy:latest
+URUNC_DEPLOY_DOCKERFILE := $(CURDIR)/deployment/urunc-deploy/Dockerfile
 
 # Install dependencies variables
 #
@@ -230,6 +236,20 @@ docs:
 docs_container:
 	$(CNTR_TOOL) $(CNTR_OPTS) -p 8000:8000 -v $${PWD}:/docs $(DOCS_CNTR_IMG)
 
+# Deployment targets
+#
+# The urunc-deploy image must be built from the repository root and needs
+# COMMIT as a build-arg, otherwise the embedded version has no commit.
+## urunc_deploy Build the urunc-deploy container image for ARCH.
+.PHONY: urunc_deploy
+urunc_deploy:
+	$(CNTR_TOOL) build \
+		--platform linux/$(ARCH) \
+		--build-arg COMMIT=$(COMMIT) \
+		-f $(URUNC_DEPLOY_DOCKERFILE) \
+		-t $(URUNC_DEPLOY_IMG) \
+		$(CURDIR)
+
 # Testing targets
 ## test Run all tests
 .PHONY: test
@@ -237,7 +257,7 @@ test: unittest e2etest
 
 ## unittest Run all unit tests
 .PHONY: unittest
-unittest: test_unikontainers test_initrd test_metrics test_network test_hypervisors test_unikernels
+unittest: test_unikontainers test_initrd test_metrics test_network test_hypervisors test_unikernels test_shim
 
 ## e2etest Run all end-to-end tests
 .PHONY: e2etest
@@ -278,6 +298,30 @@ test_hypervisors:
 test_unikernels:
 	@echo "Unit testing in unikernels"
 	@GOFLAGS=$(TEST_FLAGS) $(GO) test $(TEST_OPTS) ./pkg/unikontainers/unikernels -v
+	@echo " "
+
+## test_shim Run unit tests for the containerd shim package
+test_shim:
+	@echo "Unit testing in containerd-shim"
+	@GOFLAGS=$(TEST_FLAGS) $(GO) test $(TEST_OPTS) ./pkg/containerd-shim/containerd -v
+	@echo " "
+
+## fuzz Run every Go fuzz target for FUZZTIME
+.PHONY: fuzz
+fuzz: fuzz_unikontainers_GetUnikernelConfig fuzz_shim_FetchUruncAnnotations fuzz_shim_PatchConfigJSON
+
+## fuzz_unikontainers_[name] Run the fuzz target Fuzz[name] of the unikontainers package
+.PHONY: fuzz_unikontainers_%
+fuzz_unikontainers_%:
+	@echo "Fuzzing Fuzz$* in unikontainers"
+	@GOFLAGS=$(TEST_FLAGS) $(GO) test $(TEST_OPTS) ./pkg/unikontainers -run='^$$' -fuzz='^Fuzz$*$$' -fuzztime=$(FUZZTIME) -v
+	@echo " "
+
+## fuzz_shim_[name] Run the fuzz target Fuzz[name] of the containerd shim package
+.PHONY: fuzz_shim_%
+fuzz_shim_%:
+	@echo "Fuzzing Fuzz$* in the containerd shim"
+	@GOFLAGS=$(TEST_FLAGS) $(GO) test $(TEST_OPTS) ./pkg/containerd-shim/containerd -run='^$$' -fuzz='^Fuzz$*$$' -fuzztime=$(FUZZTIME) -v
 	@echo " "
 
 ## test_nerdctl Run all end-to-end tests with nerdctl

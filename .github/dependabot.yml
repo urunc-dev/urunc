@@ -5,9 +5,6 @@ updates:
       - "/"
     schedule:
       interval: "weekly"
-    ignore:
-      - dependency-name: "github.com/opencontainers/runc"
-      - dependency-name: "github.com/containerd/containerd"
     groups:
       backend:
         patterns:
@@ -15,6 +12,11 @@ updates:
         update-types:
           - "minor"
           - "patch"
+
+  - package-ecosystem: "docker"
+    directory: "/.clusterfuzzlite"
+    schedule:
+      interval: "weekly"
 
   - package-ecosystem: "github-actions"
     directory: "/"
@@ -24,3 +26,24 @@ updates:
       codeql-action:
         patterns:
           - "github/codeql-action/*"
+
+  # The requirements*.txt files are pip-compile lockfiles with hashes.
+  - package-ecosystem: "pip"
+    directories:
+      - "/"
+      - "/deployment/urunc-deploy"
+    schedule:
+      interval: "monthly"
+    groups:
+      docs:
+        patterns:
+          - "*"
+
+  - package-ecosystem: "npm"
+    directory: "/.github/linters"
+    schedule:
+      interval: "monthly"
+    groups:
+      linters:
+        patterns:
+          - "*"
