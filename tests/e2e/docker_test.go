@@ -29,7 +29,7 @@ var _ = Describe("Docker", Ordered, ContinueOnFailure, func() {
 		Expect(err).NotTo(HaveOccurred(), "Failed to pull docker images")
 
 		DeferCleanup(func() {
-			removeAllImages(testDocker, images)
+			cleanupTestImages(testDocker, images)
 		})
 	})
 

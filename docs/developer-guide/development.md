@@ -58,6 +58,11 @@ by running the:
 > unittest, e2etest) you might need to specify the path to the go binary
 with `sudo GO=$(which go) make`.
 
+Images pulled by end-to-end tests are removed by default. To keep them, set
+`URUNC_E2E_TEST_KEEP_IMAGES=1` when running any end-to-end target, for example
+`sudo make test_nerdctl URUNC_E2E_TEST_KEEP_IMAGES=1` or
+`sudo make e2etest URUNC_E2E_TEST_KEEP_IMAGES=1`.
+
 ## Next Steps
 
 For information on debugging urunc containers, see the [Debugging Guide](debugging.md).

@@ -29,7 +29,7 @@ var _ = Describe("Nerdctl", Ordered, ContinueOnFailure, func() {
 		Expect(err).NotTo(HaveOccurred(), "Failed to pull nerdctl images")
 
 		DeferCleanup(func() {
-			removeAllImages(testNerdctl, images)
+			cleanupTestImages(testNerdctl, images)
 		})
 	})
 
