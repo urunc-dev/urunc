@@ -1703,13 +1703,7 @@ func hostnameFromMount(mounts []specs.Mount) string {
 		if m.Destination != "/etc/hostname" {
 			continue
 		}
-		f, err := os.Open(m.Source)
-		if err != nil {
-			uniklog.WithError(err).Debug("cannot read the host name file")
-			return ""
-		}
-		defer f.Close()
-		buf, err := io.ReadAll(io.LimitReader(f, hostnameFileMax))
+		buf, err := readHostFile(m.Source, hostnameFileMax)
 		if err != nil {
 			uniklog.WithError(err).Debug("cannot read the host name file")
 			return ""

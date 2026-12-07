@@ -13,13 +13,19 @@
 // limitations under the License.
 
 // Package confinedfd opens and creates regular files through fds. A path in a
-// rootfs can be a symlink, a device node or a FIFO. OpenAt looks the path up
-// as an O_PATH fd, checks the file type on the fd and opens only a regular
-// file, through the same fd. Create makes a new regular file and never opens
-// an existing one.
+// rootfs can be a symlink, a device node or a FIFO, and a bind mount source
+// can be any file of the host. OpenAt and OpenHostWithStat look the path up as
+// an O_PATH fd, check the file type on the fd and open only a regular file,
+// through the same fd. Create makes a new regular file and never opens an
+// existing one.
 //
-// Open the rootfs once with OpenRoot. Then call OpenAt for an existing file or
-// Create for a new file. Every lookup stays inside the rootfs.
+// The origin of the path selects the function:
+//   - A path inside a rootfs: open the rootfs once with OpenRoot. Then call
+//     OpenAt for an existing file or Create for a new file. Every lookup stays
+//     inside the rootfs.
+//   - A host file to copy, such as a bind mount source: call
+//     OpenHostWithStat. The file opens read-only, along with the stat that
+//     the copy needs.
 package confinedfd
 
 import (
@@ -70,17 +76,63 @@ func OpenAt(root *os.File, path string, flags int) (*os.File, error) {
 	}
 	defer handle.Close()
 
+	f, _, err := fstatAndReopen(handle, path, flags)
+	return f, err
+}
+
+// OpenHostWithStat opens a regular file of the host for reading, along with
+// its stat. Every caller copies the file, and the copy needs the size, the
+// mode, the owner and the modification time. The type check takes the stat
+// anyway, so the caller needs no second fstat.
+//
+// The caller of the runtime picks the path, and the path may point anywhere
+// on the host, so the path resolves as in os.Open. OpenHostWithStat checks the
+// file type on an O_PATH fd, as OpenAt does.
+//
+// Arguments:
+//   - path: the file on the host. A relative path starts at the working
+//     directory.
+//
+// Returns:
+//   - the file, open read-only with O_CLOEXEC.
+//   - the stat of the file.
+//   - an error when path can not be opened or is not a regular file. In the
+//     second case the error wraps ErrNotRegular.
+func OpenHostWithStat(path string) (*os.File, unix.Stat_t, error) {
+	handle, err := os.OpenFile(path, unix.O_PATH|unix.O_CLOEXEC, 0)
+	if err != nil {
+		return nil, unix.Stat_t{}, err
+	}
+	defer handle.Close()
+
+	return fstatAndReopen(handle, path, os.O_RDONLY)
+}
+
+// fstatAndReopen opens the file behind an O_PATH fd, if fstat reports a
+// regular file.
+//
+// Arguments:
+//   - handle: an O_PATH fd of the file.
+//   - path: the path of the file, for the error message.
+//   - flags: the open(2) flags of the returned file. O_CLOEXEC is always set.
+//
+// Returns:
+//   - the open file, which is the inode of handle.
+//   - the stat of the file, as the type check took it.
+//   - an error when the stat or the open fails, or when the file is not a
+//     regular file. In the last case the error wraps ErrNotRegular.
+func fstatAndReopen(handle *os.File, path string, flags int) (*os.File, unix.Stat_t, error) {
 	// unix.Fstat fills a stack variable, while handle.Stat allocates an
 	// os.FileInfo on every open.
 	var st unix.Stat_t
-	err = unix.Fstat(int(handle.Fd()), &st)
+	err := unix.Fstat(int(handle.Fd()), &st)
 	if err != nil {
 		// A failed fstat on an open fd is a host problem, as a failed reopen
 		// is below.
-		return nil, fmt.Errorf("failed to stat %s: %v", path, err)
+		return nil, unix.Stat_t{}, fmt.Errorf("failed to stat %s: %v", path, err)
 	}
 	if st.Mode&unix.S_IFMT != unix.S_IFREG {
-		return nil, fmt.Errorf("%s is %w", path, ErrNotRegular)
+		return nil, unix.Stat_t{}, fmt.Errorf("%s is %w", path, ErrNotRegular)
 	}
 
 	f, err := pathrs.Reopen(handle, flags)
@@ -88,10 +140,10 @@ func OpenAt(root *os.File, path string, flags int) (*os.File, error) {
 		// A failed reopen is a host problem, such as a missing procfs. %v
 		// drops the errno, so a caller never takes an ENOENT of procfs for
 		// a missing path.
-		return nil, fmt.Errorf("failed to reopen %s: %v", path, err)
+		return nil, unix.Stat_t{}, fmt.Errorf("failed to reopen %s: %v", path, err)
 	}
 
-	return f, nil
+	return f, st, nil
 }
 
 // Create creates a new regular file inside the rootfs of a container, along

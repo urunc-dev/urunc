@@ -49,6 +49,10 @@ const (
 	rootfsDirName     = "rootfs"
 )
 
+// maxResolvConfSize bounds how much of the file mounted at /etc/resolv.conf
+// is read. A resolv.conf holds a few lines, so 64 KiB leaves plenty of room.
+const maxResolvConfSize = 64 << 10
+
 // monitorResources holds the chosen guest rootfs params, the mounts and devices
 // that must be replicated inside the monitor's rootfs, whether the monitor gets
 // a tap device, and the block parameters the guest needs.
@@ -459,6 +463,29 @@ func resolvConfMount(mounts []specs.Mount) (specs.Mount, bool) {
 	return specs.Mount{}, false
 }
 
+// readHostFile reads the start of a regular file of the host, such as the
+// source of a bind mount.
+//
+// Arguments:
+//   - path: the file on the host. Symlinks resolve as in os.Open.
+//   - limit: the most bytes to read. A larger file is cut at limit.
+//
+// Returns:
+//   - at most limit bytes from the start of the file.
+//   - an error when path can not be opened or read, or when path is not a
+//     regular file. In the last case the error wraps confinedfd.ErrNotRegular.
+func readHostFile(path string, limit int64) ([]byte, error) {
+	// The type check comes before the open, since opening a FIFO blocks and
+	// opening a device node runs its driver.
+	f, _, err := confinedfd.OpenHostWithStat(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+
+	return io.ReadAll(io.LimitReader(f, limit))
+}
+
 func getDNSServer(mounts []specs.Mount) string {
 	m, ok := resolvConfMount(mounts)
 	if !ok {
@@ -466,7 +493,7 @@ func getDNSServer(mounts []specs.Mount) string {
 	}
 	resolvConf := m.Source
 
-	data, err := os.ReadFile(resolvConf)
+	data, err := readHostFile(resolvConf, maxResolvConfSize)
 	if err != nil {
 		uniklog.Warnf("Failed to read %s: %v", resolvConf, err)
 		return ""

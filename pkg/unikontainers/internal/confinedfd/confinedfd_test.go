@@ -204,3 +204,65 @@ func TestCreateParentStaysInsideRootfs(t *testing.T) {
 	assert.NoFileExists(t, filepath.Join(outside, "file"))
 	assert.FileExists(t, filepath.Join(rootfs, outside, "file"))
 }
+
+// The caller of the runtime picks the path of OpenHostWithStat, so a symlink
+// resolves as in os.Open. The file opens read-only, and the stat describes
+// the target of the symlink.
+func TestOpenHostWithStatRegularFile(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	file := filepath.Join(dir, "file")
+	require.NoError(t, os.WriteFile(file, []byte("data"), 0o600))
+	require.NoError(t, os.Chmod(file, 0o640))
+	link := filepath.Join(dir, "link")
+	require.NoError(t, os.Symlink(file, link))
+
+	for _, path := range []string{file, link} {
+		f, st, err := OpenHostWithStat(path)
+		require.NoError(t, err, path)
+		assertCloexec(t, f)
+		assert.Equal(t, uint32(unix.S_IFREG|0o640), st.Mode, path)
+		assert.Equal(t, int64(len("data")), st.Size, path)
+		assert.Equal(t, os.Getuid(), int(st.Uid), path)
+		_, err = f.Write([]byte("x"))
+		assert.Error(t, err, path)
+		content, err := io.ReadAll(f)
+		require.NoError(t, err)
+		assert.Equal(t, "data", string(content), path)
+		require.NoError(t, f.Close())
+	}
+}
+
+// A relative path starts at the working directory, as in os.Open.
+func TestOpenHostWithStatRelativePath(t *testing.T) {
+	dir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "file"), []byte("data"), 0o600))
+	t.Chdir(dir)
+
+	f, _, err := OpenHostWithStat("file")
+	require.NoError(t, err)
+	content, err := io.ReadAll(f)
+	require.NoError(t, err)
+	assert.Equal(t, "data", string(content))
+	require.NoError(t, f.Close())
+}
+
+// A FIFO or a device node fails before the open. Every host has the device
+// node /dev/null, so the test needs no root.
+func TestOpenHostWithStatRefusesNonRegularFile(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	fifo := filepath.Join(dir, "fifo")
+	require.NoError(t, unix.Mkfifo(fifo, 0o600))
+	link := filepath.Join(dir, "link")
+	require.NoError(t, os.Symlink(fifo, link))
+
+	for _, path := range []string{fifo, link, dir, "/dev/null"} {
+		_, _, err := OpenHostWithStat(path)
+		assert.ErrorIs(t, err, ErrNotRegular, path)
+	}
+	_, _, err := OpenHostWithStat(filepath.Join(dir, "missing"))
+	assert.ErrorIs(t, err, os.ErrNotExist)
+}

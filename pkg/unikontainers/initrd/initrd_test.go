@@ -174,6 +174,21 @@ func TestCopyFileMountsToInitrdStillAppendsArchive(t *testing.T) {
 	require.Equal(t, 0, countName(readArchive(t, initrdPath), "/mounted"), "first member unexpectedly exposed appended entry")
 }
 
+// A bind source that is not a regular file has no content and gets no record.
+// A FIFO fails at once instead of blocking the open.
+func TestCopyFileToInitrdSkipsNonRegularSource(t *testing.T) {
+	dir := t.TempDir()
+	fifo := filepath.Join(dir, "fifo")
+	require.NoError(t, unix.Mkfifo(fifo, 0o600))
+
+	var buf bytes.Buffer
+	w := cpio.NewWriter(&buf)
+	for _, src := range []string{fifo, "/dev/null", dir} {
+		require.NoError(t, CopyFileToInitrd(w, src, "/dest"), src)
+	}
+	require.Zero(t, buf.Len())
+}
+
 func TestMergeFileMountsIntoInitrdWithoutRegularBindMountsDoesNotRewrite(t *testing.T) {
 	dir := t.TempDir()
 	initrdPath := filepath.Join(dir, "initrd.cpio")

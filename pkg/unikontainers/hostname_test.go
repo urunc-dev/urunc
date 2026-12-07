@@ -25,6 +25,7 @@ import (
 	"github.com/sirupsen/logrus/hooks/test"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"golang.org/x/sys/unix"
 )
 
 func hostnameMount(t *testing.T, content string) specs.Mount {
@@ -65,6 +66,16 @@ func TestGuestHostname(t *testing.T) {
 	t.Run("a mount whose file is gone", func(t *testing.T) {
 		t.Parallel()
 		m := specs.Mount{Destination: "/etc/hostname", Source: filepath.Join(t.TempDir(), "missing")}
+		assert.Equal(t, "", guestHostname(&specs.Spec{Mounts: []specs.Mount{m}}))
+	})
+
+	// The spec picks the source of the mount. A FIFO there must not block
+	// the open.
+	t.Run("a mount whose source is a FIFO", func(t *testing.T) {
+		t.Parallel()
+		fifo := filepath.Join(t.TempDir(), "hostname")
+		require.NoError(t, unix.Mkfifo(fifo, 0o600))
+		m := specs.Mount{Destination: "/etc/hostname", Source: fifo}
 		assert.Equal(t, "", guestHostname(&specs.Spec{Mounts: []specs.Mount{m}}))
 	})
 

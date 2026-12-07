@@ -118,9 +118,9 @@ func TestCopyMountfilesSkipsSpecialFiles(t *testing.T) {
 	fifo := filepath.Join(src, "fifo")
 	require.NoError(t, unix.Mkfifo(fifo, 0o600))
 
-	assert.ErrorIs(t, fileFromHost(t.TempDir(), fifo, "/fifo"), ErrNotRegularFile)
-	assert.ErrorIs(t, fileFromHost(t.TempDir(), "/dev/null", "/dev/null"), ErrNotRegularFile)
-	assert.ErrorIs(t, fileFromHost(t.TempDir(), src, "/data"), ErrNotRegularFile)
+	assert.ErrorIs(t, fileFromHost(t.TempDir(), fifo, "/fifo"), errSourceNotRegular)
+	assert.ErrorIs(t, fileFromHost(t.TempDir(), "/dev/null", "/dev/null"), errSourceNotRegular)
+	assert.ErrorIs(t, fileFromHost(t.TempDir(), src, "/data"), errSourceNotRegular)
 
 	target := t.TempDir()
 	require.NoError(t, copyMountfiles(target, []specs.Mount{

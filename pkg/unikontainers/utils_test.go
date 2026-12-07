@@ -442,6 +442,63 @@ func TestGetDNSServer(t *testing.T) {
 
 		assert.Equal(t, "", getDNSServer(mounts))
 	})
+
+	// The spec picks the source of the mount. A FIFO there must not block
+	// the open.
+	t.Run("FIFO resolv.conf", func(t *testing.T) {
+		t.Parallel()
+		fifo := filepath.Join(t.TempDir(), "resolv.conf")
+		require.NoError(t, unix.Mkfifo(fifo, 0o600))
+		mounts := []specs.Mount{{Destination: "/etc/resolv.conf", Source: fifo}}
+
+		assert.Equal(t, "", getDNSServer(mounts))
+	})
+
+	t.Run("nameserver past the size limit", func(t *testing.T) {
+		t.Parallel()
+		resolvConf := filepath.Join(t.TempDir(), "resolv.conf")
+		content := strings.Repeat("#", maxResolvConfSize) + "\nnameserver 1.1.1.1\n"
+		require.NoError(t, os.WriteFile(resolvConf, []byte(content), 0o600))
+		mounts := []specs.Mount{{Destination: "/etc/resolv.conf", Source: resolvConf}}
+
+		assert.Equal(t, "", getDNSServer(mounts))
+	})
+}
+
+// readHostFile follows a symlink as os.Open does, and cuts the content at the
+// limit.
+func TestReadHostFile(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	file := filepath.Join(dir, "file")
+	require.NoError(t, os.WriteFile(file, []byte("nameserver 10.0.0.1\n"), 0o600))
+	link := filepath.Join(dir, "link")
+	require.NoError(t, os.Symlink(file, link))
+
+	data, err := readHostFile(link, maxResolvConfSize)
+	require.NoError(t, err)
+	assert.Equal(t, "nameserver 10.0.0.1\n", string(data))
+
+	data, err = readHostFile(file, int64(len("nameserver")))
+	require.NoError(t, err)
+	assert.Equal(t, "nameserver", string(data))
+}
+
+// A FIFO, a device node or a directory fails before the open, so a FIFO does
+// not block. Every host has the device node /dev/null, so the test needs no
+// root.
+func TestReadHostFileRefusesNonRegularFile(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	fifo := filepath.Join(dir, "fifo")
+	require.NoError(t, unix.Mkfifo(fifo, 0o600))
+
+	for _, path := range []string{fifo, "/dev/null", dir} {
+		_, err := readHostFile(path, maxResolvConfSize)
+		assert.ErrorIs(t, err, confinedfd.ErrNotRegular, path)
+	}
 }
 
 // OCI mounts apply in order, so the last /etc/resolv.conf mount is the file

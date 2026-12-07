@@ -36,7 +36,10 @@ import (
 	"github.com/urunc-dev/urunc/pkg/unikontainers/internal/confinedfd"
 )
 
-var ErrNotRegularFile = errors.New("not a regular file")
+// errSourceNotRegular reports a bind mount source with no content to copy.
+// copyMountfiles skips such a source. A target that is not a regular file is
+// confinedfd.ErrNotRegular instead, and it aborts the copy.
+var errSourceNotRegular = errors.New("the bind mount source is not a regular file")
 
 // setupDevices creates every device from the list inside monitor's rootfs
 func setupDevices(monRootfs string, devices []specs.LinuxDevice, needsTAP bool) error {
@@ -139,7 +142,7 @@ func setupDev(monRootfs string, dev specs.LinuxDevice) error {
 //
 // The source and the target fail in different ways. A source that is not a
 // regular file, such as a directory, socket, FIFO or device node, has no
-// content to copy, and fileFromHost skips it with ErrNotRegularFile. The
+// content to copy, and fileFromHost skips it with errSourceNotRegular. The
 // image controls the target instead. An existing target that is not a regular
 // file is an error that wraps confinedfd.ErrNotRegular, so the caller does not
 // skip it.
@@ -151,25 +154,19 @@ func setupDev(monRootfs string, dev specs.LinuxDevice) error {
 //     is placed at hostPath inside rootfs.
 //
 // Returns:
-//   - ErrNotRegularFile when hostPath is not a regular file.
+//   - errSourceNotRegular when hostPath is not a regular file.
 //   - another error when hostPath can not be read, or when the target can not
 //     be opened, created or written.
 func fileFromHost(rootfs string, hostPath string, target string) error {
-	// Get the info of the original file
-	var fileInfo unix.Stat_t
-	err := unix.Stat(hostPath, &fileInfo)
-	if err != nil {
-		return err
-	}
-
 	// Only a regular file has content to copy: a directory would need a
 	// recursive copy, opening a FIFO blocks, opening a socket fails with ENXIO
-	// and reading a device like /dev/urandom never ends.
-	if (fileInfo.Mode & unix.S_IFMT) != unix.S_IFREG {
-		return ErrNotRegularFile
+	// and reading a device like /dev/urandom never ends. OpenHostWithStat
+	// checks the opened inode. The mode, the owner and the size also come
+	// from that inode.
+	source, fileInfo, err := confinedfd.OpenHostWithStat(hostPath)
+	if errors.Is(err, confinedfd.ErrNotRegular) {
+		return errSourceNotRegular
 	}
-
-	source, err := os.Open(hostPath)
 	if err != nil {
 		return err
 	}
@@ -189,7 +186,8 @@ func fileFromHost(rootfs string, hostPath string, target string) error {
 	}
 	defer dst.Close()
 
-	_, err = io.Copy(dst, source)
+	// The copy stops at the size from the stat, even if the file grows.
+	_, err = io.CopyN(dst, source, fileInfo.Size)
 	if err != nil {
 		return fmt.Errorf("failed to copy file %s: %w", hostPath, err)
 	}

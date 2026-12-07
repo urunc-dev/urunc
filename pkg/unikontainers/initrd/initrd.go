@@ -22,12 +22,12 @@ import (
 	"path"
 	"strconv"
 	"strings"
-	"syscall"
 	"time"
 
 	"github.com/cavaliergopher/cpio"
 	"github.com/opencontainers/runtime-spec/specs-go"
 	"github.com/urunc-dev/urunc/pkg/unikontainers/internal/confinedfd"
+	"golang.org/x/sys/unix"
 )
 
 const maxNewcInode int64 = 1<<32 - 1
@@ -70,7 +70,20 @@ func (a *inodeAllocator) allocate() (int64, error) {
 	return 0, errors.New("newc inode space exhausted")
 }
 
-func addInitrdRecord(w *cpio.Writer, content []byte, fileInfo *syscall.Stat_t, name string, inode int64) error {
+// addInitrdRecord writes one file to the initrd as a cpio record.
+//
+// Arguments:
+//   - w: the cpio writer of the initrd.
+//   - content: the content of the file. addInitrdRecord streams fileInfo.Size
+//     bytes from content.
+//   - fileInfo: the mode, owner, modification time and size of the record.
+//   - name: the path of the file inside the archive.
+//   - inode: the inode number of the record.
+//
+// Returns:
+//   - an error when the header or the content can not be written, or when
+//     content has fewer than fileInfo.Size bytes.
+func addInitrdRecord(w *cpio.Writer, content io.Reader, fileInfo *unix.Stat_t, name string, inode int64) error {
 	hdr := &cpio.Header{
 		Name:    name,
 		Inode:   inode,
@@ -84,7 +97,7 @@ func addInitrdRecord(w *cpio.Writer, content []byte, fileInfo *syscall.Stat_t, n
 	if err != nil {
 		return fmt.Errorf("could not write header in initrd: %w", err)
 	}
-	_, err = w.Write(content)
+	_, err = io.CopyN(w, content, fileInfo.Size)
 	if err != nil {
 		return fmt.Errorf("could not write contents in initrd: %w", err)
 	}
@@ -97,21 +110,21 @@ func CopyFileToInitrd(w *cpio.Writer, srcFile string, destFile string) error {
 }
 
 func copyFileToInitrdWithInode(w *cpio.Writer, srcFile string, destFile string, inode int64) error {
-	// Get the info of the original file
-	fi, err := os.Stat(srcFile)
-	if err != nil {
-		return fmt.Errorf("could not stat file %s: %w", srcFile, err)
+	// Only a regular file has content, so every other file is skipped.
+	// OpenHostWithStat checks the opened inode. The record header and the
+	// content both come from that inode.
+	src, fileInfo, err := confinedfd.OpenHostWithStat(srcFile)
+	if errors.Is(err, confinedfd.ErrNotRegular) {
+		return nil
 	}
-	fileInfo := fi.Sys().(*syscall.Stat_t)
-	if fi.Mode().IsRegular() {
-		content, err := os.ReadFile(srcFile)
-		if err != nil {
-			return fmt.Errorf("could not read file %s: %w", srcFile, err)
-		}
-		err = addInitrdRecord(w, content, fileInfo, destFile, inode)
-		if err != nil {
-			return fmt.Errorf("could not add record for %s: %w", srcFile, err)
-		}
+	if err != nil {
+		return fmt.Errorf("could not open file %s: %w", srcFile, err)
+	}
+	defer src.Close()
+
+	err = addInitrdRecord(w, src, &fileInfo, destFile, inode)
+	if err != nil {
+		return fmt.Errorf("could not add record for %s: %w", srcFile, err)
 	}
 
 	return nil
@@ -401,14 +414,14 @@ func AddFileToInitrd(rootfs string, initrdPath string, data string, name string)
 	defer f.Close()
 
 	w := cpio.NewWriter(f)
-	fileInfo := syscall.Stat_t{
-		Mode: syscall.S_IFREG | 0400,
+	fileInfo := unix.Stat_t{
+		Mode: unix.S_IFREG | 0400,
 		Size: int64(len(data)),
-		Mtim: syscall.Timespec{Sec: time.Now().Unix()},
+		Mtim: unix.Timespec{Sec: time.Now().Unix()},
 		Uid:  0,
 		Gid:  0,
 	}
-	err = addInitrdRecord(w, []byte(data), &fileInfo, name, 0)
+	err = addInitrdRecord(w, strings.NewReader(data), &fileInfo, name, 0)
 	if err != nil {
 		return fmt.Errorf("could not add file %s to initrd: %w", name, err)
 	}
