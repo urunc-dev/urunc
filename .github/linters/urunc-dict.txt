@@ -1,4 +1,6 @@
 ALIGNTO
+ASPLOS
+Alenia
 Anastassios
 CLOEXEC
 CNTR
@@ -27,6 +29,7 @@ Ifindex
 Inclusivity
 Infof
 Knative
+KubeVirt
 LAZYTIME
 LIBCONTAINER
 LOGLEVEL
@@ -40,12 +43,14 @@ DEBUGFS
 TRACEFS
 EFIVARFS
 PSTOREFS
+backref
 BINFMTFS
 NSFS
 configfs
 fusectl
 mqueue
 uapi
+mirageos
 Mirred
 Mkdev
 Mountpoint
@@ -74,6 +79,8 @@ Nubificus
 POSTROUTING
 PRID
 PROJECTNAME
+Plex
+Politehnica
 Poststart
 Poststop
 Prestart
@@ -86,6 +93,7 @@ Rdev
 Reexec
 Rootfs
 Rumprun
+stylesheet
 STRICTATIME
 Seccomp
 Setns
@@ -133,6 +141,7 @@ bunnyfile
 bytemsg
 chttp
 clis
+cloudkernels
 cmainas
 Divyam
 cmdline
@@ -148,6 +157,9 @@ creack
 crictl
 crio
 criruntimeapi
+dasharray
+dashoffset
+defconfig
 devicemapper
 devmapper
 devmapper's
@@ -168,7 +180,9 @@ errdefs
 etfs
 execve
 execve's
+extrahead
 extldflags
+figcaption
 fprop
 fsdev
 fstype
@@ -185,6 +199,7 @@ govalidator
 groupid
 headerlink
 htmlmin
+htmltitle
 httpreply
 iface
 ifaces
@@ -204,7 +219,9 @@ javascripts
 johnp
 kata
 keystr
+kindnet
 knative
+knatives
 kourier
 kraftkit's
 kubelet
@@ -216,15 +233,18 @@ leasesapi
 libc
 libcontainer
 libseccomp
+libvirt
 licence
 licenced
 linenums
 linkmode
 logpipe
 logrus
+longterm
 lseek
 mand
 masq
+mdash
 mewz
 mkdocs
 mkdocstrings
@@ -240,6 +260,7 @@ ncli
 nerdctl
 netcli
 netdev
+netfilter
 netgo
 netlink
 netlog
@@ -258,20 +279,24 @@ nolint
 nomand
 noninteractive
 norelatime
+normpath
 nostrictatime
 nosuid
 nosymfollow
 nsenter
 nubificus
 oldroot
+opencode
 opencontainers
 origns
 osusergo
+pageshow
 paravirtual
 pids
 pluginid
 portmap
 posixacl
+posixpath
 prctl
 prebuild
 privs
@@ -286,6 +311,7 @@ ramfs
 rbind
 rdev
 rdinit
+rect
 reexec
 relatime
 resourcecontrol
@@ -299,9 +325,11 @@ rslave
 rumprun
 runbindable
 runp
+runtimeclass
 runtimeclasses
 runtimespec
 sandboxing
+scrollwrap
 seabios
 seccomp
 setgroup
@@ -313,6 +341,7 @@ sigaction
 sigreturn
 sigstr
 sirupsen
+srcset
 stretchr
 strictatime
 subtest
@@ -321,6 +350,7 @@ symfollow
 syscall
 syscalls
 systemcalls
+systrap
 tgkill
 timerfd
 timestamping
@@ -341,6 +371,7 @@ uniklog
 unikontainer
 unikontainers
 unikraft
+unpkg
 urandom
 userns
 urfave
@@ -355,6 +386,8 @@ virtio
 vishvananda
 vmcons
 vnet
+webp
+xlink
 yourdockerhubid
 zerolog
 overlayfs
@@ -371,6 +404,7 @@ cpus
 Virtiofs
 virtiofs
 virtiofsd
+nums
 numa
 memdev
 chardev

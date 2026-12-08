@@ -2,4 +2,9 @@
   # Uncomment the line below to ignore any configuration changes in `docs/`
   #ignore = "git diff --quiet origin/main -- ':!*.toml' ./docs/"
   ignore = "git diff --quiet origin/main ./docs/"
-  command = "pip3 install mkdocs mkdocs-material mkdocs-section-index mkdocs-literate-nav && python3 -m mkdocs build"
+  command = "pip3 install --require-hashes -r requirements-build.txt && pip3 install --require-hashes --no-build-isolation -r requirements.txt && python3 -m mkdocs build --strict"
+
+# The hashes of requirements.txt were compiled for Python 3.12, the Python of
+# the publish_docs workflow
+[build.environment]
+  PYTHON_VERSION = "3.12"
