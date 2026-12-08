@@ -40,6 +40,7 @@ DEBUGFS
 TRACEFS
 EFIVARFS
 PSTOREFS
+backref
 BINFMTFS
 NSFS
 configfs
@@ -74,6 +75,7 @@ Nubificus
 POSTROUTING
 PRID
 PROJECTNAME
+Plex
 Poststart
 Poststop
 Prestart
@@ -86,6 +88,7 @@ Rdev
 Reexec
 Rootfs
 Rumprun
+stylesheet
 STRICTATIME
 Seccomp
 Setns
@@ -168,6 +171,7 @@ errdefs
 etfs
 execve
 execve's
+extrahead
 extldflags
 fprop
 fsdev
@@ -267,6 +271,7 @@ oldroot
 opencontainers
 origns
 osusergo
+pageshow
 paravirtual
 pids
 pluginid
@@ -302,6 +307,7 @@ runp
 runtimeclasses
 runtimespec
 sandboxing
+scrollwrap
 seabios
 seccomp
 setgroup
@@ -341,6 +347,7 @@ uniklog
 unikontainer
 unikontainers
 unikraft
+unpkg
 urandom
 userns
 urfave
@@ -371,6 +378,7 @@ cpus
 Virtiofs
 virtiofs
 virtiofsd
+nums
 numa
 memdev
 chardev
