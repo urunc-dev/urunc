@@ -143,7 +143,9 @@ have to start and scale like containers. For example:
 
 - **AI agents and untrusted code**: Each agent, tenant or piece of untrusted
   code runs in a sandbox of its own, with its own kernel, and is managed like
-  any other container.
+  any other container. The tutorials show how to [sandbox an AI
+  agent](tutorials/ai-agent.md) and how to use `urunc` as the runtime of [Agent
+  Sandbox](tutorials/agent-sandbox.md).
 - **Serverless and FaaS**: Short-lived functions start in lightweight
   sandboxes, with a boot time close to that of a plain container. `urunc` works
   with [Knative Serving](tutorials/knative.md).

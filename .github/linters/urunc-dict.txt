@@ -216,6 +216,7 @@ javascripts
 johnp
 kata
 keystr
+kindnet
 knative
 knatives
 kourier
@@ -281,6 +282,7 @@ nosymfollow
 nsenter
 nubificus
 oldroot
+opencode
 opencontainers
 origns
 osusergo
