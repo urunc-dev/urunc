@@ -88,10 +88,12 @@ theme:
 extra_css:
   - assets/stylesheets/theme.css
   - assets/stylesheets/nav.css
+  - assets/stylesheets/menus.css
   - assets/stylesheets/code.css
   - assets/stylesheets/components.css
 extra_javascript:
   - assets/javascripts/console-copy.js
+  - assets/javascripts/nav-menu.js
   - assets/javascripts/nav-parent.js
 
 markdown_extensions:
@@ -161,10 +163,12 @@ plugins:
       css_files:
           - assets/stylesheets/theme.css
           - assets/stylesheets/nav.css
+          - assets/stylesheets/menus.css
           - assets/stylesheets/code.css
           - assets/stylesheets/components.css
       js_files:
           - assets/javascripts/console-copy.js
+          - assets/javascripts/nav-menu.js
           - assets/javascripts/nav-parent.js
   - autorefs
 
