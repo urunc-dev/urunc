@@ -1,0 +1,161 @@
+/*
+ * Navigation: the sidebars, the drawer, the tabs and the section kicker
+ */
+
+/* A section with a page of its own has the color of the text, so its title
+ * reads as a link. The titles of the other sections stay gray labels. */
+@media screen and (min-width: 76.25em) {
+  .md-nav--primary .md-nav__item--section
+    > .md-nav__container > a.md-nav__link:not(.md-nav__link--active, :hover) {
+    color: var(--md-default-fg-color);
+  }
+
+  /* The sticky title of the tab masks the list with a hard edge. A blurred
+   * shadow in the page color leaves a faint darker band under the title. */
+  .md-nav--lifted > .md-nav__list > .md-nav__item--active > .md-nav__link {
+    box-shadow: 0 0 0 0.4rem var(--md-default-bg-color);
+  }
+
+  /* The sections inside a tab are kickers, as the group titles of the
+   * menus. A section with a page of its own ends in an arrow. */
+  .md-nav--primary .md-nav__item--section .md-nav__item--section
+    > label.md-nav__link,
+  .md-nav--primary .md-nav__item--section .md-nav__item--section
+    > .md-nav__container > a.md-nav__link {
+    font-family: var(--md-code-font-family);
+    font-size: 0.6rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+  }
+
+  .md-nav--primary .md-nav__item--section .md-nav__item--section
+    > label.md-nav__link,
+  .md-nav--primary .md-nav__item--section .md-nav__item--section
+    > .md-nav__container > a.md-nav__link:not(.md-nav__link--active, :hover) {
+    color: var(--urunc-kicker);
+  }
+
+  .md-nav--primary .md-nav__item--section .md-nav__item--section
+    > .md-nav__container > a.md-nav__link .md-ellipsis::after {
+    content: "\2192";
+    margin-left: 0.2rem;
+  }
+
+  /* The link of the current page takes the text color and the orange rule
+   * of the current tab, so the rule marks the current place. A page link
+   * and a kicker take the same mark. */
+  .md-nav--primary a.md-nav__link--active {
+    box-shadow: inset 0.1rem 0 var(--urunc-orange);
+    color: var(--md-default-fg-color);
+    padding-left: 0.4rem;
+  }
+}
+
+/* In the drawer the link of the current page takes the same mark, next to
+ * the text. The page of a section heads the level of the section, so the
+ * title of that level takes the mark as well. */
+@media screen and (max-width: 76.234375em) {
+  .md-nav--primary .md-nav__item > .md-nav__link--active,
+  .md-nav--primary .md-nav__container:has(> a.md-nav__link--active)
+    + .md-nav > .md-nav__title {
+    background-image: linear-gradient(var(--urunc-orange), var(--urunc-orange));
+    background-position: 0 calc(100% - 0.8rem);
+    background-repeat: no-repeat;
+    background-size: 0.1rem 1.2rem;
+    color: var(--md-default-fg-color);
+  }
+
+  .md-nav--primary .md-nav__item > .md-nav__link--active {
+    background-position: 0 50%;
+  }
+}
+
+/* A nested level of the drawer names its parent level next to the back
+ * arrow, as a kicker */
+@media screen and (max-width: 76.234375em) {
+  .md-nav--primary .md-nav__title[data-parent]::before {
+    color: var(--md-default-fg-color--light);
+    content: attr(data-parent);
+    font-family: var(--md-code-font-family);
+    font-size: 0.6rem;
+    font-weight: 700;
+    left: 2.8rem;
+    letter-spacing: 0.01em;
+    line-height: 2.4rem;
+    overflow: hidden;
+    position: absolute;
+    right: 0.8rem;
+    text-overflow: ellipsis;
+    top: 0.4rem;
+    white-space: nowrap;
+  }
+}
+
+/*
+ * Menus of the tabs
+ */
+
+/* The tabs show from 960px. Below 1220px the sidebar stays in the drawer,
+ * so the table of contents and anchors keep clear of the taller header. */
+@media screen and (min-width: 60em) and (max-width: 76.234375em) {
+  .md-tabs {
+    display: block;
+  }
+
+  .md-header--lifted ~ .md-container .md-sidebar--secondary {
+    top: 4.8rem;
+  }
+
+  .md-header--lifted ~ .md-container .md-typeset :target {
+    --md-scroll-margin: 6rem;
+  }
+
+  /* The wide menu of the last tab opens to the left, inside the window */
+  .md-tabs__item--menu:last-child > .urunc-menu--groups {
+    left: auto;
+    right: 0;
+  }
+}
+
+/* A line in the accent color marks the tab of the current section, so the
+ * current tab does not look like a tab under the pointer */
+.md-tabs__item--active {
+  box-shadow: inset 0 -0.1rem var(--md-accent-fg-color);
+}
+
+/* A keyboard focus on a tab shows the same ring as the buttons. The down
+ * arrow key then opens the menu of the tab. */
+.md-tabs__link:focus-visible {
+  outline: 0.1rem solid var(--md-accent-fg-color);
+  outline-offset: 0.15rem;
+}
+
+/* Sections: a heading and one idea each */
+:root {
+  --urunc-kicker: var(--urunc-teal);
+}
+
+@media screen {
+  [data-md-color-scheme="slate"] {
+    --urunc-kicker: #8fd0c4;
+  }
+}
+
+/* Below 960px the tab bar is hidden, so an inner page names its section
+ * above the title, in a small mono kicker */
+.md-typeset .urunc-section-kicker {
+  color: var(--urunc-kicker);
+  font-family: var(--md-code-font-family);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1.4;
+  margin: 0 0 0.5rem;
+}
+
+/* The kicker of the 404 page has no tab to stand in for, so it stays */
+@media screen and (min-width: 60em) {
+  .md-typeset .urunc-section-kicker:not(.urunc-section-kicker--404) {
+    display: none;
+  }
+}
