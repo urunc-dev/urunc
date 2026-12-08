@@ -14,11 +14,15 @@ In this section we include some end-to-end guides on deploying
   scratch and prepare its nodes for `urunc`.
 - [urunc with Knative](knative.md): deploy Knative Serving with `urunc`
   support and run unikernels as serverless services.
+- [urunc with Agent Sandbox](agent-sandbox.md): use `urunc` as the runtime of
+  the sandboxes that Agent Sandbox manages.
 
 ## Workloads
 
 - [Running existing containers over Linux](existing-container-linux.md): boot
   the rootfs of an existing container image on top of a minimal Linux kernel.
+- [Sandboxing an AI agent](ai-agent.md): run a coding agent inside a microVM,
+  with access only to the directory that we share.
 - [Running FreeBSD workloads](freebsd-workloads.md): run an application over
   FreeBSD as a microVM.
 - [Running vAccel-enabled containers](Running-vaccel-with-urunc.md): give
