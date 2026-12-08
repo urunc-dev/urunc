@@ -1,4 +1,4 @@
-# Running urunc with kind (Kubernetes in Docker)
+# urunc with kind
 
 This tutorial sets up `urunc` in a `kind` (Kubernetes in Docker) cluster and
 deploys a test NGINX unikernel.
@@ -7,7 +7,7 @@ deploys a test NGINX unikernel.
 
 - **Tools**: Docker Engine, `kind` and `kubectl`.
 - **Host**: An x86_64 host with KVM. The NGINX unikernel of this tutorial is
-  built for x86_64 and runs on Qemu with KVM.
+  built for x86_64 and runs on QEMU with KVM.
 
 ## Overview
 
@@ -23,8 +23,9 @@ with the `urunc` RuntimeClass and replies to a request from the host.
 
 Check that the host provides `/dev/kvm`:
 
-```bash
-ls -l /dev/kvm
+```console
+$ ls -l /dev/kvm
+crw-rw---- 1 root kvm 10, 232 Dec  2 22:31 /dev/kvm
 ```
 
 If the device does not exist, enable virtualization in the BIOS and load the
@@ -69,11 +70,10 @@ If the device does not exist, enable virtualization in the BIOS and load the
 
 4. **Verify KVM access**:
 
-    ```bash
-    docker exec urunc-test-control-plane ls /dev/kvm
+    ```console
+    $ docker exec urunc-test-control-plane ls /dev/kvm
+    /dev/kvm
     ```
-
-    The output should be `/dev/kvm`.
 
 ### Step 2: Install urunc with urunc-deploy
 
@@ -181,7 +181,7 @@ section](How-to-urunc-on-k8s.md#urunc-deploy) of the Kubernetes tutorial.
     unikernel needs a few seconds to boot, so run the command again if the
     output is empty. The output should end with lines similar to:
 
-    ```console
+    ```text
     Powered by
     o.   .o       _ _               __ _
     Oo   Oo  ___ (_) | __ __  __ _ ' _) :_

@@ -1,8 +1,8 @@
-# Running existing containers in `urunc` with Linux
+# Running existing containers over Linux
 
 While Linux is not a unikernel framework, it remains the most widely used kernel
 in cloud infrastructure. As a result, the majority of applications and services
-are built to run on Linux. At the same time, Linux has a very highly
+are built to run on Linux. At the same time, Linux has a highly
 configurable build system, and as proven by
 [Lupine](https://dl.acm.org/doi/10.1145/3342195.3387526), we can build tailored
 Linux kernels optimized for running a single application.
@@ -15,36 +15,147 @@ Overall, we need to do the following:
 
 1. Build or reuse a Linux kernel.
 2. (Optional but recommended) Build or fetch an init process.
-3. Prepare the final image by appending the Linux kernel (and init) and set up
-   `urunc` annotations.
+3. Prepare the final image by appending the Linux kernel (and init) and setting up
+   the `urunc` annotations.
 
 ## Linux kernel
 
 The main requirement for running existing containers on top of `urunc` is a
-Linux kernel. From `urunc`'s side there are no specific kernel configuration
-options required, but since Linux will run on virtual machine monitors like
-[Qemu](https://qemu.org),
-[Firecracker](https://github.com/firecracker-microvm/firecracker), or
-[Cloud-Hypervisor](https://www.cloudhypervisor.org/),
-the kernel
-should be configured with the necessary drivers (e.g., virtio devices).
+Linux kernel. `urunc` does not need much from it. However, Linux runs on top of
+a virtual machine monitor, such as [QEMU](https://qemu.org),
+[Firecracker](https://github.com/firecracker-microvm/firecracker) or
+[Cloud Hypervisor](https://www.cloudhypervisor.org/), so the kernel needs the
+drivers of the devices that the monitor provides (e.g. virtio devices).
 
-To simplify this, you can find
-[here](https://gist.github.com/cmainas/223e1525496dd2c8e08dbf8bab41df80) a
-sample x86 kernel configuration based on [Linux
-v6.14](https://github.com/torvalds/linux/tree/v6.14), which builds a minimal
-kernel around 13 MiB in size. Note that this configuration excludes features
-like cgroups and certain system calls, so additional customization may be
-required depending on your application.
+### Prebuilt kernels
 
-Alternatively, prebuilt kernels are available via the following container images:
+The [guest-images](https://github.com/urunc-dev/guest-images) repository
+builds Linux kernels from the latest longterm (LTS) release and publishes them
+as signed container images, with the kernel at `/.boot/kernel`:
 
-- `harbor.nbfc.io/nubificus/urunc/linux-kernel-qemu:v6.14`
-- `harbor.nbfc.io/nubificus/urunc/linux-kernel-firecracker:v6.14`
+- `ghcr.io/urunc-dev/guest-images/linux-kernel:generic`, the uncompressed
+  kernel (`vmlinux` on x86)
+- `ghcr.io/urunc-dev/guest-images/linux-kernel:generic-compressed`, the
+  compressed kernel (`bzImage` on x86)
 
-> NOTE: For cloud-hypervisor, users can use the Linux kernel image of Firecracker.
+The `generic` kernel is a general-purpose guest, with cgroups, namespaces,
+overlayfs and netfilter. Each image also carries the expanded `.config`, and
+its labels name the kernel.org tarball and the defconfig it was built from.
 
-Each image contains the Linux kernel binary at `/kernel`.
+[bunny](https://github.com/nubificus/bunny) uses the following images by
+default, again with the kernel at `/.boot/kernel`:
+
+- `harbor.nbfc.io/nubificus/bunny/linux-kernel-qemu:latest`
+- `harbor.nbfc.io/nubificus/bunny/linux-kernel-firecracker:latest`
+- `harbor.nbfc.io/nubificus/bunny/linux-kernel-cloud-hypervisor:latest`
+
+### Building a minimal kernel
+
+For a smaller kernel, we can start from `tinyconfig` and add only what `urunc`
+needs from the guest: PVH boot, a serial console, virtio devices over PCI and
+MMIO, networking from the `ip=` boot parameter, and an ext4, 9p or virtiofs
+root filesystem. It also leaves out the virtual terminal and the PS/2 keyboard
+and mouse, since probing for them delays the boot. The following fragment does that for x86_64:
+
+??? example "urunc.config"
+
+    ```text
+    # A minimal x86_64 guest for urunc, on top of `make tinyconfig`.
+
+    # Boot: 64-bit, PVH entry for Firecracker, Cloud Hypervisor and Qemu
+    CONFIG_64BIT=y
+    CONFIG_SMP=y
+    CONFIG_NR_CPUS=64
+    CONFIG_HYPERVISOR_GUEST=y
+    CONFIG_PARAVIRT=y
+    CONFIG_KVM_GUEST=y
+    CONFIG_PVH=y
+    CONFIG_ACPI=y
+    CONFIG_PCI=y
+    CONFIG_PCI_MSI=y
+
+    # Console on ttyS0, with only warnings and errors by default
+    CONFIG_PRINTK=y
+    CONFIG_PRINTK_TIME=y
+    CONFIG_CONSOLE_LOGLEVEL_DEFAULT=4
+    CONFIG_TTY=y
+    CONFIG_SERIAL_8250=y
+    CONFIG_SERIAL_8250_CONSOLE=y
+
+    # What applications and urunit expect from the kernel
+    CONFIG_MULTIUSER=y
+    CONFIG_BINFMT_ELF=y
+    CONFIG_BINFMT_SCRIPT=y
+    CONFIG_FUTEX=y
+    CONFIG_EPOLL=y
+    CONFIG_SIGNALFD=y
+    CONFIG_TIMERFD=y
+    CONFIG_EVENTFD=y
+    CONFIG_SHMEM=y
+    CONFIG_AIO=y
+    CONFIG_FILE_LOCKING=y
+    CONFIG_INOTIFY_USER=y
+    CONFIG_POSIX_TIMERS=y
+    CONFIG_BLK_DEV_INITRD=y
+    CONFIG_PROC_FS=y
+    CONFIG_SYSFS=y
+    CONFIG_TMPFS=y
+    CONFIG_DEVTMPFS=y
+    CONFIG_DEVTMPFS_MOUNT=y
+
+    # Virtio devices, over PCI (Qemu, Cloud Hypervisor) and MMIO (Firecracker)
+    CONFIG_VIRTIO_MENU=y
+    CONFIG_VIRTIO_PCI=y
+    CONFIG_VIRTIO_MMIO=y
+    CONFIG_VIRTIO_MMIO_CMDLINE_DEVICES=y
+    CONFIG_BLOCK=y
+    CONFIG_BLK_DEV=y
+    CONFIG_VIRTIO_BLK=y
+    CONFIG_NETDEVICES=y
+    CONFIG_NET_CORE=y
+    CONFIG_VIRTIO_NET=y
+
+    # Networking, configured from the ip= boot parameter
+    CONFIG_NET=y
+    CONFIG_UNIX=y
+    CONFIG_INET=y
+    CONFIG_IP_PNP=y
+    CONFIG_IPV6=y
+
+    # Root filesystems: block (ext4), 9p and virtiofs
+    CONFIG_EXT4_FS=y
+    CONFIG_NET_9P=y
+    CONFIG_NET_9P_VIRTIO=y
+    CONFIG_9P_FS=y
+    CONFIG_9P_FS_POSIX_ACL=y
+    CONFIG_FUSE_FS=y
+    CONFIG_VIRTIO_FS=y
+
+    # No virtual terminal and no PS/2 keyboard and mouse: probing for the mouse
+    # delays the boot by about 400 ms
+    # CONFIG_VT is not set
+    # CONFIG_ACPI_BUTTON is not set
+    # CONFIG_INPUT is not set
+    # CONFIG_SERIO is not set
+    ```
+
+Save it as `urunc.config` and build the kernel from the latest LTS release:
+
+```bash
+sudo apt install build-essential flex bison bc libelf-dev
+curl -LO https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.18.66.tar.xz
+tar -xf linux-6.18.66.tar.xz
+cp urunc.config linux-6.18.66/kernel/configs/
+cd linux-6.18.66
+make tinyconfig urunc.config
+make -j$(nproc) vmlinux
+```
+
+The resulting `vmlinux` is about 15 MiB, while the `generic` one is about
+23 MiB, and it boots on QEMU, Firecracker and Cloud Hypervisor. The
+configuration leaves out cgroups, namespaces, netfilter and other features
+that the application might need. In that case, add the respective options to
+the fragment and build again.
 
 ## Init process
 
@@ -58,32 +169,33 @@ However, this is not always reliable:
 - If the application exits, the system halts.
 - CLI argument handling may be incorrect: Linux does not natively support
   multi-word arguments via kernel boot parameters. Each space-separated word is
-treated as a separate argument.
-- A few necessary operations (such as mount /proc, set default route) might be
-  required before executing the application.
+  treated as a separate argument.
+- A few necessary operations (such as mounting `/proc` and setting the default
+  route) might be required before executing the application.
 - The Linux kernel can only handle a limited number of characters in its boot
   parameters. If too many or very long environment variables are passed, the
-  boot process will fail once that limit is exceeded. 
+  boot process will fail once that limit is exceeded.
 
 For all the above reasons, we strongly recommend using a dedicated init process.
-We provide [urunit](https://github.com/nubificus/urunit#); a lightweight init
+We provide [urunit](https://github.com/nubificus/urunit), a lightweight init
 designed specifically for `urunc`. It performs the following actions:
 
-1. Sets default route through eth0. This is necessary when we deploy
-   the container in a Kubernetes cluster, where there is a high chance that
-   the gateway of the container might be in a different subnet than the IP.
-   As a result, the Linux kernel will fail to set the gateway.
+1. Sets the default route through `eth0`, if the gateway is in a different subnet
+   than the IP of the container. This is often the case when we deploy
+   the container in a Kubernetes cluster and the Linux kernel would fail to set
+   the gateway.
 2. Reads the application command and its arguments from the configuration.
-3. Mounts `/proc` and `/sys`.
-4. Reads and sets the environment variables for the application execution
-5. Reads and sets the uid,gid and working directory for the application execution
-6. Acts as a reaper, cleaning up zombie processes.
+3. Mounts `/proc`, `/sys` and a tmpfs on `/tmp`.
+4. Reads and sets the environment variables for the application execution.
+5. Reads and sets the uid, gid and working directory for the application execution.
+6. Mounts the block volumes of the container.
+7. Acts as a reaper, cleaning up zombie processes.
 
 To pass the necessary information to
 [urunit](https://github.com/nubificus/urunit), `urunc` uses a configuration
 file that it passes to the VM with the following format:
 
-```
+```text title="Configuration of urunit"
 UES
 /* list of environment variables */
 UEE
@@ -94,6 +206,10 @@ WD:<working_dir>
 ARC:<number of arguments>
 ARV:<argument> /* one line per argument */
 UCE
+UBS
+ID:<serial id of the block device> /* one ID and MP pair per block volume */
+MP:<mountpoint>
+UBE
 ```
 
 In order to minimize the dependencies for the Linux kernel running as guest,
@@ -103,11 +219,11 @@ In order to minimize the dependencies for the Linux kernel running as guest,
 configuration file from `/sys/firmware/initrd`. In case the guest is configured
 to boot with a user-specified initrd, then `urunc` will archive in the cpio
 format the configuration file and concatenate it with the user-provided initrd.
-The Linux kernel is smart enough to handle concatenated initrd and hence the
+The Linux kernel can handle concatenated initrds and hence the
 configuration file will appear in the guest's rootfs.
 
 As a result, in case [urunit](https://github.com/nubificus/urunit) is used we
-strongly recommend to configure the Linux kernel setting the following
+strongly recommend configuring the Linux kernel with the following
 configuration options:
 
 - Support for initrd `CONFIG_BLK_DEV_INITRD`
@@ -116,31 +232,38 @@ configuration options:
 
 You can obtain [urunit](https://github.com/nubificus/urunit) in two ways:
 
-- Fetch a static binary from [urunit's release
-  page](https://github.com/nubificus/urunit/releases).
 - Via the container image: `harbor.nbfc.io/nubificus/urunit:latest`,
   with the binary located at `/urunit`.
+- Build a static binary from [urunit's
+  repository](https://github.com/nubificus/urunit#building).
+
+!!! warning
+
+    The binaries in [urunit's release
+    page](https://github.com/nubificus/urunit/releases) (v0.1.0) do not read the
+    configuration file and hence they cannot start the application with the
+    current version of `urunc`.
 
 ## Preparing the image
 
-To differentiate traditional containers from unikernels, `urunc` uses specific
+To differentiate traditional containers from guests, `urunc` uses specific
 [annotations](../package/index.md#annotations). Therefore, to run a container with
 a Linux kernel on `urunc`, these annotations must be configured, and the Linux
-kernel must be included in the container image’s root filesystem. To simplify
+kernel must be included in the container image's root filesystem. To simplify
 this process, we will use [bunny](https://github.com/nubificus/bunny).
 
 Another important aspect is preparing the root filesystem (rootfs). Since we're
 booting a full Linux virtual machine, a proper rootfs must be provided. There
 are three main ways to do this:
 
-1. Using directly the rootfs of the container's image (requires either a block based snapshotter or 9pfs/Virtiofs).
+1. Directly using the rootfs of the container's image (requires either a block based snapshotter or 9pfs/Virtiofs).
 2. Creating a block image out of a container's image rootfs.
 3. Creating an initrd.
 
 ### Using directly the container's rootfs
 
 The simplest way to boot an existing container with a Linux kernel on `urunc`
-is to reuse the container’s rootfs. This is possible either through shared-fs
+is to reuse the container's rootfs. This is possible either through shared-fs
 between the host and the Linux VM or by using devmapper as the snapshotter. In
 the latter case containerd's devmapper snapshotter will create a snapshot of
 the container's image in the form of a block image and `urunc` can then
@@ -149,7 +272,7 @@ directly attach this block image to the VM.
 To set up devmapper as a snapshotter please refer to the [installation
 guide](../installation.md#setting-and-configuring-devmapper).
 
-#### Preparing the container image.
+#### Preparing the container image
 
 In this case preparing the container image involves two key steps:
 
@@ -158,11 +281,11 @@ In this case preparing the container image involves two key steps:
 
 These tasks can be easily automated with [bunny](https://github.com/nubificus/bunny).
 
-Let's use as an example the `redis:alpine` container image using the Linux
-kernel from `harbor.nbfc.io/nubificus/urunc/linux-kernel-qemu:v6.14`. The
+Let's use as an example the `redis:alpine` container image with the Linux
+kernel from `harbor.nbfc.io/nubificus/bunny/linux-kernel-qemu:latest`. The
 respective `bunnyfile` would look like:
 
-```yaml
+```yaml title="bunnyfile"
 #syntax=harbor.nbfc.io/nubificus/bunny:latest
 version: v0.1
 
@@ -176,73 +299,92 @@ rootfs:
   type: raw
 
 kernel:
-  from: harbor.nbfc.io/nubificus/urunc/linux-kernel-qemu:v6.14
-  path: /kernel
+  from: harbor.nbfc.io/nubificus/bunny/linux-kernel-qemu:latest
+  path: /.boot/kernel
 
-cmdline: "/usr/local/bin/redis-server"
+entrypoint: ["/usr/local/bin/redis-server"]
+cmd: ["--port", "6379"]
 ```
+
+!!! note
+
+    [bunny](https://github.com/nubificus/bunny) keeps the entrypoint and the
+    command of the base image, if the `bunnyfile` does not set them. Therefore,
+    in order to not use the ones from `redis:alpine`, we set both fields.
 
 We can build the container with:
 
 ```bash
-docker build -f bunnyfile -t redis/apline/linux/qemu:latest .
+docker build -f bunnyfile -t redis/alpine/linux/qemu:latest .
 ```
 
 Alternatively, if the Linux kernel was built locally, we can update the kernel
 section of the bunnyfile to reference the local binary:
 
-```yaml
+```yaml title="bunnyfile"
 kernel:
   from: local
-  path: bzImage
+  path: vmlinux
 ```
 
-By default, this setup will run redis-server as the init process.  To include
-[urunit](https://github.com/nubificus/urunit) in the redis:alpine image, we can
-use the following Containerfile:
+This setup will run redis-server as the init process. To include
+[urunit](https://github.com/nubificus/urunit) in the rootfs, we can use the
+`include` field of the `bunnyfile`:
 
-```
-FROM harbor.nbfc.io/nubificus/urunit:latest AS init
-
-FROM redis:alpine
-
-COPY --from=init /urunit /urunit
-```
-
-> **NOTE**: We are working towards enabling the addition of extra files from the
-> `bunnyfile`. We will update this page once this feature is supported.
-
-After building the above container, make sure to specify it in the `from` field
-of rootfs in `bunnyfile`:
-
-```yaml
+```yaml title="bunnyfile"
 rootfs:
-  from: redis/urunit:alpine
+  from: redis:alpine
   type: raw
+  include:
+  - from: harbor.nbfc.io/nubificus/urunit:latest
+    source: /urunit
+    destination: /urunit
 ```
 
-At last we need to modify the `cmdline` section of `bunnyfile` to execute
-[urunit](https://github.com/nubificus/urunit):
+Finally, we need to modify the `entrypoint` and `cmd` fields of the `bunnyfile`
+to execute [urunit](https://github.com/nubificus/urunit):
 
-```yaml
-cmdline: "/urunit /usr/local/bin/redis-server"
+```yaml title="bunnyfile"
+entrypoint: ["/urunit"]
+cmd: ["/usr/local/bin/redis-server"]
+```
+
+Alternatively, we can use a Containerfile. In that case,
+[bunny](https://github.com/nubificus/bunny) targets Linux on top of QEMU by
+default and it adds the Linux kernel,
+[urunit](https://github.com/nubificus/urunit) and the `urunc` annotations on its
+own. For more information, please check the [bunny
+section](../package/index.md#bunny).
+
+```Dockerfile title="Containerfile"
+#syntax=harbor.nbfc.io/nubificus/bunny:latest
+FROM redis:alpine
+```
+
+We can build the container with:
+
+```bash
+docker build -f Containerfile -t redis/alpine/linux/qemu:latest .
 ```
 
 #### Running the container
 
 Unfortunately, Docker requires additional setup to work with the devmapper
 snapshotter. Therefore, in order to run the container using Docker, we can
-only use shared-fs.
+only use shared-fs. Alternatively, if we want to use devmapper as the
+snapshotter, we can use [nerdctl](https://github.com/containerd/nerdctl), which
+integrates seamlessly with containerd and supports devmapper out of the box.
+
+/// tab | Docker
 
 ```bash
-docker run --rm -it --runtime "io.containerd.urunc.v2" redis/apline/linux/qemu:latest
+docker run --rm -it --runtime "io.containerd.urunc.v2" redis/alpine/linux/qemu:latest
 ```
 
 Let's find the IP of the container:
+
 ```console
 $ docker inspect <CONTAINER ID> | grep IPAddress
-            "SecondaryIPAddresses": null,
-            "IPAddress": "172.17.0.2",
                     "IPAddress": "172.17.0.2",
 ```
 
@@ -252,23 +394,25 @@ and we should be able to ping it:
 ping -c 3 172.17.0.2
 ```
 
-Alternatively, if we want to use devmapper as the snapshotter, we can use
-[nerdctl](https://github.com/containerd/nerdctl), which integrates seamlessly
-with containerd and supports devmapper out of the box.
+///
 
-First, transfer the container image from Docker’s image store to containerd:
+/// tab | nerdctl
+
+First, transfer the container image from Docker's image store to containerd:
+
 ```bash
-docker save redis/apline/linux/qemu:latest | nerdctl load
+docker save redis/alpine/linux/qemu:latest | nerdctl load
 ```
 
-With the image now available in containerd, we’re ready to run the container
-using urunc and the devmapper snapshotter:
+With the image now available in containerd, we are ready to run the container
+using `urunc` and the devmapper snapshotter:
 
 ```bash
-nerdctl run --rm -it --snapshotter devmapper --runtime "io.containerd.urunc.v2" redis/apline/linux/qemu:latest
+nerdctl run --rm -it --snapshotter devmapper --runtime "io.containerd.urunc.v2" redis/alpine/linux/qemu:latest
 ```
 
 Let's find the IP of the container:
+
 ```console
 $ nerdctl inspect <CONTAINER ID> | grep IPAddress
             "IPAddress": "10.4.0.2",
@@ -282,54 +426,66 @@ and we should be able to ping it:
 ping -c 3 10.4.0.2
 ```
 
+///
+
 ### Using a block image
 
 If we have a block image that can be used as a rootfs, we can instruct `urunc`
 to pass this block image as a rootfs.
 
-#### Preparing the container image.
+#### Preparing the container image
 
-To prepare the container image we will need to first create block image. For
-that purpose, we will use `nginx:alpine` image and we will choose to run it on
+To prepare the container image, we first need to create a block image. For
+that purpose, we will use the `nginx:alpine` image and we will choose to run it on
 top of Firecracker. We can create the block image with the following steps:
 
 ```bash
-dd if=/dev/zero of=rootfs.ext2 bs=1 count=0 seek=60M
+dd if=/dev/zero of=rootfs.ext2 bs=1 count=0 seek=120M
 mkfs.ext2 rootfs.ext2
 mkdir tmp_mnt
-mount rootfs.ext2 tmp_mnt
+sudo mount rootfs.ext2 tmp_mnt
 docker export $(docker create nginx:alpine) -o nginx_alpine.tar
-tar -xf nginx_alpine.tar -C tmp_mnt
-wget -O tmp_mnt/urunit https://github.com/nubificus/urunit/releases/download/v0.1.0/urunit_x86_64 # If we want urunit as init
-chmod +x tmp_mnt/urunit # If we want urunit as init
-umount tmp_mnt
+sudo tar -xf nginx_alpine.tar -C tmp_mnt
+docker cp $(docker create harbor.nbfc.io/nubificus/urunit:latest):/urunit urunit # If we want urunit as init
+sudo install -m 755 urunit tmp_mnt/urunit
+sudo umount tmp_mnt
 ```
 
 Now we have a block image, `rootfs.ext2`, generated from the `nginx:alpine`
-container and including [urunit latest
-release](https://github.com/nubificus/urunit/releases/tag/v0.1.0). To
-package everything together, we will use a file with Containerfile-like syntax,
+container and including the latest [urunit](https://github.com/nubificus/urunit).
+We also need a Linux kernel, which we can copy from one of the above images:
+
+```bash
+docker cp $(docker create harbor.nbfc.io/nubificus/bunny/linux-kernel-firecracker:latest x):/.boot/kernel vmlinux
+```
+
+To package everything together, we will use a file with Containerfile-like syntax,
 just to demonstrate how to manually define the required annotations for `urunc`:
 
-```
+```Dockerfile title="Containerfile"
 #syntax=harbor.nbfc.io/nubificus/bunny:latest
 FROM scratch
 
 COPY vmlinux /kernel
-COPY nginx_rootfs.ext2 /rootfs.ext2
+COPY rootfs.ext2 /rootfs.ext2
 
 LABEL "com.urunc.unikernel.binary"="/kernel"
 LABEL "com.urunc.unikernel.unikernelType"="linux"
 LABEL "com.urunc.unikernel.block"="/rootfs.ext2"
 LABEL "com.urunc.unikernel.blkMntPoint"="/"
 LABEL "com.urunc.unikernel.hypervisor"="firecracker"
-CMD ["/urunit", "/usr/sbin/nginx", "-g", "daemon off;error_log stderr debug;"]
+CMD ["/usr/sbin/nginx", "-g", "daemon off;error_log stderr debug;"]
 ```
+
+[bunny](https://github.com/nubificus/bunny) prepends `/urunit` to the entrypoint
+of the container and hence we do not add it in `CMD`. If the block image does not
+include [urunit](https://github.com/nubificus/urunit), we need to add
+`LABEL "bunny.urunit"="false"`.
 
 We can build the container with:
 
 ```bash
-docker build -f Containerfile -t nginx/apline/linux/firecracker:latest .
+docker build -f Containerfile -t nginx/alpine/linux/firecracker:latest .
 ```
 
 #### Running the container
@@ -337,45 +493,50 @@ docker build -f Containerfile -t nginx/apline/linux/firecracker:latest .
 We can run the container with the following command:
 
 ```bash
-docker run --rm -it --runtime "io.containerd.urunc.v2" nginx/apline/linux/firecracker:latest
+docker run --rm -it --runtime "io.containerd.urunc.v2" nginx/alpine/linux/firecracker:latest
 ```
 
 Let's find the IP of the container:
+
 ```console
 $ docker inspect <CONTAINER ID> | grep IPAddress
-            "SecondaryIPAddresses": null,
-            "IPAddress": "172.17.0.2",
                     "IPAddress": "172.17.0.2",
 ```
 
 and we should be able to curl it:
 
-```console
-$ curl 172.17.0.2
-<!DOCTYPE html>
-<html>
-<head>
-<title>Welcome to nginx!</title>
-<style>
-html { color-scheme: light dark; }
-body { width: 35em; margin: 0 auto;
-font-family: Tahoma, Verdana, Arial, sans-serif; }
-</style>
-</head>
-<body>
-<h1>Welcome to nginx!</h1>
-<p>If you see this page, the nginx web server is successfully installed and
-working. Further configuration is required.</p>
-
-<p>For online documentation and support please refer to
-<a href="http://nginx.org/">nginx.org</a>.<br/>
-Commercial support is available at
-<a href="http://nginx.com/">nginx.com</a>.</p>
-
-<p><em>Thank you for using nginx.</em></p>
-</body>
-</html>
+```bash
+curl 172.17.0.2
 ```
+
+??? example "Expected output"
+
+    ```console
+    $ curl 172.17.0.2
+    <!DOCTYPE html>
+    <html>
+    <head>
+    <title>Welcome to nginx!</title>
+    <style>
+    html { color-scheme: light dark; }
+    body { width: 35em; margin: 0 auto;
+    font-family: Tahoma, Verdana, Arial, sans-serif; }
+    </style>
+    </head>
+    <body>
+    <h1>Welcome to nginx!</h1>
+    <p>If you see this page, the nginx web server is successfully installed and
+    working. Further configuration is required.</p>
+
+    <p>For online documentation and support please refer to
+    <a href="http://nginx.org/">nginx.org</a>.<br/>
+    Commercial support is available at
+    <a href="http://nginx.com/">nginx.com</a>.</p>
+
+    <p><em>Thank you for using nginx.</em></p>
+    </body>
+    </html>
+    ```
 
 ### Using initrd as a rootfs
 
@@ -383,29 +544,23 @@ Similarly to the previous approach, we can create an initrd instead of a block
 image to use as the root filesystem. To demonstrate this, we will use the
 `traefik/whoami` container image as an example.
 
-#### Preparing the container image.
+#### Preparing the container image
 
 First let's create the initrd:
 
 ```bash
 mkdir tmp_rootfs
 docker export $(docker create traefik/whoami) | tar -C tmp_rootfs/ -xvf -
-wget -O tmp_rootfs/urunit https://github.com/nubificus/urunit/releases/download/v0.1.0/urunit_x86_64 # If we want urunit as init
-chmod +x tmp_rootfs/urunit
+docker cp $(docker create harbor.nbfc.io/nubificus/urunit:latest):/urunit tmp_rootfs/urunit # If we want urunit as init
 cd tmp_rootfs
 find . | cpio -H newc -o > ../rootfs.initrd
 ```
 
-> **NOTE**: We are working towards enabling the creation of the initrd directly
-> from [bunny](https://github.com/nubificus/bunny). We will update this page
-> once this feature is supported.
-
 Now we have an initrd `rootfs.initrd` generated from `traefik/whoami` and with
-[urunit](https://github.com/nubificus/urunit) that we got from its [latest
-release](https://github.com/nubificus/urunit/releases/tag/v0.1.0).  In order to
-pack everything together, we can use the following `bunnyfile`:
+[urunit](https://github.com/nubificus/urunit) from its container image. In order
+to pack everything together, we can use the following `bunnyfile`:
 
-```
+```yaml title="bunnyfile"
 #syntax=harbor.nbfc.io/nubificus/bunny:latest
 version: v0.1
 
@@ -420,11 +575,46 @@ rootfs:
   path: rootfs.initrd
 
 kernel:
-  from: harbor.nbfc.io/nubificus/urunc/linux-kernel-firecracker:v6.14
-  path: /kernel
+  from: harbor.nbfc.io/nubificus/bunny/linux-kernel-firecracker:latest
+  path: /.boot/kernel
 
-cmdline: "/urunit /whoami"
+entrypoint: ["/urunit"]
+cmd: ["/whoami"]
 ```
+
+??? example "Creating the initrd with bunny"
+
+    Instead of manually creating the initrd,
+    [bunny](https://github.com/nubificus/bunny) can create it from a list of
+    files:
+
+    ```yaml title="bunnyfile"
+    #syntax=harbor.nbfc.io/nubificus/bunny:latest
+    version: v0.1
+
+    platforms:
+      framework: linux
+      monitor: firecracker
+      architecture: x86
+
+    rootfs:
+      from: scratch
+      type: initrd
+      include:
+      - from: traefik/whoami
+        source: /whoami
+        destination: /whoami
+      - from: harbor.nbfc.io/nubificus/urunit:latest
+        source: /urunit
+        destination: /urunit
+
+    kernel:
+      from: harbor.nbfc.io/nubificus/bunny/linux-kernel-firecracker:latest
+      path: /.boot/kernel
+
+    entrypoint: ["/urunit"]
+    cmd: ["/whoami"]
+    ```
 
 We can build the container with:
 
@@ -441,10 +631,9 @@ docker run --rm -it --runtime "io.containerd.urunc.v2" traefik/whoami/linux/fire
 ```
 
 Let's find the IP of the container:
+
 ```console
 $ docker inspect <CONTAINER ID> | grep IPAddress
-            "SecondaryIPAddresses": null,
-            "IPAddress": "172.17.0.2",
                     "IPAddress": "172.17.0.2",
 ```
 
@@ -452,12 +641,14 @@ and we should be able to curl it:
 
 ```console
 $ curl 172.17.0.2
-Hostname: urunc
+Hostname: <CONTAINER ID>
 IP: 127.0.0.1
+IP: ::1
 IP: 172.17.0.2
-RemoteAddr: 172.17.0.1:42684
+IP: fe80::1880:1fff:fec8:371e
+RemoteAddr: 172.17.0.1:35816
 GET / HTTP/1.1
 Host: 172.17.0.2
-User-Agent: curl/7.68.0
+User-Agent: curl/7.81.0
 Accept: */*
 ```
