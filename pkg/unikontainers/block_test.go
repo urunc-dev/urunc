@@ -15,6 +15,8 @@
 package unikontainers
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -67,6 +69,52 @@ func TestFindMountInfoEscapedPath(t *testing.T) {
 			assert.Equal(t, "/dev/sdb1", blockDev.Source)
 			assert.Equal(t, "ext4", blockDev.FsType)
 			assert.Equal(t, tt.path, blockDev.MountPoint)
+		})
+	}
+}
+
+// TestExtractBootFilesTwice runs extractBootFiles twice on the same rootfs, as
+// a restart of the same container does. Both runs must succeed, leave the
+// boot files in the rootfs and overwrite the files that the first run left
+// in the target.
+func TestExtractBootFilesTwice(t *testing.T) {
+	tests := []struct {
+		name   string
+		initrd string
+	}{
+		{name: "without initrd", initrd: ""},
+		{name: "with initrd", initrd: "/unikernel/initrd"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rootfs := t.TempDir()
+			target := t.TempDir()
+			files := []string{"/unikernel/app.spt", "/urunc.json"}
+			if tt.initrd != "" {
+				files = append(files, tt.initrd)
+			}
+
+			for i, content := range []string{"first run content", "second"} {
+				for _, f := range files {
+					src := filepath.Join(rootfs, f)
+					assert.NoError(t, os.MkdirAll(filepath.Dir(src), 0o755))
+					assert.NoError(t, os.WriteFile(src, []byte(f+content), 0o600))
+				}
+
+				err := extractBootFiles(rootfs, target, files[0], files[1], tt.initrd)
+				assert.NoError(t, err, "run %d", i+1)
+
+				for _, f := range files {
+					srcData, err := os.ReadFile(filepath.Join(rootfs, f))
+					assert.NoError(t, err, "run %d: %s must stay in the rootfs", i+1, f)
+					assert.Equal(t, f+content, string(srcData), "run %d: source %s", i+1, f)
+
+					dstData, err := os.ReadFile(filepath.Join(target, f))
+					assert.NoError(t, err, "run %d: %s must be in the target", i+1, f)
+					assert.Equal(t, f+content, string(dstData), "run %d: target %s", i+1, f)
+				}
+			}
 		})
 	}
 }
