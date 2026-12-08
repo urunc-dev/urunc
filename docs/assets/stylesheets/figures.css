@@ -1,0 +1,144 @@
+/*
+ * Figures and recordings
+ */
+
+/*
+ * Images per color scheme
+ */
+
+[data-md-color-scheme="urunc"] img[src$="#only-dark"],
+[data-md-color-scheme="urunc"] img[src$="#gh-dark-mode-only"] {
+  display: none;
+}
+
+/* A hidden image must not leave an empty link behind */
+[data-md-color-scheme="urunc"] a:has(> img[src$="#only-dark"]) {
+  display: none;
+}
+
+/* The dark scheme applies to screens only, as in Material. Print falls
+ * back to the light colors, so print shows the light images. */
+@media screen {
+  [data-md-color-scheme="slate"] img[src$="#only-light"],
+  [data-md-color-scheme="slate"] img[src$="#gh-light-mode-only"],
+  [data-md-color-scheme="slate"] a:has(> img[src$="#only-light"]) {
+    display: none;
+  }
+}
+
+@media print {
+  img[src$="#only-dark"],
+  img[src$="#gh-dark-mode-only"],
+  a:has(> img[src$="#only-dark"]) {
+    display: none;
+  }
+}
+
+.md-typeset figure {
+  margin: 2em auto;
+  max-width: 44rem;
+  width: 100%;
+}
+
+.md-typeset figure img {
+  height: auto;
+  width: 100%;
+}
+
+.md-typeset figure a:has(img[src$=".gif"]) {
+  background-color: var(--urunc-term);
+  background-image:
+    linear-gradient(var(--urunc-term-grid) 0.05rem, transparent 0.05rem),
+    linear-gradient(90deg, var(--urunc-term-grid) 0.05rem, transparent 0.05rem);
+  background-size: 1.2rem 1.2rem;
+  display: block;
+  isolation: isolate;
+  max-width: 100%;
+  width: fit-content;
+}
+
+.md-typeset figure img[src$=".gif"] {
+  display: block;
+  mix-blend-mode: lighten;
+}
+
+/* The picture around a recording only picks the still for reduced motion
+ * (docs/hooks/recordings.py), so the picture adds no box of its own */
+.md-typeset figure picture {
+  display: contents;
+}
+
+/* Print shows a second image with the still. A browser keeps the source of
+ * a picture that it picked for the screen when it prints, so the switch is
+ * done here. */
+.md-typeset figure img.urunc-still {
+  display: none;
+  mix-blend-mode: lighten;
+}
+
+@media print {
+  .md-typeset figure:has(img.urunc-still) {
+    break-inside: avoid;
+  }
+
+  .md-typeset figure img[src$=".gif"] {
+    display: none;
+  }
+
+  .md-typeset figure img.urunc-still {
+    display: block;
+  }
+}
+
+.md-typeset figcaption {
+  max-width: none;
+}
+
+/* A drawn figure has a second, narrow drawing for phones. A screen shows
+ * one of the two, and print shows the wide one. The links hide with their
+ * images, so no empty link is left behind. */
+@media print, screen and (min-width: 45em) {
+  .md-typeset a.only-narrow {
+    display: none;
+  }
+}
+
+@media screen and (max-width: 44.984375em) {
+  .md-typeset a.only-wide {
+    display: none;
+  }
+
+  /* The narrow drawing is 360 units wide and grows up to that size, so its
+   * labels keep the scale of the labels of the other figures */
+  .md-typeset figure a.only-narrow img {
+    display: block;
+    margin-inline: auto;
+    max-width: 18rem;
+  }
+
+  /* On the home page the drawing keeps the left edge of the heading */
+  .md-typeset .home figure a.only-narrow img {
+    margin-inline: 0;
+  }
+
+  /* A recording keeps a readable size and scrolls sideways. Only the
+   * recording scrolls, so the caption stays in view. The sheet ends with a
+   * hard edge in the column, and the cut command invites the scroll. */
+  .md-typeset figure:has(img[src$=".gif"]) > p {
+    overflow-x: auto;
+  }
+
+  .md-typeset figure img[src$=".gif"] {
+    max-width: none;
+    width: 36rem;
+  }
+
+  .md-typeset figure a:has(img[src$=".gif"]) {
+    max-width: none;
+  }
+}
+
+/* Figures and recordings link to the full-size file, for small screens */
+.md-typeset a:is([href$=".svg"], [href$=".gif"]):has(img) {
+  cursor: zoom-in;
+}
