@@ -184,7 +184,8 @@ kubectl apply -k https://github.com/urunc-dev/urunc//deployment/urunc-deploy/uru
 ```
 
 Wait for the cleanup to finish on every node. The cleanup Pod restarts
-`containerd`, removes the `urunc.io/urunc-runtime` label from its node, and
+`containerd`, removes the `urunc` binaries and configuration, removes the
+`urunc.io/urunc-runtime` label from its node, and
 then exits on its own. The cleanup is complete once no node has the label
 anymore, i.e. the following command prints `No resources found`:
 
@@ -240,7 +241,8 @@ kubectl apply -f https://raw.githubusercontent.com/urunc-dev/urunc/main/deployme
 ```
 
 Wait for the cleanup to finish on every node. The cleanup Pod restarts
-`containerd`, removes the `urunc.io/urunc-runtime` label from its node, and
+`containerd`, removes the `urunc` binaries and configuration, removes the
+`urunc.io/urunc-runtime` label from its node, and
 then exits on its own. The cleanup is complete once no node has the label
 anymore, i.e. the following command prints `No resources found`:
 
