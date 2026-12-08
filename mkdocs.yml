@@ -100,6 +100,24 @@ extra_javascript:
   - assets/javascripts/nav-parent.js
   - assets/javascripts/picker.js
 
+extra:
+  # Only the build of urunc.io sets URUNC_ANALYTICS=google, so previews and
+  # local builds send no analytics. docs/hooks/consent.py drops the consent
+  # from those builds.
+  analytics:
+    provider: !ENV [URUNC_ANALYTICS, ""]
+    property: G-VR7JV2H0F0
+  consent:
+    title: Cookie consent
+    description: >-
+      urunc.io uses Google Analytics to count visits and to see which pages
+      people read. The counts help the maintainers improve the documentation.
+      Google Analytics sets cookies only after a visitor accepts.
+    actions:
+      - accept
+      - reject
+      - manage
+
 markdown_extensions:
   - admonition
   - attr_list
@@ -180,5 +198,6 @@ plugins:
   - autorefs
 
 hooks:
+  - docs/hooks/consent.py
   - docs/hooks/copyright.py
   - docs/hooks/recordings.py
