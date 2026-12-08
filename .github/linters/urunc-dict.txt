@@ -155,6 +155,8 @@ creack
 crictl
 crio
 criruntimeapi
+dasharray
+dashoffset
 defconfig
 devicemapper
 devmapper
@@ -239,6 +241,7 @@ longterm
 lseek
 mand
 masq
+mdash
 mewz
 mkdocs
 mkdocstrings
@@ -305,6 +308,7 @@ ramfs
 rbind
 rdev
 rdinit
+rect
 reexec
 relatime
 resourcecontrol
@@ -380,6 +384,7 @@ vishvananda
 vmcons
 vnet
 webp
+xlink
 yourdockerhubid
 zerolog
 overlayfs
