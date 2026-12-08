@@ -151,7 +151,7 @@ have to start and scale like containers. For example:
   job remains a container image in the existing pipelines and registries.
 - **Edge and small devices**: Small guests fit the limited resources of edge
   devices. A Raspberry Pi 5 with 8 GB of RAM [ran up to 430
-  pods](https://nubificus.co.uk/blog/runtime_benchmarking_rpi/) with `urunc`.
+  pods](benchmarks.md#density-on-a-raspberry-pi) with `urunc`.
 - **BSD workloads on Linux**: [FreeBSD
   applications](tutorials/freebsd-workloads.md) run as OCI containers on Linux
   hosts, next to Linux containers.
