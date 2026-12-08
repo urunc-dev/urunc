@@ -91,6 +91,10 @@ Apart from the above, `urunc` accepts the following optional annotations:
   information, please check the [vAccel
   tutorial](../tutorials/Running-vaccel-with-urunc.md).
 
+Not every guest can run on top of every monitor. The supported combinations
+are listed in the [supported
+platforms](../supported-platforms.md).
+
 Due to the fact that [Docker](https://www.docker.com/) and some high-level
 container runtimes do not pass the image annotations to the underlying container
 runtime, `urunc` can also read the above information from a file inside the
