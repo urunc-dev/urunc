@@ -24,12 +24,13 @@ repo_name: urunc-dev/urunc
 
 not_in_nav: /index.md
 
-# The templates, the hooks and the variables are read by the build, but they
-# are not pages of the site
+# The templates, the hook, the variables and the tapes (the sources of the
+# recordings) are read by the build, but they are not pages of the site
 exclude_docs: |
   /overrides/
   /hooks/
   /variables/
+  *.tape
 
 theme:
   name: material
@@ -87,6 +88,7 @@ theme:
 
 extra_css:
   - assets/stylesheets/theme.css
+  - assets/stylesheets/figures.css
   - assets/stylesheets/nav.css
   - assets/stylesheets/menus.css
   - assets/stylesheets/code.css
@@ -162,6 +164,7 @@ plugins:
       cache_safe: true
       css_files:
           - assets/stylesheets/theme.css
+          - assets/stylesheets/figures.css
           - assets/stylesheets/nav.css
           - assets/stylesheets/menus.css
           - assets/stylesheets/code.css
@@ -174,3 +177,4 @@ plugins:
 
 hooks:
   - docs/hooks/copyright.py
+  - docs/hooks/recordings.py

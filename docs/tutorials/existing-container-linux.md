@@ -18,6 +18,22 @@ Overall, we need to do the following:
 3. Prepare the final image by appending the Linux kernel (and init) and setting up
    the `urunc` annotations.
 
+<figure markdown>
+[![A terminal that builds an image for urunc from redis:alpine with bunny, runs it with Docker and pings it](../assets/images/urunc-linux.gif){ loading=lazy width=1120 height=600 }](../assets/images/urunc-linux.gif)
+<figcaption>An existing Redis image over a Linux kernel and QEMU, with bunny</figcaption>
+</figure>
+
+???+ example "The commands of the recording"
+
+    ```bash
+    cat Containerfile
+    docker build -q -f Containerfile -t redis-urunc .
+    docker run -d --name redis --runtime io.containerd.urunc.v2 redis-urunc
+    docker inspect redis | grep IPAddress
+    redis-cli -h 172.17.0.2 ping
+    ps -C qemu-system-x86_64 -o pid,comm
+    ```
+
 ## Linux kernel
 
 The main requirement for running existing containers on top of `urunc` is a

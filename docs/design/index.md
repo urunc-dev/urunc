@@ -29,6 +29,13 @@ guest through the sandbox monitor. Moreover, `urunc` does not
 require any modifications in the unikernel framework and hence all unikernel
 frameworks and similar technologies can easily integrate with `urunc`.
 
+<figure markdown>
+[![With Docker, the docker CLI talks to dockerd, which uses containerd. nerdctl talks to containerd directly. In Kubernetes, the kubelet asks containerd through CRI to start a pod with the urunc runtime class. In all cases, containerd starts containerd-shim-urunc-v2, which invokes urunc. urunc executes the monitor that boots the guest, and hands the pause container and other containers that are not for urunc over to runc.](../assets/images/urunc-stack-light.svg#only-light){ width="736" height="606" loading="lazy" }](../assets/images/urunc-stack-light.svg){ .only-wide }
+[![With Docker, the docker CLI talks to dockerd, which uses containerd. nerdctl talks to containerd directly. In Kubernetes, the kubelet asks containerd through CRI to start a pod with the urunc runtime class. In all cases, containerd starts containerd-shim-urunc-v2, which invokes urunc. urunc executes the monitor that boots the guest, and hands the pause container and other containers that are not for urunc over to runc.](../assets/images/urunc-stack-dark.svg#only-dark){ width="736" height="606" loading="lazy" }](../assets/images/urunc-stack-dark.svg){ .only-wide }
+[![With Docker, the docker CLI talks to dockerd, which uses containerd. nerdctl talks to containerd directly. In Kubernetes, the kubelet asks containerd through CRI to start a pod with the urunc runtime class. In all cases, containerd starts containerd-shim-urunc-v2, which invokes urunc. urunc executes the monitor that boots the guest, and hands the pause container and other containers that are not for urunc over to runc.](../assets/images/urunc-stack-narrow-light.svg#only-light){ width="360" height="630" loading="lazy" }](../assets/images/urunc-stack-narrow-light.svg){ .only-narrow }
+[![With Docker, the docker CLI talks to dockerd, which uses containerd. nerdctl talks to containerd directly. In Kubernetes, the kubelet asks containerd through CRI to start a pod with the urunc runtime class. In all cases, containerd starts containerd-shim-urunc-v2, which invokes urunc. urunc executes the monitor that boots the guest, and hands the pause container and other containers that are not for urunc over to runc.](../assets/images/urunc-stack-narrow-dark.svg#only-dark){ width="360" height="630" loading="lazy" }](../assets/images/urunc-stack-narrow-dark.svg){ .only-narrow }
+</figure>
+
 ## Execution flow
 
 The process of starting a new container with `urunc` starts at the
@@ -54,6 +61,15 @@ high-level runtime (`containerd`):
   through `urunc` (e.g. stopping, restarting, or deleting the container).
 
 ## The container
+
+The following figure shows the components of a `urunc` container:
+
+<figure markdown>
+[![urunc runs the monitor inside the namespaces of the container, with a dedicated rootfs that contains the monitor binary, the devices that it needs and the rootfs of the container. The traffic of the network interface of the container is redirected with tc to a tap device of the guest. The snapshot of the container reaches the guest as a block device, through virtiofs or 9pfs, or the guest uses an initrd from the image.](../assets/images/urunc-architecture-light.svg#only-light){ width="736" height="600" loading="lazy" }](../assets/images/urunc-architecture-light.svg){ .only-wide }
+[![urunc runs the monitor inside the namespaces of the container, with a dedicated rootfs that contains the monitor binary, the devices that it needs and the rootfs of the container. The traffic of the network interface of the container is redirected with tc to a tap device of the guest. The snapshot of the container reaches the guest as a block device, through virtiofs or 9pfs, or the guest uses an initrd from the image.](../assets/images/urunc-architecture-dark.svg#only-dark){ width="736" height="600" loading="lazy" }](../assets/images/urunc-architecture-dark.svg){ .only-wide }
+[![urunc runs the monitor inside the namespaces of the container, with a dedicated rootfs that contains the monitor binary, the devices that it needs and the rootfs of the container. The traffic of the network interface of the container is redirected with tc to a tap device of the guest. The snapshot of the container reaches the guest as a block device, through virtiofs or 9pfs, or the guest uses an initrd from the image.](../assets/images/urunc-architecture-narrow-light.svg#only-light){ width="360" height="808" loading="lazy" }](../assets/images/urunc-architecture-narrow-light.svg){ .only-narrow }
+[![urunc runs the monitor inside the namespaces of the container, with a dedicated rootfs that contains the monitor binary, the devices that it needs and the rootfs of the container. The traffic of the network interface of the container is redirected with tc to a tap device of the guest. The snapshot of the container reaches the guest as a block device, through virtiofs or 9pfs, or the guest uses an initrd from the image.](../assets/images/urunc-architecture-narrow-dark.svg#only-dark){ width="360" height="808" loading="lazy" }](../assets/images/urunc-architecture-narrow-dark.svg){ .only-narrow }
+</figure>
 
 ## Networking
 
