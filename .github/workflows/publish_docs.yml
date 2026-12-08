@@ -45,7 +45,10 @@ jobs:
           pip3 install --require-hashes --no-build-isolation -r requirements.txt
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
+      # Analytics are turned on only for urunc.io, see mkdocs.yml
       - name: Build MkDocs site
+        env:
+          URUNC_ANALYTICS: google
         run: mkdocs build --strict --site-dir site
 
       - name: Upload site
