@@ -9,6 +9,13 @@ such workloads using familiar cloud-native practices.
 The main goal of `urunc` is to bridge the gap between unikernels and
 containerized environments and to become "runc for unikernels".
 
+<figure markdown>
+[![A client runs a container with Docker, nerdctl or Kubernetes. On the host, containerd pulls the image from a registry and starts the urunc shim, which invokes urunc. For every container, urunc executes a monitor with the guest and the application. The pause container of a pod and the other containers that are not for urunc are handed over to runc.](assets/images/urunc-overview-light.svg#only-light){ width="736" height="482" loading="lazy" }](assets/images/urunc-overview-light.svg){ .only-wide }
+[![A client runs a container with Docker, nerdctl or Kubernetes. On the host, containerd pulls the image from a registry and starts the urunc shim, which invokes urunc. For every container, urunc executes a monitor with the guest and the application. The pause container of a pod and the other containers that are not for urunc are handed over to runc.](assets/images/urunc-overview-dark.svg#only-dark){ width="736" height="482" loading="lazy" }](assets/images/urunc-overview-dark.svg){ .only-wide }
+[![A client runs a container with Docker, nerdctl or Kubernetes. On the host, containerd pulls the image from a registry and starts the urunc shim, which invokes urunc. For every container, urunc executes a monitor with the guest and the application. The pause container of a pod and the other containers that are not for urunc are handed over to runc.](assets/images/urunc-overview-narrow-light.svg#only-light){ width="360" height="682" loading="lazy" }](assets/images/urunc-overview-narrow-light.svg){ .only-narrow }
+[![A client runs a container with Docker, nerdctl or Kubernetes. On the host, containerd pulls the image from a registry and starts the urunc shim, which invokes urunc. For every container, urunc executes a monitor with the guest and the application. The pause container of a pod and the other containers that are not for urunc are handed over to runc.](assets/images/urunc-overview-narrow-dark.svg#only-dark){ width="360" height="682" loading="lazy" }](assets/images/urunc-overview-narrow-dark.svg){ .only-narrow }
+</figure>
+
 ## Terminology
 
 The documentation uses the following terms:
@@ -48,6 +55,14 @@ OCI images and can be stored in any registry.
 The containers that are not packaged for `urunc`, such as the pause container
 and the sidecars of a pod, are handed over to `runc`. As a result, both kinds of
 containers can live in the same pod.
+
+<figure markdown>
+[![In a pod with the urunc runtime class, the container of the workload runs inside a guest, a VM or a sandbox, and its process on the host is the monitor. The sidecars and the pause container of the pod are plain containers on the kernel of the host. The kubelet asks containerd through CRI, containerd starts the urunc shim and the shim invokes urunc for every container. urunc executes the monitor for the workload and hands the other containers over to runc.](assets/images/urunc-pod-light.svg#only-light){ width="736" height="612" loading="lazy" }](assets/images/urunc-pod-light.svg){ .only-wide }
+[![In a pod with the urunc runtime class, the container of the workload runs inside a guest, a VM or a sandbox, and its process on the host is the monitor. The sidecars and the pause container of the pod are plain containers on the kernel of the host. The kubelet asks containerd through CRI, containerd starts the urunc shim and the shim invokes urunc for every container. urunc executes the monitor for the workload and hands the other containers over to runc.](assets/images/urunc-pod-dark.svg#only-dark){ width="736" height="612" loading="lazy" }](assets/images/urunc-pod-dark.svg){ .only-wide }
+[![In a pod with the urunc runtime class, the container of the workload runs inside a guest, a VM or a sandbox, and its process on the host is the monitor. The sidecars and the pause container of the pod are plain containers on the kernel of the host. The kubelet asks containerd through CRI, containerd starts the urunc shim and the shim invokes urunc for every container. urunc executes the monitor for the workload and hands the other containers over to runc.](assets/images/urunc-pod-narrow-light.svg#only-light){ width="360" height="666" loading="lazy" }](assets/images/urunc-pod-narrow-light.svg){ .only-narrow }
+[![In a pod with the urunc runtime class, the container of the workload runs inside a guest, a VM or a sandbox, and its process on the host is the monitor. The sidecars and the pause container of the pod are plain containers on the kernel of the host. The kubelet asks containerd through CRI, containerd starts the urunc shim and the shim invokes urunc for every container. urunc executes the monitor for the workload and hands the other containers over to runc.](assets/images/urunc-pod-narrow-dark.svg#only-dark){ width="360" height="666" loading="lazy" }](assets/images/urunc-pod-narrow-dark.svg){ .only-narrow }
+<figcaption>A pod with the urunc runtime class: the workload in a guest, the sidecars next to it</figcaption>
+</figure>
 
 ### The guest and the monitor that fit the application
 

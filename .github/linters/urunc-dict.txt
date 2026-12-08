@@ -177,6 +177,7 @@ etfs
 execve
 execve's
 extldflags
+figcaption
 fprop
 fsdev
 fstype
@@ -271,6 +272,7 @@ nolint
 nomand
 noninteractive
 norelatime
+normpath
 nostrictatime
 nosuid
 nosymfollow
@@ -286,6 +288,7 @@ pids
 pluginid
 portmap
 posixacl
+posixpath
 prctl
 prebuild
 privs
@@ -329,6 +332,7 @@ sigaction
 sigreturn
 sigstr
 sirupsen
+srcset
 stretchr
 strictatime
 subtest
@@ -373,6 +377,7 @@ virtio
 vishvananda
 vmcons
 vnet
+webp
 yourdockerhubid
 zerolog
 overlayfs

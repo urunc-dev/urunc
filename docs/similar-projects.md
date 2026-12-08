@@ -112,7 +112,16 @@ shows.
 
 ## At a glance
 
-The following table summarizes where the application runs with each project:
+The following figure and table summarize where the application runs with each
+project:
+
+<figure markdown>
+[![With runc, the application is a process on the kernel of the host. With gVisor, the application runs on the Sentry, a kernel in user space, next to the Gofer process. Kata Containers runs the containers of a pod and its agent on a Linux kernel in one VM. KubeVirt runs a guest operating system from a disk image in a VM, with QEMU and libvirt in the launcher pod. urunc boots one guest per container, a unikernel or a minimal kernel, and the monitor is the process of the container.](assets/images/urunc-compare-light.svg#only-light){ width="736" height="372" loading="lazy" }](assets/images/urunc-compare-light.svg){ .only-wide }
+[![With runc, the application is a process on the kernel of the host. With gVisor, the application runs on the Sentry, a kernel in user space, next to the Gofer process. Kata Containers runs the containers of a pod and its agent on a Linux kernel in one VM. KubeVirt runs a guest operating system from a disk image in a VM, with QEMU and libvirt in the launcher pod. urunc boots one guest per container, a unikernel or a minimal kernel, and the monitor is the process of the container.](assets/images/urunc-compare-dark.svg#only-dark){ width="736" height="372" loading="lazy" }](assets/images/urunc-compare-dark.svg){ .only-wide }
+[![With runc, the application is a process on the kernel of the host. With gVisor, the application runs on the Sentry, a kernel in user space, next to the Gofer process. Kata Containers runs the containers of a pod and its agent on a Linux kernel in one VM. KubeVirt runs a guest operating system from a disk image in a VM, with QEMU and libvirt in the launcher pod. urunc boots one guest per container, a unikernel or a minimal kernel, and the monitor is the process of the container.](assets/images/urunc-compare-narrow-light.svg#only-light){ width="360" height="970" loading="lazy" }](assets/images/urunc-compare-narrow-light.svg){ .only-narrow }
+[![With runc, the application is a process on the kernel of the host. With gVisor, the application runs on the Sentry, a kernel in user space, next to the Gofer process. Kata Containers runs the containers of a pod and its agent on a Linux kernel in one VM. KubeVirt runs a guest operating system from a disk image in a VM, with QEMU and libvirt in the launcher pod. urunc boots one guest per container, a unikernel or a minimal kernel, and the monitor is the process of the container.](assets/images/urunc-compare-narrow-dark.svg#only-dark){ width="360" height="970" loading="lazy" }](assets/images/urunc-compare-narrow-dark.svg){ .only-narrow }
+<figcaption>What runs inside the boundary of each project, and what runs on the host</figcaption>
+</figure>
 
 <div class="table-compare" markdown>
 

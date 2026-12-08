@@ -134,6 +134,23 @@ $ curl 172.17.0.2
 The second way to quickly start with `urunc` is to set up a high-level
 container runtime (e.g. [containerd](https://github.com/containerd/containerd)) and using [nerdctl](https://github.com/containerd/nerdctl/).
 
+<figure markdown>
+[![A terminal that runs Redis with nerdctl and urunc, pings it and shows that the snapshot of the container is the block device of solo5-hvt](assets/images/urunc-nerdctl.gif){ loading=lazy width=1120 height=600 }](assets/images/urunc-nerdctl.gif)
+<figcaption>Redis as a Rumprun unikernel over Solo5-hvt, with nerdctl and devmapper</figcaption>
+</figure>
+
+???+ example "The commands of the recording"
+
+    ```bash
+    sudo nerdctl run -d --name redis --snapshotter devmapper \
+        --runtime io.containerd.urunc.v2 \
+        harbor.nbfc.io/nubificus/urunc/redis-hvt-rumprun-raw:latest
+    sudo nerdctl ps --format "{{.Names}}: {{.Status}}"
+    sudo nerdctl inspect redis | grep IPAddress
+    redis-cli -h 10.4.0.2 ping
+    ps -C solo5-hvt -o args= | grep -o "\-\-block:[^ ]*"
+    ```
+
 ### Install a high-level container runtime
 
 The first step is to install [containerd](https://github.com/containerd/containerd) and
