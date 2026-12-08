@@ -1,0 +1,394 @@
+/*
+ * Notes, tables and cards
+ */
+
+/*
+ * Notes
+ */
+
+/* Close to the size of the body text, so that code in a note stays legible */
+.md-typeset :is(.admonition, details) {
+  border-radius: var(--urunc-radius);
+  font-size: 0.75rem;
+}
+
+/* Notes take the colors of the palette instead of the colors of the theme:
+ * a muted navy for notes, teal for examples and tips. Warnings are already
+ * orange. */
+:root {
+  --urunc-note: #4a6072;
+  --urunc-example: var(--urunc-teal);
+}
+
+@media screen {
+  [data-md-color-scheme="slate"] {
+    --urunc-note: #9fb3c2;
+    --urunc-example: #4fa3b0;
+  }
+}
+
+.md-typeset :is(.admonition, details):is(.note, .info) {
+  --urunc-callout: var(--urunc-note);
+}
+
+.md-typeset :is(.admonition, details):is(.example, .tip) {
+  --urunc-callout: var(--urunc-example);
+}
+
+.md-typeset :is(.admonition, details):is(.note, .info, .example, .tip) {
+  border-color: var(--urunc-callout);
+}
+
+.md-typeset :is(.note, .info, .example, .tip) > :is(.admonition-title, summary) {
+  background-color: color-mix(in srgb, var(--urunc-callout) 10%, transparent);
+}
+
+.md-typeset
+  :is(.note, .info, .example, .tip)
+  > :is(.admonition-title, summary)::before {
+  background-color: var(--urunc-callout);
+}
+
+.md-typeset
+  :is(.note, .info, .example, .tip)
+  > :is(.admonition-title, summary)::after {
+  color: var(--urunc-callout);
+}
+
+/* A focus inside a note glows in the color of the note. The selector
+ * matches the weight of the glow rules of Material and comes later. */
+.md-typeset :is(.admonition, details):is(.note, .info, .example, .tip):focus-within {
+  box-shadow: 0 0 0 0.2rem color-mix(in srgb, var(--urunc-callout) 10%, transparent);
+}
+
+/*
+ * Tables
+ */
+
+:root {
+  --urunc-table-head: #0015240d;
+  --urunc-table-stripe: #00152406;
+  --urunc-table-hover: #15616d14;
+  --urunc-table-mark: #ff7d0014;
+}
+
+@media screen {
+  [data-md-color-scheme="slate"] {
+    --urunc-table-head: #fafaff12;
+    --urunc-table-stripe: #fafaff06;
+    --urunc-table-hover: #15616d40;
+    --urunc-table-mark: #ff7d001f;
+  }
+}
+
+/* A wide table fades out at the right edge while more columns follow. A
+ * table that fits has no scroll timeline, so the fade stays off. The fade
+ * leaves over the last 2.4rem of the scroll, so a table that is only a few
+ * pixels too wide gets a fade of those few pixels. */
+@supports (animation-timeline: scroll()) {
+  .md-typeset .md-typeset__scrollwrap {
+    animation: urunc-scroll-fade linear both;
+    animation-range: calc(100% - 2.4rem) 100%;
+    animation-timeline: scroll(self inline);
+    mask-image: linear-gradient(to left, transparent, #000 2.4rem);
+    mask-position: 0 0;
+    mask-repeat: no-repeat;
+    mask-size: calc(100% + 2.4rem) 100%;
+  }
+}
+
+/* The wrapper of a table sits on the top of its line and has no margin of
+ * its own, so a table has the same space above and below */
+.md-typeset .md-typeset__table {
+  margin-bottom: 0;
+  min-width: 100%;
+  vertical-align: top;
+}
+
+.md-typeset table:not([class]) {
+  border-collapse: separate;
+  border-radius: var(--urunc-radius);
+  border-spacing: 0;
+  display: table;
+  font-size: 0.75rem;
+  min-width: 100%;
+  overflow: hidden;
+}
+
+.md-typeset table:not([class]) th {
+  background-color: var(--urunc-table-head);
+  border-bottom: 0.1rem solid var(--urunc-orange);
+  min-width: 0;
+  padding: 0.6em 0.75em;
+  vertical-align: middle;
+}
+
+/* The side padding is small enough that a three-column table of short
+ * names fits the text column */
+.md-typeset table:not([class]) td {
+  padding: 0.6em 0.75em;
+  vertical-align: middle;
+}
+
+.md-typeset table:not([class]) tbody tr:first-child td {
+  border-top: 0;
+}
+
+.md-typeset table:not([class]) tbody tr:nth-child(even) {
+  background-color: var(--urunc-table-stripe);
+}
+
+.md-typeset table:not([class]) tbody tr:hover {
+  background-color: var(--urunc-table-hover);
+  box-shadow: none;
+}
+
+.md-typeset table:not([class]) td:first-child {
+  font-weight: 700;
+}
+
+.md-typeset table:not([class]) code {
+  font-size: 0.8em;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+/* Code in a header cell or in the first column is a label, so the code
+ * comes closer to the size of the bold text next to it */
+.md-typeset table:not([class]) :is(th, td:first-child) code {
+  font-size: 0.9em;
+}
+
+/* Do not break the names of fields and images in the middle */
+.md-typeset table:not([class]) :is(td:first-child, td:last-child) > code:only-child {
+  white-space: nowrap;
+}
+
+/* Numbers stay on one line and line up */
+.md-typeset table:not([class]) :is(th, td)[style*="text-align: right"] {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* A table of long names has less space at the sides of its cells, so that
+ * it fits the text column */
+.md-typeset .table-tight table:not([class]) :is(th, td) {
+  padding-left: 0.6em;
+  padding-right: 0.6em;
+}
+
+/* A header row without text is not shown */
+.md-typeset table:not([class]) thead:not(:has(th:not(:empty))) {
+  display: none;
+}
+
+/* The last column is the one to compare with */
+.md-typeset .table-compare table:not([class]) :is(th, td):last-child {
+  background-color: var(--urunc-table-mark);
+}
+
+.md-typeset .table-compare table:not([class]) th:last-child {
+  color: var(--md-typeset-a-color);
+}
+
+.md-typeset .table-compare table:not([class]) td {
+  vertical-align: top;
+}
+
+.md-typeset .table-compare th a,
+.md-typeset .table-matrix th a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--md-default-fg-color--lighter);
+  text-underline-offset: 0.2em;
+}
+
+/* A grid of check marks */
+.md-typeset .table-matrix table:not([class]) :is(th, td):not(:first-child) {
+  padding: 0.6em 0.4em;
+  text-align: center;
+}
+
+.md-typeset .table-matrix .yes svg {
+  color: var(--urunc-teal);
+}
+
+@media screen {
+  [data-md-color-scheme="slate"] .md-typeset .table-matrix .yes svg {
+    color: var(--urunc-link-dark);
+  }
+}
+
+/* The first column of the wide tables stays in view on small screens */
+.md-typeset :is(.table-matrix, .table-compare) table:not([class]) {
+  overflow: visible;
+}
+
+.md-typeset :is(.table-matrix, .table-compare) :is(th, td):first-child {
+  background-color: var(--md-default-bg-color);
+  background-image:
+    linear-gradient(var(--urunc-table-head), var(--urunc-table-head));
+  left: 0;
+  position: sticky;
+  z-index: 1;
+}
+
+@media screen and (max-width: 44.984375em) {
+  /* On phones the cells have even less space at the sides. The selector
+   * avoids :is() here: the minifier drops the space before it. */
+  .md-typeset table:not([class]) th,
+  .md-typeset table:not([class]) td {
+    padding-left: 0.6em;
+    padding-right: 0.6em;
+  }
+
+  /* A table with four or more columns scrolls sideways. The first column
+   * stays in view and the last column keeps a width that reads well. */
+  .md-typeset table:not([class]):has(tr > :nth-child(4)) {
+    overflow: visible;
+  }
+
+  .md-typeset table:not([class]) tr:has(> :nth-child(4)) > :first-child {
+    background-color: var(--md-default-bg-color);
+    background-image:
+      linear-gradient(var(--urunc-table-head), var(--urunc-table-head));
+    left: 0;
+    position: sticky;
+    z-index: 1;
+  }
+
+  .md-typeset table:not([class])
+    tr:has(> :nth-child(4)) > td:last-child:not([style*="text-align: right"]) {
+    min-width: 11rem;
+  }
+
+  /* The last column of the support matrix holds a mark, not prose */
+  .md-typeset .table-matrix table:not([class])
+    tr:has(> :nth-child(4)) > td:last-child:not([style*="text-align: right"]) {
+    min-width: 0;
+  }
+
+  .md-typeset table:not([class]) tr:has(> :nth-child(4)) > td:last-child code {
+    overflow-wrap: anywhere;
+  }
+}
+
+/*
+ * Cards
+ */
+
+.md-typeset .grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  margin: 2em 0;
+}
+
+/* Three cards share one row, or stack when the row gets narrow */
+.md-typeset .grid.trio {
+  grid-template-columns:
+    repeat(auto-fit, minmax(clamp(30%, (30rem - 100%) * 999, 100%), 1fr));
+}
+
+.md-typeset .grid.cards code {
+  white-space: nowrap;
+}
+
+/* The link at the end of a card is tall enough to tap */
+.md-typeset .grid li > p:last-child > a:last-child {
+  display: inline-block;
+  padding: 0.15rem 0;
+}
+
+.md-typeset .grid.cards > ol > li,
+.md-typeset .grid.cards > ul > li {
+  border-color: var(--bp-frame);
+  border-radius: var(--urunc-radius);
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  transition: border-color 150ms;
+}
+
+/* A card under the pointer gets an orange border and no shadow: the
+ * cards are line work, as the figures */
+.md-typeset .grid.cards > :is(ol, ul) > li:is(:focus-within, :hover) {
+  border-color: var(--urunc-orange);
+  box-shadow: none;
+}
+
+/* The title line of a card is a row: the icon in its own column, the
+ * title next to it. So a wrapped title aligns with its first line. */
+.md-typeset .grid.cards > ul > li > p:first-child:has(> .twemoji:first-child) {
+  align-items: flex-start;
+  column-gap: 0.4rem;
+  display: flex;
+}
+
+.md-typeset .grid.cards > ul > li > p:first-child > .twemoji:first-child {
+  flex: none;
+  margin-top: 0.04rem;
+}
+
+.md-typeset .grid.cards > ul > li > hr {
+  margin-top: 0.5em;
+  margin-bottom: 0.5em;
+}
+
+.md-typeset .grid.cards > ul > li > p:last-of-type {
+  margin-top: auto;
+}
+
+/* The title, the rule, the text and the link of the cards in one row
+ * share their rows, so a title of two lines moves all the rules. */
+@supports (grid-template-rows: subgrid) {
+  .md-typeset .grid.cards:is(.use-cases, .trio) > ul > li {
+    display: grid;
+    grid-row: span 4;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+  }
+}
+
+/* The link at the end of a card covers the whole card, so the lift on
+ * hover leads to a click target. The rule holds for the cards of every
+ * page. */
+.md-typeset .grid.cards > ul > li {
+  position: relative;
+}
+
+.md-typeset .grid.cards > ul > li > p:last-child > a:last-child::after {
+  content: "";
+  inset: 0;
+  position: absolute;
+}
+
+/* The focus ring of a card link sits close to the link, so the ring
+ * clears the text above it. A side padding keeps the ring off the words. */
+.md-typeset .grid.cards li > p:last-child > a:last-child {
+  margin-inline: -0.2rem;
+  padding-inline: 0.2rem;
+}
+
+.md-typeset .grid.cards li > p:last-child > a:last-child:focus-visible {
+  outline: 0.1rem solid var(--md-accent-fg-color);
+  outline-offset: 0.05rem;
+}
+
+/* In the dark scheme a card link turns orange under the pointer and the
+ * focus, as in the light scheme. Orange on the dark card is 6:1. */
+@media screen {
+  [data-md-color-scheme="slate"] .md-typeset .grid.cards li > p:last-child > a:last-child:is(:focus, :hover) {
+    color: var(--urunc-orange);
+  }
+}
+
+@media screen {
+  [data-md-color-scheme="slate"] .md-typeset .grid.cards li > p:last-child > a:last-child:focus-visible {
+    outline-color: var(--urunc-orange);
+  }
+}
+
+/* Tables with many columns: keep the headings and the numbers on one line. */
+.md-typeset .table-nowrap th,
+.md-typeset .table-nowrap td[style*="right"] {
+  white-space: nowrap;
+}

@@ -13,6 +13,9 @@
 # limitations under the License.
 
 site_name: urunc Documentation
+site_description: >-
+  urunc is an OCI container runtime that runs unikernels and minimal VMs as
+  containers, with Docker, containerd and Kubernetes.
 site_url: https://urunc.io/
 site_author: urunc, a Series of LF Projects, LLC
 
@@ -38,16 +41,29 @@ nav:
   - Tutorials:
       - tutorials/*.md
 
+# The templates, the hooks and the variables are read by the build, but they
+# are not pages of the site
+exclude_docs: |
+  /overrides/
+  /hooks/
+  /variables/
+
 theme:
   name: material
   favicon: assets/images/favicon-32x32.png
-  logo_dark_mode: 'assets/images/urunc-logo-dark.svg'
-  logo_light_mode: 'assets/images/urunc-logo-light.svg'
+  logo_dark_mode: 'assets/images/urunc-horizontal-color.svg'
+  logo_light_mode: 'assets/images/urunc-horizontal-color.svg'
 
   custom_dir: docs/overrides
+  font:
+    text: IBM Plex Sans
+    code: IBM Plex Mono
   palette:
     # Palette toggle for automatic mode
     - media: "(prefers-color-scheme)"
+      scheme: urunc
+      primary: custom
+      accent: custom
       toggle:
         icon: material/brightness-auto
         name: Switch to light mode
@@ -66,37 +82,28 @@ theme:
       scheme: slate
       primary: custom
       accent: custom
-      #primary: black
-      #accent: light blue
       toggle:
         icon: material/brightness-4
-        name: Switch to light mode
+        name: Switch to system preference
 
   features:
     - navigation.instant
+    - navigation.instant.progress
+    - navigation.tracking
+    - navigation.top
+    - toc.follow
     - content.code.copy
-
-markdown_extensions:
-  - footnotes
-  - attr_list
-
-toc:
-  - permalink: true
-
-copyright: "2022"
+    - content.tabs.link
+    - search.highlight
+    - search.suggest
+    - search.share
 
 extra_css:
   - assets/stylesheets/theme.css
+  - assets/stylesheets/code.css
+  - assets/stylesheets/components.css
 extra_javascript:
   - assets/javascripts/console-copy.js
-
-extra:
-  version:
-    provider: mike
-    alias: true
-  analytics:
-    provider: google
-    property: G-X2S0PFR6ZY
 
 markdown_extensions:
   - admonition
@@ -104,7 +111,7 @@ markdown_extensions:
   - footnotes
   - md_in_html
   - toc:
-      permalink: '🔗'
+      permalink: '#'
       toc_depth: 3
   - pymdownx.blocks.tab:
       alternate_style: True
@@ -122,19 +129,19 @@ markdown_extensions:
   - pymdownx.snippets
   - pymdownx.superfences:
       custom_fences:
-        # exclude '$' from copying
-        - name: console
-          class: console
-          validator: ^.*
-          format: !!python/name:pymdownx.superfences.fence_code_format
-          validator: ^.*
-          format: !!python/name:pymdownx.superfences.fence_code_format
         - name: mermaid
           class: mermaid
           format: !!python/name:pymdownx.superfences.fence_code_format
   - pymdownx.emoji:
       emoji_index: !!python/name:material.extensions.emoji.twemoji
       emoji_generator: !!python/name:material.extensions.emoji.to_svg
+
+validation:
+  links:
+    not_found: warn
+    anchors: warn
+    absolute_links: warn
+    unrecognized_links: warn
 
 plugins:
   - search
@@ -148,6 +155,13 @@ plugins:
       j2_variable_end_string: "]]"
       j2_comment_start_string: '[#'
       j2_comment_end_string: '#]'
+  # Serves the Google fonts from the site, so no page waits for a font host.
+  # No page draws a Mermaid diagram, so the build does not fetch Mermaid.
+  # The first page with a diagram needs the exclusion removed. Otherwise
+  # every visitor of the page loads Mermaid from unpkg.com.
+  - privacy:
+      assets_exclude:
+        - unpkg.com/*
   - minify:
       minify_html: true
       minify_css: true
@@ -157,6 +171,8 @@ plugins:
       cache_safe: true
       css_files:
           - assets/stylesheets/theme.css
+          - assets/stylesheets/code.css
+          - assets/stylesheets/components.css
       js_files:
           - assets/javascripts/console-copy.js
   - autorefs

@@ -1,28 +1,112 @@
 {% extends "base.html" %}
 
-{% if page.ancestors %}
-<nav class="breadcrumbs">
-	{% for ancestor in page.ancestors %}
-	<a href="{{ ancestor.url }}">{{ ancestor.title }}</a> /
-	{% endfor %}
-	{{ page.title }}
-</nav>
-{% endif %}
-
-{% block outdated %}
-  You're not viewing the latest version.
-  <a href="{{ '../' ~ base_url }}" class="md-content__link"> 
-    <strong>Click here to go to latest.</strong>
-  </a>
+{#-
+  The body starts with the scheme of the first palette entry, and Material
+  applies a stored palette only in the middle of the header. So a slow load
+  can draw the header in the wrong scheme. __urunc_color returns the colors
+  of the stored palette, or of the entry that matches the system, the same
+  way as Material. Material keeps the palette under the scope of the site.
+  Without an entry for each system scheme, __urunc_color returns null and
+  the scripts leave the scheme to Material. An entry without a scheme or a
+  color takes the default of Material.
+  The head script also adds a color-scheme meta tag before the stylesheets,
+  so the browser fills the empty page in the right scheme.
+-#}
+{% block site_meta %}
+  {{ super() }}
+  <script>
+    function __urunc_color() {
+      var entries = {
+        {%- for entry in config.theme.palette or [] if entry.media %}
+        {%- set color = {
+          "scheme": entry.scheme | d("default", true),
+          "primary": entry.primary | d("indigo", true),
+          "accent": entry.accent | d("indigo", true)
+        } %}
+        {{ entry.media | tojson }}: {{ color | tojson }},
+        {%- endfor %}
+      }
+      var scope = new URL("{{ config.extra.scope | d(base_url) }}", location)
+      var stored = null
+      try {
+        stored = JSON.parse(localStorage.getItem(scope.pathname + ".__palette"))
+      } catch (error) {}
+      var color = stored && stored.color
+      if (!color || color.media === "(prefers-color-scheme)") {
+        var light = matchMedia("(prefers-color-scheme: light)").matches
+        color = entries["(prefers-color-scheme: " + (light ? "light" : "dark") + ")"]
+      }
+      var dark = entries["(prefers-color-scheme: dark)"]
+      if (!color || !dark) {
+        return null
+      }
+      color.dark = color.scheme === dark.scheme
+      return color
+    }
+    (function () {
+      var color = __urunc_color()
+      if (!color) {
+        return
+      }
+      var meta = document.createElement("meta")
+      meta.name = "color-scheme"
+      meta.id = "__urunc_color_scheme"
+      meta.content = color.dark ? "dark" : "light"
+      document.head.appendChild(meta)
+    })()
+  </script>
 {% endblock %}
 
-{% block container %}
-  <div class="md-content" data-md-component="content">
-    {% include "partials/breadcrumb.html" %}
-    <article class="md-content__inner md-typeset">
-      {% block content %}
-        {% include "partials/content.html" %}
-      {% endblock %}
-    </article>
-  </div>
+{#-
+  The script below sets the scheme before the header is parsed. The meta tag
+  of the head comes before the one of Material, so the script keeps the
+  meta tag in step with the scheme. Instant navigation keeps the head script
+  of the first page, with the scope of the first page. So the meta tag takes
+  the color-scheme of the body, as the meta tag of Material does, and not
+  the stored palette. The back-forward cache restores a page with the scheme
+  the page had when the visitor left. So on such a restore, the script
+  selects the stored palette again.
+-#}
+{% block header %}
+  <script>
+    (function () {
+      var color = __urunc_color()
+      if (!color) {
+        return
+      }
+      for (var key of ["scheme", "primary", "accent"]) {
+        document.body.setAttribute("data-md-color-" + key, color[key])
+      }
+      new MutationObserver(function () {
+        document.getElementById("__urunc_color_scheme").content =
+          getComputedStyle(document.body).colorScheme
+      }).observe(document.body, { attributeFilter: ["data-md-color-scheme"] })
+      addEventListener("pageshow", function (event) {
+        var stored = __md_get("__palette")
+        var inputs = document.querySelectorAll("[data-md-component=palette] input")
+        if (event.persisted && stored && inputs[stored.index]) {
+          inputs[stored.index].click()
+        }
+      })
+    })()
+  </script>
+  {{ super() }}
+{% endblock %}
+
+{#-
+  Open Graph and Twitter tags give a shared link a title, a description and
+  the logo of urunc. MkDocs does not escape the output of a template, so the
+  title and the description are escaped here.
+-#}
+{% block extrahead %}
+  {{ super() }}
+  {% if page %}
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="{{ config.site_name }}">
+    <meta property="og:title" content="{{ (page.meta.title or page.title) | striptags | e }}">
+    <meta property="og:description" content="{{ (page.meta.description or config.site_description) | e }}">
+    <meta property="og:url" content="{{ page.canonical_url }}">
+    <meta property="og:image" content="{{ config.site_url }}assets/images/urunc-logo.png">
+    <meta name="twitter:card" content="summary">
+  {% endif %}
 {% endblock %}
