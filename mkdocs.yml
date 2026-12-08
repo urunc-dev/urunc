@@ -93,10 +93,12 @@ extra_css:
   - assets/stylesheets/menus.css
   - assets/stylesheets/code.css
   - assets/stylesheets/components.css
+  - assets/stylesheets/home.css
 extra_javascript:
   - assets/javascripts/console-copy.js
   - assets/javascripts/nav-menu.js
   - assets/javascripts/nav-parent.js
+  - assets/javascripts/picker.js
 
 markdown_extensions:
   - admonition
@@ -169,10 +171,12 @@ plugins:
           - assets/stylesheets/menus.css
           - assets/stylesheets/code.css
           - assets/stylesheets/components.css
+          - assets/stylesheets/home.css
       js_files:
           - assets/javascripts/console-copy.js
           - assets/javascripts/nav-menu.js
           - assets/javascripts/nav-parent.js
+          - assets/javascripts/picker.js
   - autorefs
 
 hooks:
