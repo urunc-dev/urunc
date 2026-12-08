@@ -20,6 +20,7 @@ import (
 
 	"github.com/opencontainers/runc/libcontainer/configs"
 	"github.com/opencontainers/runtime-spec/specs-go"
+	"golang.org/x/sys/unix"
 
 	"github.com/urunc-dev/urunc/pkg/unikontainers/types"
 )
@@ -29,6 +30,22 @@ import (
 //   - CAP_NET_ADMIN: required for the creation and setup of th the tap device
 //     inside the container's network namespace.
 var monCaps = []string{"CAP_NET_ADMIN"}
+
+// monSetupCaps maps the capabilities "urunc monitor" needs to drop to the
+// container user, whatever set the container declares, to their numbers.
+//   - CAP_SETGID: setgroups and setgid in setupUser.
+//   - CAP_SETUID: setuid in setupUser.
+//   - CAP_SETPCAP: dropping these from the bounding set.
+//
+// "urunc monitor" is exec'd as root, so they must be in the bounding set to
+// survive that exec. "urunc monitor" drops the ones the container does not
+// declare from the bounding set before setupUser, and from the permitted and
+// effective sets after it. The exec of the monitor then does not carry them.
+var monSetupCaps = map[string]uint{
+	"CAP_SETGID":  unix.CAP_SETGID,
+	"CAP_SETUID":  unix.CAP_SETUID,
+	"CAP_SETPCAP": unix.CAP_SETPCAP,
+}
 
 // monitorOCISpec builds the OCI spec that describes the monitor's
 // execution environment. It consists of the container's spec,
@@ -62,8 +79,9 @@ func (u *Unikontainer) MonitorCapabilities() (*configs.Capabilities, error) {
 
 // monitorCapabilities returns the capability set the monitor process requires
 // to finalize the execution environment for the monitor. Currently, it consists
-// of the container's own set plus CAP_NET_ADMIN in all five sets for a monitor
-// that creates a tap. A monitor without one gets the container's own set.
+// of the container's own set, plus monSetupCaps in the bounding, effective and
+// permitted sets, plus CAP_NET_ADMIN in all five sets for a monitor that
+// creates a tap.
 // TODO: Narrow down to the extremely necessary capabilities.
 func monitorCapabilities(spec *specs.Spec, tuntap bool) *configs.Capabilities {
 	caps := specCapabilities(spec)
@@ -71,6 +89,15 @@ func monitorCapabilities(spec *specs.Spec, tuntap bool) *configs.Capabilities {
 		uniklog.Warn("The container declares no capabilities. The monitor inherits urunc's own set.")
 		return nil
 	}
+
+	// A container that drops these, like a pod with drop: ["ALL"], would
+	// otherwise fail in setupUser.
+	for capab := range monSetupCaps {
+		caps.Bounding = withCap(caps.Bounding, capab)
+		caps.Effective = withCap(caps.Effective, capab)
+		caps.Permitted = withCap(caps.Permitted, capab)
+	}
+
 	if !tuntap {
 		return caps
 	}
@@ -84,6 +111,19 @@ func monitorCapabilities(spec *specs.Spec, tuntap bool) *configs.Capabilities {
 	}
 
 	return caps
+}
+
+// setupOnlyCaps returns the monSetupCaps that declared, one of the container's
+// capability sets, does not contain.
+func setupOnlyCaps(declared []string) []string {
+	var extra []string
+	for capab := range monSetupCaps {
+		if !slices.Contains(declared, capab) {
+			extra = append(extra, capab)
+		}
+	}
+
+	return extra
 }
 
 // specCapabilities copies the container's capability set out of the OCI spec,
