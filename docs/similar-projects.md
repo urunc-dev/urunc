@@ -106,9 +106,9 @@ controller, along with templates, claims and warm pools. The isolation itself
 comes from the runtime that the RuntimeClass of the pod selects.
 
 **Relation to `urunc`:** `urunc` is one of the runtimes that Agent Sandbox can
-use, as the [upstream
-example](https://github.com/kubernetes-sigs/agent-sandbox/tree/main/examples/urunc-sandbox)
-shows.
+use. The [Agent Sandbox tutorial](tutorials/agent-sandbox.md) shows how, based
+on the [upstream
+example](https://github.com/kubernetes-sigs/agent-sandbox/tree/main/examples/urunc-sandbox).
 
 ## At a glance
 

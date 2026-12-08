@@ -140,7 +140,7 @@ Unikernels and minimal VMs are a good fit for a variety of use cases, such as:
 
 - **Sandboxing**: The strong VM-based isolation, along with the minimized
   attack surface of unikernels, suits untrusted, multi-tenant or sensitive
-  applications.
+  applications, such as [AI agents](tutorials/ai-agent.md).
 - **CI/CD**: Every build or test job can run in a throwaway VM, while the job
   remains a container image in the existing pipelines and registries.
 - **Serverless and FaaS**: The fast instantiation of unikernels satisfies the
