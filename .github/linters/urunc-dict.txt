@@ -1,4 +1,6 @@
 ALIGNTO
+ASPLOS
+Alenia
 Anastassios
 CLOEXEC
 CNTR
@@ -27,11 +29,13 @@ Ifindex
 Inclusivity
 Infof
 Knative
+KubeVirt
 LAZYTIME
 LIBCONTAINER
 LOGLEVEL
 LOGPIPE
 MANDLOCK
+MSHV
 Mainas
 Mewz
 cgroupfs
@@ -75,6 +79,7 @@ POSTROUTING
 PRID
 PROJECTNAME
 Plex
+Politehnica
 Poststart
 Poststop
 Prestart
@@ -188,6 +193,7 @@ govalidator
 groupid
 headerlink
 htmlmin
+htmltitle
 httpreply
 iface
 ifaces
@@ -220,6 +226,7 @@ leasesapi
 libc
 libcontainer
 libseccomp
+libvirt
 licence
 licenced
 linenums
@@ -330,6 +337,7 @@ symfollow
 syscall
 syscalls
 systemcalls
+systrap
 tgkill
 timerfd
 timestamping

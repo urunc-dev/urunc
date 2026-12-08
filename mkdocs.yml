@@ -22,24 +22,7 @@ site_author: urunc, a Series of LF Projects, LLC
 repo_url: https://github.com/urunc-dev/urunc
 repo_name: urunc-dev/urunc
 
-#not_in_nav: /index.md
-
-nav:
-  - Overview: index.md
-  - Quickstart: quickstart.md
-  - Installation: installation.md
-  - Configuration: configuration.md
-  - VMM/Sandbox Support: hypervisor-support.md
-  - Unikernel Support: unikernel-support.md
-  - Building/Packaging unikernels:
-      - package/*.md
-  - Design:
-      - design/*.md
-  - Developer Guide: 
-      - developer-guide/*.md
-      - API Reference: https://pkg.go.dev/github.com/urunc-dev/urunc/pkg/unikontainers
-  - Tutorials:
-      - tutorials/*.md
+not_in_nav: /index.md
 
 # The templates, the hooks and the variables are read by the build, but they
 # are not pages of the site
@@ -89,6 +72,10 @@ theme:
   features:
     - navigation.instant
     - navigation.instant.progress
+    - navigation.tabs
+    - navigation.tabs.sticky
+    - navigation.sections
+    - navigation.indexes
     - navigation.tracking
     - navigation.top
     - toc.follow
@@ -100,10 +87,12 @@ theme:
 
 extra_css:
   - assets/stylesheets/theme.css
+  - assets/stylesheets/nav.css
   - assets/stylesheets/code.css
   - assets/stylesheets/components.css
 extra_javascript:
   - assets/javascripts/console-copy.js
+  - assets/javascripts/nav-parent.js
 
 markdown_extensions:
   - admonition
@@ -146,7 +135,7 @@ validation:
 plugins:
   - search
   - section-index
-  - literate-nav
+  - awesome-nav
   - macros:
       include_yaml: [docs/variables/versions.yml]
       j2_block_start_string: "[%"
@@ -171,10 +160,12 @@ plugins:
       cache_safe: true
       css_files:
           - assets/stylesheets/theme.css
+          - assets/stylesheets/nav.css
           - assets/stylesheets/code.css
           - assets/stylesheets/components.css
       js_files:
           - assets/javascripts/console-copy.js
+          - assets/javascripts/nav-parent.js
   - autorefs
 
 hooks:
