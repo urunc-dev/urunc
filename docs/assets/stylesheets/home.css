@@ -1,0 +1,2136 @@
+/*
+ * Home page
+ */
+
+/* Surfaces of the cards and pills of the home page */
+:root {
+  --urunc-line: #d3dce1;
+  --urunc-surface: #ffffff;
+  --urunc-track: #edf2f4;
+}
+
+/* The home page has no back-to-top button. The button would float over
+ * the content column, and the header with its tabs stays in view. */
+body:has(.home) .md-top {
+  display: none;
+}
+
+/* The title of the home page is long for search engines, and the hero
+ * already says what it says. The header of the home page shows no title,
+ * so the title is not cut on small screens. */
+body:has(.home) .md-header__title {
+  visibility: hidden;
+}
+
+/* The focus of a tab of the run sheet sits on a hidden input at the top of
+ * the label, so the margin keeps the whole label in the window */
+.md-typeset .home-run .tabbed-set > input {
+  scroll-margin-bottom: 3rem;
+}
+
+/* The bands of the home page are as wide as the window. The content of a
+ * band stays on the grid of the header. */
+.md-main__inner:has(.home) {
+  margin: 0;
+  max-width: none;
+}
+
+.md-content__inner:has(> .home) {
+  margin: 0;
+  padding: 0;
+}
+
+.md-content__inner:has(> .home)::before {
+  display: none;
+}
+
+.home-wrap {
+  margin: 0 auto;
+  max-width: 61rem;
+  padding: 0 0.8rem;
+}
+
+.home-hero,
+.home-band {
+  --md-default-fg-color: var(--urunc-paper);
+  --md-default-fg-color--light: var(--bp-ink-muted);
+  --md-typeset-a-color: var(--urunc-paper);
+  --md-accent-fg-color: var(--urunc-orange);
+  --md-code-bg-color: #fafaff1f;
+  --md-code-fg-color: var(--urunc-paper);
+  background-color: var(--bp-field);
+  color: var(--urunc-paper);
+  overflow: hidden;
+  position: relative;
+}
+
+/* The drawing grid: a major line every four minor lines. A major line
+ * runs down the middle, on the axis of the text. */
+.home-hero,
+.home-band {
+  background-image:
+    linear-gradient(var(--bp-grid-major) 0.05rem, transparent 0.05rem),
+    linear-gradient(90deg, var(--bp-grid-major) 0.05rem, transparent 0.05rem),
+    linear-gradient(var(--bp-grid-minor) 0.05rem, transparent 0.05rem),
+    linear-gradient(90deg, var(--bp-grid-minor) 0.05rem, transparent 0.05rem);
+  background-position:
+    0 0,
+    calc(50% + 2.4rem) 0,
+    0 0,
+    calc(50% + 0.6rem) 0;
+  background-size: 4.8rem 4.8rem, 4.8rem 4.8rem, 1.2rem 1.2rem, 1.2rem 1.2rem;
+}
+
+.home-hero {
+  padding: 1.8rem 0 3.6rem;
+  text-align: center;
+}
+
+/* In the dark scheme the closing band is a lighter teal than the hero, so
+ * the band stands apart from the dark sections above it */
+.home-band {
+  background-color: var(--bp-band);
+}
+
+.home-eyebrow {
+  font-family: var(--md-code-font-family);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1.4;
+  margin: 0 0 0.8rem;
+}
+
+.md-typeset .home-eyebrow {
+  color: var(--bp-ink-muted);
+}
+
+/* Below 364px the smallest size shrinks with the screen, so "Every
+ * container" still shares a line */
+.md-typeset .home-hero h1 {
+  color: var(--urunc-paper);
+  font-size: clamp(min(2rem, 11vw), calc(1rem + 3.2vw), 3.2rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.08;
+  margin: 0 auto 1rem;
+  text-wrap: balance;
+}
+
+.md-typeset .home-lead {
+  color: var(--md-default-fg-color--light);
+  font-size: 0.95rem;
+  line-height: 1.6;
+  margin: 0 auto 1.6rem;
+  max-width: 47em;
+  /* Lines of even length, so the lead does not end in a single word */
+  text-wrap: balance;
+}
+
+/* The drawing below the text: the chain from docker run to the guest.
+ * Phones get a drawing of their own, top to bottom. */
+.bp-drawing {
+  margin: 1.6rem auto 0;
+  max-width: 46rem;
+}
+
+/* On small laptops the drawing takes up to 50rem, so its smallest labels
+ * stay near 12px */
+@media screen and (min-width: 60em) and (max-width: 76.234375em) {
+  .bp-drawing {
+    max-width: 50rem;
+  }
+}
+
+/* On wide screens the drawing grows, so its small labels read at a glance */
+@media screen and (min-width: 76.25em) {
+  .bp-drawing {
+    max-width: 52rem;
+  }
+}
+
+.bp-svg {
+  display: block;
+  height: auto;
+  overflow: visible;
+  width: 100%;
+}
+
+/* Material caps every svg at 100%, so the cap needs the same scope. The
+ * tall drawing has one size from phones to tablets, so the drawing never
+ * shrinks when the window grows. */
+.md-typeset .bp-svg--tall {
+  display: none;
+  margin-inline: auto;
+  max-width: 18.4rem;
+}
+
+@media print, screen and (max-width: 59.984375em) {
+  .bp-svg--wide {
+    display: none;
+  }
+
+  .md-typeset .bp-svg--tall {
+    display: block;
+  }
+}
+
+/* On paper the tall drawing shrinks a little, so the drawing fits on the
+ * first page under the heading, on A4 and on US Letter */
+@media print {
+  .md-typeset .bp-svg--tall {
+    max-width: 13rem;
+  }
+}
+
+/* On tablets the tall drawing sits beside the text. The labels keep
+ * their size, and the run sheet stays on the first screen. */
+@media screen and (min-width: 45em) and (max-width: 59.984375em) {
+  .home-hero > .home-wrap {
+    align-items: center;
+    column-gap: 2rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 17rem;
+    text-align: left;
+  }
+
+  /* The heading shrinks with the text column, so "Every container"
+   * shares a line */
+  .md-typeset .home-hero h1 {
+    font-size: min(2.4rem, calc(11vw - 2.2rem));
+  }
+
+  .md-typeset .home-hero .home-lead {
+    margin-left: 0;
+  }
+
+  /* Stacked, the two buttons have one width, as on phones */
+  .md-typeset .home-hero .home-hero__text .md-button {
+    margin-left: 0;
+    margin-right: 0.6rem;
+    min-width: 9rem;
+    text-align: center;
+  }
+
+  .home-hero .bp-drawing {
+    margin: 0;
+    width: 100%;
+  }
+}
+
+.bp-l {
+  fill: none;
+  stroke: var(--bp-ink);
+  stroke-width: 1.5;
+  transition: stroke 150ms, stroke-width 150ms;
+}
+
+.bp-fill {
+  fill: #fafaff24;
+}
+
+.bp-plate {
+  fill: #fafaff12;
+}
+
+.bp-svg .bp-key {
+  fill: var(--urunc-orange);
+  stroke: var(--urunc-orange);
+}
+
+.bp-head {
+  fill: var(--bp-ink);
+}
+
+.bp-dash {
+  fill: none;
+  stroke: var(--bp-ink-muted);
+  stroke-dasharray: 6 5;
+  stroke-width: 1.5;
+}
+
+.bp-svg rect {
+  rx: 4px;
+}
+
+.bp-svg text {
+  dominant-baseline: central;
+}
+
+.bp-t {
+  fill: var(--bp-ink);
+  font-family: var(--md-text-font-family);
+  font-size: 16px;
+  text-anchor: middle;
+}
+
+.bp-t--mono {
+  font-family: var(--md-code-font-family);
+}
+
+.bp-t--strong {
+  font-weight: 700;
+}
+
+.bp-t--small {
+  font-size: 13.5px;
+}
+
+.bp-t--muted {
+  fill: var(--bp-ink-muted);
+  font-size: 14px;
+}
+
+.bp-svg .bp-t--key {
+  fill: var(--urunc-navy);
+  font-weight: 700;
+}
+
+.bp-lab {
+  fill: var(--bp-ink);
+  font-family: var(--md-code-font-family);
+  font-size: 13.5px;
+  letter-spacing: 0.08em;
+}
+
+.bp-lab--muted {
+  fill: var(--bp-ink-muted);
+}
+
+.bp-mid {
+  text-anchor: middle;
+}
+
+/* Callouts: an orange leader to the part, a key and a value. Each callout
+ * leads to its section. */
+.bp-co__key {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.bp-co__val {
+  fill: var(--bp-ink-muted);
+  font-size: 14px;
+  letter-spacing: 0;
+}
+
+.bp-lead {
+  fill: none;
+  stroke: var(--urunc-orange);
+  stroke-width: 1.5;
+}
+
+.bp-dot {
+  fill: var(--urunc-orange);
+}
+
+.bp-hit {
+  fill: transparent;
+  stroke: none;
+}
+
+.md-typeset .home .bp-co:focus-visible {
+  outline: none;
+}
+
+.bp-co:is(:hover, :focus-visible) .bp-hit {
+  stroke: var(--urunc-orange);
+  stroke-dasharray: 3 3;
+  stroke-width: 1.5;
+}
+
+.bp-co:focus-visible .bp-hit {
+  stroke-dasharray: none;
+  stroke-width: 2;
+}
+
+.bp-co:is(:hover, :focus-visible) .bp-co__key {
+  fill: var(--urunc-orange);
+}
+
+/* A callout under the pointer marks its part of the drawing */
+.bp-svg:has(.bp-co--flexible:is(:hover, :focus-visible)) .bp-inner,
+.bp-svg:has(.bp-co--sandboxed:is(:hover, :focus-visible)) .bp-guest,
+.bp-svg:has(.bp-co--sandboxed:is(:hover, :focus-visible)) .bp-monitor {
+  stroke: var(--urunc-orange);
+  stroke-width: 3;
+}
+
+.bp-svg:has(.bp-co--fast:is(:hover, :focus-visible)) .bp-urunc {
+  stroke: var(--urunc-paper);
+  stroke-width: 3;
+}
+
+/* The drawing draws itself along the chain, then the callouts appear.
+ * Without motion the drawing stands at once. */
+@keyframes bp-draw {
+  from {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+  }
+
+  to {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes bp-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes bp-fill {
+  from {
+    fill-opacity: 0;
+  }
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  .bp-svg .s0 { --d: 0ms; }
+  .bp-svg .s1 { --d: 160ms; }
+  .bp-svg .s2 { --d: 240ms; }
+  .bp-svg .s3 { --d: 400ms; }
+  .bp-svg .s4 { --d: 480ms; }
+  .bp-svg .s5 { --d: 640ms; }
+  .bp-svg .s6 { --d: 720ms; }
+  .bp-svg .s7 { --d: 820ms; }
+  .bp-svg .s8 { --d: 980ms; }
+
+  .bp-svg .bp-l {
+    animation: bp-draw 260ms var(--d) ease-out both;
+  }
+
+  .bp-svg :is(.bp-fill, .bp-plate, .bp-key) {
+    animation:
+      bp-draw 260ms var(--d) ease-out both,
+      bp-fill 200ms calc(var(--d) + 180ms) ease-out both;
+  }
+
+  .bp-svg > g :is(text, .bp-head, .bp-dash) {
+    animation: bp-fade 200ms calc(var(--d) + 100ms) ease-out both;
+  }
+
+  .bp-svg .bp-co {
+    animation: bp-fade 220ms var(--d) ease-out both;
+  }
+
+  .bp-svg .bp-lead {
+    animation: bp-draw 220ms var(--d) ease-out both;
+  }
+}
+
+/* The commands to run: a note on paper below the drawing, with tabs */
+.home-sheet {
+  background-color: var(--bp-bg);
+  display: flow-root;
+  padding: 0;
+  position: relative;
+}
+
+/* The sheet spans the column of the sections below it. A title block
+ * holds the heading. The commands follow, and a note under them explains
+ * the orange part. The steps to set up a host and the guides close the
+ * sheet. */
+.home-run {
+  background-color: var(--bp-bg);
+  border: 0.05rem solid var(--bp-frame);
+  border-radius: var(--urunc-radius-lg);
+  margin: -2.4rem auto 0;
+  overflow: clip;
+  min-width: 0;
+  position: relative;
+}
+
+@media screen and (min-width: 60em) {
+  .home-run {
+    display: grid;
+  }
+}
+
+.home-run__head {
+  padding: 0.9rem 1rem 0.8rem;
+}
+
+.home-run__commands {
+  min-width: 0;
+}
+
+.home-run__steps {
+  border-top: 0.05rem solid var(--bp-frame);
+  grid-area: steps;
+  padding: 0.8rem 1rem 0.9rem;
+}
+
+.home-run__alt {
+  grid-area: alt;
+  padding: 0 1rem 0.9rem;
+}
+
+/* The steps and the guides follow the tab of the tool. The rules with
+ * :has() stand apart, so an older browser keeps the ones of Docker. */
+.home-run__tool--nerdctl,
+.home-run__tool--kubernetes {
+  display: none;
+}
+
+.home-run:has(#run-nerdctl:checked) .home-run__tool--docker,
+.home-run:has(#run-kubernetes:checked) .home-run__tool--docker {
+  display: none;
+}
+
+.home-run:has(#run-nerdctl:checked) .home-run__tool--nerdctl,
+.home-run:has(#run-kubernetes:checked) .home-run__tool--kubernetes {
+  display: block;
+}
+
+@media screen and (max-width: 59.984375em) {
+  .home-run__head {
+    border-bottom: 0.05rem solid var(--bp-frame);
+  }
+
+  .home-run__steps {
+    padding-bottom: 0;
+  }
+
+  .home-run__alt {
+    padding-top: 0.6rem;
+  }
+}
+
+.md-typeset .home-run__title {
+  color: var(--bp-label);
+  font-family: var(--md-code-font-family);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1.4;
+  margin: 0 0 0.3rem;
+}
+
+.md-typeset .home .home-run h2 {
+  font-size: 1.2rem;
+  margin: 0;
+}
+
+/* The steps and the guides: numbered rows of a title block, each a link
+ * to its part of a guide. Every row is 44px tall, so a finger hits it. */
+.md-typeset .home-run :is(.home-run__steps, .home-run__alt) :is(ol, ul) {
+  counter-reset: home-step;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.md-typeset .home .home-run :is(.home-run__steps, .home-run__alt) li {
+  border-bottom: 0.05rem solid var(--urunc-line);
+  margin: 0;
+}
+
+.md-typeset .home-run :is(.home-run__steps, .home-run__alt) li:first-child {
+  border-top: 0.05rem solid var(--urunc-line);
+}
+
+.md-typeset .home .home-run :is(.home-run__steps, .home-run__alt) li > a {
+  align-items: center;
+  color: var(--md-default-fg-color);
+  column-gap: 0.5rem;
+  display: grid;
+  font-size: 0.7rem;
+  grid-template-columns: 1.4rem minmax(0, 1fr) auto;
+  line-height: 1.35;
+  min-height: 2.2rem;
+  padding: 0.25rem 0;
+  text-decoration: none;
+}
+
+.md-typeset .home .home-run :is(.home-run__alt, .home-run__host) li > a {
+  grid-template-columns: 5rem minmax(0, 1fr) auto;
+}
+
+.md-typeset .home-run__steps ol > li > a::before {
+  content: counter(home-step, decimal-leading-zero);
+  counter-increment: home-step;
+}
+
+.md-typeset .home-run__steps ol > li > a::before,
+.md-typeset .home-run :is(.home-run__alt, .home-run__host) li > a > span:first-child {
+  color: var(--bp-label);
+  font-family: var(--md-code-font-family);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+/* The arrow is drawn, and screen readers leave the arrow out of the name of
+ * the link. A browser without the alternative text keeps the first line. */
+.md-typeset .home-run :is(.home-run__steps, .home-run__alt) li > a::after {
+  color: var(--bp-label);
+  content: "\2192";
+  content: "\2192" / "";
+  transition: transform 150ms;
+}
+
+.md-typeset .home .home-run :is(.home-run__steps, .home-run__alt) li > a:is(:hover, :focus-visible) {
+  color: var(--md-typeset-a-color);
+}
+
+.md-typeset .home-run :is(.home-run__steps, .home-run__alt) li > a:is(:hover, :focus-visible)::after {
+  color: var(--md-typeset-a-color);
+  transform: translateX(0.15rem);
+}
+
+.md-typeset .home-run .home-run__steps code,
+.md-typeset .home-run .home-run__alt code {
+  font-size: 0.85em;
+  white-space: nowrap;
+}
+
+/* From tablets up the steps form a strip of equal cells. The number and
+ * the arrow head a cell, and the label runs below them. */
+@media screen and (min-width: 48em) {
+  .md-typeset .home-run__steps ol {
+    border-block: 0.05rem solid var(--urunc-line);
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+  }
+
+  .md-typeset .home .home-run .home-run__steps li,
+  .md-typeset .home-run .home-run__steps li:first-child {
+    border: 0;
+  }
+
+  .md-typeset .home .home-run .home-run__steps li + li {
+    border-left: 0.05rem solid var(--urunc-line);
+  }
+
+  .md-typeset .home .home-run .home-run__steps ol > li > a {
+    align-content: start;
+    grid-template-areas:
+      "no arrow"
+      "label label";
+    grid-template-columns: minmax(0, 1fr) auto;
+    height: 100%;
+    padding: 0.5rem 0.7rem 0.6rem;
+    row-gap: 0.25rem;
+  }
+
+  .md-typeset .home .home-run :is(.home-run__steps, .home-run__alt) li:first-child > a {
+    padding-left: 0;
+  }
+
+  .md-typeset .home .home-run :is(.home-run__steps, .home-run__alt) li:last-child > a {
+    padding-right: 0;
+  }
+
+  .md-typeset .home-run__steps ol > li > a::before {
+    grid-area: no;
+  }
+
+  .md-typeset .home-run__steps ol > li > a > span {
+    grid-area: label;
+  }
+
+  .md-typeset .home-run .home-run__steps li > a::after {
+    grid-area: arrow;
+  }
+}
+
+@media screen and (min-width: 60em) {
+  /* The guides share one strip, as the steps above them */
+  .md-typeset .home-run__alt ul {
+    border-block: 0.05rem solid var(--urunc-line);
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+  }
+
+  .md-typeset .home .home-run .home-run__alt li,
+  .md-typeset .home-run .home-run__alt li:first-child {
+    border: 0;
+  }
+
+  .md-typeset .home .home-run .home-run__alt li + li {
+    border-left: 0.05rem solid var(--urunc-line);
+  }
+
+  .md-typeset .home .home-run .home-run__alt li > a {
+    padding: 0.25rem 0.7rem;
+  }
+}
+
+/* On phones and small tablets the steps fold into one row to their
+ * guide, so the use cases come earlier. Each layout hides
+ * the other, so no link is reachable twice. */
+.md-typeset .home .home-run ul.home-run__host {
+  display: none;
+}
+
+@media screen and (max-width: 47.984375em) {
+  .home-run .home-run__steps > :not(.home-run__host) {
+    display: none;
+  }
+
+  .md-typeset .home .home-run ul.home-run__host {
+    display: block;
+  }
+}
+
+/* The one change, framed in orange: the runtime flag and the runtime
+ * class. The text is a shade darker than the dark orange, so the text
+ * keeps 4.5:1 on the tint. */
+.md-typeset .home-run .home-flag {
+  background-color: #ff7d0017;
+  box-shadow: 0 0 0 0.05rem var(--urunc-orange);
+  color: #9c4d00;
+  font-weight: 700;
+}
+
+.md-typeset .home-run .home-flag .nt {
+  color: inherit;
+}
+
+@media screen {
+  [data-md-color-scheme="slate"] .md-typeset .home-run .home-flag {
+    color: var(--urunc-orange-light);
+  }
+}
+
+.md-typeset .home-run .tabbed-set {
+  margin: 0;
+}
+
+.md-typeset .home-run .tabbed-labels {
+  box-shadow: 0 -0.05rem var(--bp-frame) inset;
+  padding: 0;
+}
+
+.md-typeset .home-run .tabbed-labels::before {
+  display: none;
+}
+
+.md-typeset .home-run .tabbed-labels > label {
+  color: var(--bp-label);
+  font-family: var(--md-code-font-family);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1.1rem;
+  margin: 0;
+  padding: 0;
+}
+
+/* The label holds a link to the tab, which takes the padding */
+.md-typeset .home-run .tabbed-labels > label > a {
+  padding: 0.55rem 0.9rem;
+}
+
+/* Below the head row the tabs take a row of their own. The three tabs
+ * are equal thirds, so the strip ends at the frame with no empty cell.
+ * The text is centered, so a narrow side padding is enough. */
+@media screen and (max-width: 59.984375em) {
+  .md-typeset .home-run .tabbed-labels > label {
+    flex: 1 1 0;
+    min-width: 0;
+    text-align: center;
+  }
+
+  .md-typeset .home-run .tabbed-labels > label > a {
+    padding-inline: 0.3rem;
+  }
+
+}
+
+/* On the smallest phones the three tabs fit the width of the sheet */
+@media screen and (max-width: 22.5em) {
+  .md-typeset .home-run .tabbed-labels > label {
+    letter-spacing: 0.06em;
+  }
+}
+
+.md-typeset .home-run .tabbed-labels > label:hover {
+  color: var(--md-default-fg-color);
+}
+
+/* The picked tab is marked by an orange rule under its label, as the
+ * other tabs of the site */
+.md-typeset .home-run .tabbed-set > input:nth-child(1):checked ~ .tabbed-labels > :nth-child(1),
+.md-typeset .home-run .tabbed-set > input:nth-child(2):checked ~ .tabbed-labels > :nth-child(2),
+.md-typeset .home-run .tabbed-set > input:nth-child(3):checked ~ .tabbed-labels > :nth-child(3) {
+  box-shadow: 0 -0.1rem var(--urunc-orange) inset;
+  color: var(--md-default-fg-color);
+}
+
+/* The code is ink on a tinted band, not a terminal. The band sets the
+ * commands apart from the text of the note. The band is the background of
+ * the block, not of the code, so the fade of a long line leaves the band
+ * whole. The band spans the sheet, so the band has square corners. */
+.md-typeset .home-run div.highlight[class*="language-"] {
+  --md-code-bg-color: transparent;
+  background-color: var(--urunc-track);
+  --md-code-fg-color: var(--md-default-fg-color);
+  --md-code-hl-generic-color: var(--md-default-fg-color--light);
+  --md-code-hl-punctuation-color: var(--md-default-fg-color);
+  --md-code-hl-operator-color: var(--md-default-fg-color);
+  --md-code-hl-name-color: var(--md-default-fg-color);
+  --md-code-hl-variable-color: var(--md-default-fg-color);
+  --md-code-hl-function-color: var(--md-default-fg-color);
+  --md-code-hl-keyword-color: var(--urunc-kicker);
+  --md-code-hl-string-color: var(--md-default-fg-color);
+  --md-code-hl-constant-color: var(--urunc-kicker);
+  --md-code-hl-number-color: var(--md-default-fg-color);
+  --md-code-hl-special-color: var(--urunc-kicker);
+  border: 0;
+  border-radius: 0;
+  margin: 0;
+}
+
+.md-typeset .home-run div.highlight[class*="language-"]::before {
+  display: none;
+}
+
+/* The prompt is small text on the band, so the prompt takes the darker
+ * orange of the numbers in code */
+.md-typeset .home-run div.language-console .gp {
+  color: #a04f00;
+}
+
+@media screen {
+  [data-md-color-scheme="slate"] .md-typeset .home-run div.language-console .gp {
+    color: var(--urunc-orange);
+  }
+}
+
+.md-typeset .home-run pre > code {
+  font-size: 0.65rem;
+  line-height: 1.7;
+  padding: 1rem 2.4rem 1.1rem 1rem;
+}
+
+.md-typeset .home-run div.highlight .md-code__button {
+  color: var(--bp-label);
+}
+
+/* The run sheet has no teal strip, so the focus ring of the copy button
+ * keeps the accent color on the band */
+.md-typeset .home-run div.highlight.language-console .md-code__button:focus-visible {
+  outline-color: var(--md-accent-fg-color);
+}
+
+/* A wrapped line keeps a hanging indent. So the YAML still reads as valid,
+ * and a wrapped image name does not read as a new command. */
+.md-typeset .home-run .home-hang {
+  display: inline-block;
+  padding-left: 6ch;
+  text-indent: -6ch;
+}
+
+/* A command is one line. On a narrower sheet the command wraps, and the
+ * wrapped pieces go on right of the prompt. The flag stays whole, and the
+ * image name breaks only after a slash. */
+.md-typeset .home-run .language-console pre > code {
+  animation: none;
+  mask-image: none;
+  white-space: pre-wrap;
+}
+
+.md-typeset .home-run .language-console .home-hang {
+  padding-left: 2ch;
+  text-indent: -2ch;
+}
+
+.md-typeset .home-run .home-flag,
+.md-typeset .home-run .home-nowrap {
+  white-space: nowrap;
+}
+
+/* The copy button sits beside the short first line of the YAML. So the
+ * YAML takes less padding on the right, and the image line fits. */
+@media screen and (min-width: 60em) {
+  .md-typeset .home-run .language-yaml pre > code {
+    padding-right: 1rem;
+  }
+
+  /* The YAML is the tallest tab, so its lines sit closer. The title
+   * block next to it then keeps less empty paper. */
+  .md-typeset .home-run .language-yaml pre > code {
+    line-height: 1.5;
+    padding-block: 0.8rem 0.9rem;
+  }
+}
+
+/* On small laptops the commands take a smaller size, so the image line of
+ * the YAML fits as well */
+@media screen and (min-width: 60em) and (max-width: 76.234375em) {
+  .md-typeset .home-run pre > code {
+    font-size: 0.6rem;
+  }
+}
+
+/* From small laptops up a head row holds the title on the left and the
+ * tabs on the right. The commands span the sheet below, and
+ * the note follows them. So no tab leaves blank paper beside it. The head
+ * and the tabs dissolve into the grid of the sheet. */
+@media screen and (min-width: 60em) {
+  .home-run {
+    grid-template-areas:
+      "title tabs"
+      "code code"
+      "note note"
+      "steps steps"
+      "alt alt";
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .home-run__head,
+  .home-run__commands,
+  .md-typeset .home-run .tabbed-set {
+    display: contents;
+  }
+
+  .md-typeset .home .home-run__head > h2 {
+    align-self: center;
+    grid-area: title;
+    padding: 0 1rem;
+  }
+
+  /* The tabs stand on the rule above the commands */
+  .md-typeset .home-run .tabbed-labels {
+    align-self: end;
+    box-shadow: none;
+    grid-area: tabs;
+  }
+
+  .md-typeset .home-run .tabbed-content {
+    border-top: 0.05rem solid var(--bp-frame);
+    grid-area: code;
+    min-width: 0;
+  }
+
+  .md-typeset .home-run pre > code {
+    padding-block: 0.8rem 0.7rem;
+  }
+
+  .md-typeset .home-run__note {
+    grid-area: note;
+  }
+}
+
+.md-typeset .home-run div.highlight[class*="language-"] .md-code__nav {
+  top: 0.45rem;
+}
+
+/* The copy button centers on the first command. Below 960px the first
+ * command sits lower, so the small button of a mouse moves down. From
+ * 960px the first command sits higher, so the large button of a touch
+ * screen moves up. */
+@media screen and (min-width: 48em) and (max-width: 59.984375em) and (pointer: fine) {
+  .md-typeset .home-run div.highlight[class*="language-"] .md-code__nav {
+    top: 0.75rem;
+  }
+}
+
+@media screen and (min-width: 60em) and (pointer: coarse) {
+  .md-typeset .home-run div.highlight[class*="language-"] .md-code__nav {
+    top: 0.2rem;
+  }
+}
+
+/* A long line fades out at the right edge, so the cut line invites a
+ * scroll */
+@supports (animation-timeline: scroll()) {
+  .md-typeset .home-run pre > code {
+    animation: urunc-scroll-fade linear both;
+    animation-timeline: scroll(self inline);
+    mask-image: linear-gradient(to left, transparent, #000 2.4rem);
+    mask-position: 0 0;
+    mask-repeat: no-repeat;
+    mask-size: calc(100% + 2.4rem) 100%;
+  }
+}
+
+/* The note right under the commands explains the orange part */
+.md-typeset .home-run__note {
+  color: var(--md-default-fg-color--light);
+  font-size: 0.7rem;
+  line-height: 1.55;
+  margin: 0;
+  padding: 0.7rem 1rem 0.9rem;
+}
+
+.home-run__note span {
+  color: var(--bp-label);
+  font-family: var(--md-code-font-family);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  margin-right: 0.5rem;
+}
+
+/* The light text of the sections is darker than the theme default, so the
+ * text keeps a contrast of at least 4.5:1 on the tint as well */
+.home-section,
+.home-sheet {
+  --md-default-fg-color--light: #000000b8;
+}
+
+.home-section {
+  background-color: var(--bp-bg);
+  padding: 5rem 0;
+}
+
+@media screen {
+  [data-md-color-scheme="slate"] .home-section,
+  [data-md-color-scheme="slate"] .home-sheet {
+    --md-default-fg-color--light: hsla(190, 15%, 90%, 0.74);
+  }
+}
+
+/* The sections are sheets of one drawing set: a hairline between them */
+.home-section + .home-section {
+  border-top: 0.05rem solid var(--urunc-line);
+}
+
+.md-typeset .home h2 {
+  font-size: clamp(1.4rem, calc(1rem + 1.4vw), 1.8rem);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.15;
+  margin: 0 0 0.9rem;
+}
+
+/* The headings of the home page have no permalink. The sections have
+ * anchors for the claims, and a hidden link must not take a tab stop. */
+.md-typeset .home :is(h1, h2) .headerlink {
+  display: none;
+}
+
+.home-head {
+  margin-bottom: 2rem;
+  max-width: 32rem;
+}
+
+.md-typeset :is(.home-head, .home-row__text) > p:not([class]) {
+  color: var(--md-default-fg-color--light);
+  font-size: 0.85rem;
+  line-height: 1.65;
+}
+
+/* A claim next to its evidence. Every second row is mirrored. The text
+ * starts at the top of the figure. */
+.home-row {
+  align-items: start;
+  display: grid;
+  gap: 3.6rem;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+}
+
+.home-row + .home-row {
+  margin-top: 5rem;
+}
+
+.home-row:nth-of-type(even) > .home-row__text {
+  order: 2;
+}
+
+/* A claim of the hero links to the heading of its row. The link lands
+ * with some paper above the heading, below the header and the tabs. */
+.md-typeset .home .home-row__text > h2[id] {
+  scroll-margin-top: 5.6rem;
+}
+
+@media screen and (min-width: 60em) {
+  .md-typeset .home .home-row__text > h2[id] {
+    scroll-margin-top: 8rem;
+  }
+}
+
+/* The first line of the heading meets the top of the figure */
+@media screen and (min-width: 60em) {
+  .home-row__text {
+    margin-top: -0.5rem;
+  }
+}
+
+.md-typeset .home-row__text > p:last-child {
+  margin-bottom: 0;
+}
+
+.md-typeset .home :is(.home-row__text, .home-wrap) > p > a:has(> .twemoji) {
+  display: inline-block;
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 0.15rem 0;
+  text-decoration: none;
+}
+
+/* The labels of all figures follow one scale. A runtime is 0.75rem bold, a
+ * name 0.7rem bold, a group 0.65rem bold and a note 0.6rem. Titles, tags
+ * and the labels of arrows are 0.6rem in the code font. The drawn figures
+ * reach the same sizes at the width that the page gives them. */
+
+/* A visual sits in a thin rounded frame, with a figure label on the frame */
+.home-visual,
+.md-typeset .home .home-sheet-figure {
+  background-color: var(--urunc-surface);
+  border: 0.05rem solid var(--bp-frame);
+  border-radius: var(--urunc-radius-lg);
+  padding: 1.6rem 1.4rem 1.4rem;
+  position: relative;
+}
+
+.home-visual::before,
+.home-sheet-figure::before {
+  background-color: var(--bp-bg);
+  color: var(--bp-label);
+  content: attr(data-fig);
+  font-family: var(--md-code-font-family);
+  font-size: 0.6rem;
+  font-weight: 700;
+  left: 0.9rem;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  padding: 0 0.4rem;
+  position: absolute;
+  top: -0.3rem;
+}
+
+.md-typeset .home-visual__note {
+  color: var(--md-default-fg-color--light);
+  font-size: 0.65rem;
+  line-height: 1.5;
+  margin: 1rem 0 0;
+}
+
+/* Sandboxed: the boundaries around the application, from the host inwards */
+.rings__ring {
+  border: 0.05rem solid var(--urunc-line);
+  border-radius: var(--urunc-radius);
+  padding: 0.5rem 0.7rem 0.7rem;
+}
+
+.rings > .rings__ring {
+  background-color: var(--urunc-track);
+}
+
+.rings > .rings__ring > .rings__ring {
+  background-color: var(--urunc-surface);
+}
+
+.rings > .rings__ring > .rings__ring > .rings__ring {
+  background-color: #15616d14;
+  border-color: #15616d66;
+}
+
+.rings > .rings__ring > .rings__ring > .rings__ring > .rings__ring {
+  background-color: #ff7d0014;
+  border-color: #ff7d0099;
+}
+
+/* In the dark scheme the monitor ring takes the light teal of the callouts,
+ * at 3:1 on the ring around it. The guest ring turns full orange, so the
+ * guest ring stays the strongest. */
+@media screen {
+  [data-md-color-scheme="slate"] .rings > .rings__ring > .rings__ring > .rings__ring {
+    background-color: color-mix(in srgb, var(--urunc-example) 8%, transparent);
+    border-color: color-mix(in srgb, var(--urunc-example) 75%, transparent);
+  }
+}
+
+@media screen {
+  [data-md-color-scheme="slate"] .rings > .rings__ring > .rings__ring > .rings__ring > .rings__ring {
+    border-color: var(--urunc-orange);
+  }
+}
+
+/* The label takes its own space in the ring, so a label that wraps on a
+ * phone pushes the inner ring down. The detail wraps in its own column,
+ * next to the key. */
+.rings__label {
+  align-items: baseline;
+  color: var(--md-default-fg-color--light);
+  column-gap: 0.3rem;
+  display: grid;
+  font-size: 0.6rem;
+  grid-template-columns: auto 1fr;
+  line-height: 1.4;
+  margin: 0 0.1rem 0.4rem;
+}
+
+.rings__label b {
+  color: var(--md-default-fg-color);
+  font-family: var(--md-code-font-family);
+  font-size: 0.6rem;
+  letter-spacing: 0.01em;
+}
+
+.rings__core {
+  background-color: var(--urunc-orange);
+  border-radius: var(--urunc-radius);
+  color: var(--urunc-navy);
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0.7rem;
+  text-align: center;
+}
+
+/* Fast: the time of urunc next to the time of a plain container, on one
+ * scale. The title of the chart is a title of the scale, as the labels of
+ * the picker. */
+.md-typeset .bars__title {
+  color: var(--md-default-fg-color--light);
+  font-family: var(--md-code-font-family);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  margin: 0 0 0.6rem;
+}
+
+.bars__row {
+  align-items: center;
+  display: grid;
+  gap: 0.8rem;
+  grid-template-columns: 8.2rem minmax(0, 1fr) 3.2rem;
+  padding: 0.5rem 0;
+}
+
+.bars__row + .bars__row {
+  border-top: 0.05rem solid var(--urunc-track);
+}
+
+.md-typeset .bars__name code {
+  background: none;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0;
+}
+
+/* The light color alone sets the label apart. The opacity of Material on
+ * small would push the contrast close to the limit. */
+.md-typeset .bars__name small {
+  color: var(--md-default-fg-color--light);
+  display: block;
+  font-size: 0.6rem;
+  line-height: 1.3;
+  opacity: 1;
+}
+
+.bars__track {
+  background-color: var(--urunc-track);
+  border-radius: 3px;
+  height: 0.6rem;
+  overflow: hidden;
+}
+
+.bars__fill {
+  background-color: var(--urunc-orange);
+  border-radius: inherit;
+  display: block;
+  height: 100%;
+  width: calc(var(--value) / 500 * 100%);
+}
+
+.bars__fill--base {
+  background-color: var(--urunc-teal);
+}
+
+/* The logo teal is close to the dark track, so the reference bar takes
+ * the lighter teal of the benchmark chart (4.4:1 on the track) */
+@media screen {
+  [data-md-color-scheme="slate"] .bars__fill--base {
+    background-color: #4ea0aa;
+  }
+}
+
+/* The bars grow to their value while the chart scrolls into view. The
+ * growth ends when the whole chart has entered, so a chart in view always
+ * shows the full bars. The full bars are also the
+ * default, so print, reduced motion and browsers without scroll-driven
+ * animations show the full chart. */
+@keyframes urunc-bar-grow {
+  from {
+    width: 0;
+  }
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    /* The track clips the bar, so the track is a scroll container. The
+     * timeline follows the whole chart in the page instead. */
+    .bars {
+      view-timeline-name: --urunc-bars;
+    }
+
+    .bars__fill {
+      animation-fill-mode: both;
+      animation-name: urunc-bar-grow;
+      animation-range: entry 0% entry 100%;
+      animation-timeline: --urunc-bars;
+      animation-timing-function: ease-out;
+    }
+  }
+}
+
+.bars__value {
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  text-align: right;
+}
+
+.md-typeset .bars__name b {
+  font-size: 0.7rem;
+}
+
+/* On phones, the bar takes a line of its own below the name. The card is
+ * also narrow next to the text on medium screens, so the bar takes its own
+ * line there as well. */
+@media screen and (max-width: 29.9844em),
+  screen and (min-width: 60em) and (max-width: 76.234375em) {
+  .bars__row {
+    gap: 0.4rem 0.8rem;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .bars__track {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+/* Flexible: a picker of the guests and the monitors. The pressed pair is
+ * orange, and the pills that do not go with the last pick are faint. */
+.md-typeset .matrix__label {
+  color: var(--md-default-fg-color--light);
+  font-family: var(--md-code-font-family);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  margin: 0 0 0.5rem;
+}
+
+.md-typeset .pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0;
+}
+
+/* On wide screens the pills fill four columns, so the guests break 4 + 3
+ * and the monitors 4 + 2, and no pill sits alone on a row. Both groups
+ * share four equal columns, so the picker reads as a matrix. */
+@media screen and (min-width: 76.25em) {
+  .md-typeset .pills {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .md-typeset .pills .pill {
+    padding-inline: 0.3rem;
+    text-align: center;
+    white-space: nowrap;
+  }
+}
+
+.md-typeset .pills + .matrix__label {
+  margin-top: 1.2rem;
+}
+
+.md-typeset .pills .pill {
+  background-color: var(--urunc-track);
+  border: 0.05rem solid var(--urunc-line);
+  border-radius: var(--urunc-radius);
+  color: var(--md-default-fg-color);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.7rem;
+  line-height: 1.6;
+  padding: 0.3rem 0.75rem;
+  transition:
+    background-color 150ms,
+    border-color 150ms,
+    color 150ms;
+}
+
+.md-typeset .pills .pill:is(:hover, :focus-visible) {
+  border-color: var(--urunc-orange);
+}
+
+.md-typeset .pills .pill:focus-visible {
+  outline: 0.1rem solid var(--md-accent-fg-color);
+  outline-offset: 0.1rem;
+}
+
+/* The dashes take the color of the frame lines, so the dashes stay visible
+ * next to the solid borders */
+.md-typeset .pills .pill--off {
+  background-color: transparent;
+  border-color: var(--bp-frame);
+  border-style: dashed;
+  color: var(--md-default-fg-color--light);
+}
+
+/* In the dark scheme the normal pills get a lighter fill and the faint
+ * pills a dimmer text, so the fill and the text carry the state too */
+@media screen {
+  [data-md-color-scheme="slate"] .md-typeset .pills .pill:not(.pill--off, [aria-pressed="true"]) {
+    background-color: #1d3c42;
+  }
+}
+
+@media screen {
+  [data-md-color-scheme="slate"] .md-typeset .pills .pill--off {
+    color: hsla(var(--md-hue), 15%, 90%, 0.58);
+  }
+}
+
+.md-typeset .pills .pill[aria-pressed="true"] {
+  background-color: var(--urunc-orange);
+  border-color: var(--urunc-orange);
+  color: var(--urunc-navy);
+}
+
+/* A pill that the picker moves by itself rings once, so the jump is seen */
+@keyframes urunc-pill-moved {
+  from {
+    box-shadow: 0 0 0 0.3rem
+      color-mix(in srgb, var(--urunc-orange) 45%, transparent);
+  }
+
+  to {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  .md-typeset .pills .pill--moved {
+    animation: urunc-pill-moved 700ms ease-out;
+  }
+}
+
+/* The annotations that name the picked pair, as the title block of a
+ * drawing */
+.md-typeset .picker__out {
+  border: 0.05rem solid var(--bp-frame);
+  font-family: var(--md-code-font-family);
+  font-size: 0.6rem;
+  line-height: 1.7;
+  margin: 1.2rem 0 0;
+  padding: 0.7rem 0.9rem;
+}
+
+/* On wide screens the names and the values form two columns, so the
+ * values start at one edge. On phones every name and value takes its own
+ * line, and the image takes two, so the block keeps its height from pick
+ * to pick. */
+@media screen and (min-width: 45em) {
+  .md-typeset .picker__out {
+    column-gap: 0.8rem;
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+  }
+
+  .picker__out > div {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+  }
+
+  .picker__out > div[hidden] {
+    display: none;
+  }
+}
+
+@media screen and (max-width: 44.984375em) {
+  .md-typeset .picker__out dd + dt,
+  .picker__out > div + div {
+    margin-top: 0.3rem;
+  }
+
+}
+
+/* From 60em to 67.5em the picker sits in a narrow column, and long values
+ * wrap in a grid. The names and values stack as on phones, and the note
+ * keeps two lines, so the block keeps its height from pick to pick. */
+@media screen and (min-width: 60em) and (max-width: 67.484375em) {
+  .md-typeset .picker__out,
+  .picker__out > div {
+    display: block;
+  }
+
+  .picker__out > div[hidden] {
+    display: none;
+  }
+
+  .picker__out > div + div {
+    margin-top: 0.3rem;
+  }
+
+  .md-typeset .home-visual__note {
+    min-height: 3em;
+  }
+}
+
+/* Below the widest layout a long image name takes two lines, so the image
+ * always gets two */
+@media screen and (max-width: 76.234375em) {
+  .md-typeset .picker__image dd {
+    min-height: 3.4em;
+  }
+}
+
+.md-typeset .picker__out dt {
+  color: var(--bp-label);
+  font-weight: 400;
+  margin: 0;
+}
+
+.md-typeset .picker__out dd {
+  color: var(--urunc-orange-dark);
+  font-weight: 700;
+  margin: 0;
+}
+
+/* The sample image of the pair is a link, set apart from the annotations */
+@media screen {
+  [data-md-color-scheme="slate"] .md-typeset .picker__out dd {
+    color: var(--urunc-orange);
+  }
+}
+
+.picker__out > .picker__image {
+  border-top: 0.05rem dashed var(--bp-frame);
+  margin-top: 0.45rem;
+  padding-top: 0.45rem;
+}
+
+.md-typeset .picker__out dd a {
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+
+.md-typeset .picker__out dd a:focus-visible {
+  outline: 0.1rem solid var(--md-accent-fg-color);
+  outline-offset: 0.1rem;
+}
+
+/* A figure of the home page and the link below it line up with the heading
+ * on the left edge of the page, as the other sections. The figure has the
+ * width of its column on wide screens, so the figure never grows when the
+ * window shrinks. */
+.md-typeset .home figure {
+  margin: 0;
+  max-width: 33rem;
+}
+
+/* Below the two-column layout a figure has the row to itself. The frame
+ * takes the whole column, so its edges line up with the run sheet. The
+ * drawing sits centered in the frame and grows up to 31.3rem, its width in
+ * the 33rem column of the widest layout. The labels of the drawing are
+ * drawn for that width, so the cap keeps the labels on the scale. */
+@media screen and (min-width: 40em) and (max-width: 76.234375em) {
+  .md-typeset .home figure {
+    max-width: none;
+  }
+
+  .md-typeset .home .home-sheet-figure > p {
+    text-align: center;
+  }
+
+  .md-typeset .home .home-sheet-figure img {
+    max-width: 31.3rem;
+  }
+}
+
+.md-typeset .home .home-sheet-figure {
+  padding: 1.4rem 0.8rem 0.8rem;
+}
+
+.md-typeset .home figure > p {
+  margin: 0;
+}
+
+/* Between small phones and the wide drawing the frame takes the whole
+ * column. The narrow drawing grows up to its drawn size and sits centered,
+ * so its labels stay on the scale. */
+@media screen and (min-width: 25.015625em) and (max-width: 44.984375em) {
+  .md-typeset .home figure {
+    max-width: none;
+  }
+
+  .md-typeset .home .home-sheet-figure a.only-narrow img {
+    margin-inline: auto;
+    max-width: 18rem;
+  }
+}
+
+/* On small phones a frame reaches into the margin of the page and keeps a
+ * thin padding, so the figure inside gets most of the width */
+@media screen and (max-width: 25em) {
+  .home-visual,
+  .md-typeset .home .home-sheet-figure {
+    margin-inline: -0.4rem;
+    max-width: none;
+    width: auto;
+    padding-inline: 0.4rem;
+  }
+
+  .home-visual::before,
+  .home-sheet-figure::before {
+    left: 0.5rem;
+  }
+}
+
+/* Below 360px the frame reaches further out and the padding thins, so a
+ * narrow drawing renders near 300px and its notes stay near 10px. The
+ * values meet the ones above at 360px, so the frame does not jump. The
+ * HTML figures reflow instead, so their padding grows with the frame and
+ * their content stays in line with the text. */
+@media screen and (max-width: 22.4375em) {
+  .home-visual,
+  .md-typeset .home .home-sheet-figure {
+    --bp-squeeze: min(360px - 100vw, 40px);
+    margin-inline: calc(-0.4rem - var(--bp-squeeze) / 20);
+    padding-inline: calc(0.4rem - var(--bp-squeeze) / 10);
+  }
+
+  .home-visual {
+    padding-inline: calc(0.4rem + var(--bp-squeeze) / 20);
+  }
+}
+
+.md-typeset .home-more {
+  display: block;
+  margin-top: 1.2rem;
+}
+
+/* On wide screens the text of a section with a figure sits next to the
+ * figure, as in the rows above. The figure column is 33rem, so the heading
+ * next to the figure takes two lines, and the drawing keeps at least 85%
+ * of its drawn width. The text starts at the top of the figure, as in the
+ * rows above. The last row takes the spare height. A flipped section has
+ * the figure on the left. */
+@media screen and (min-width: 76.25em) {
+  .home-section--figure > .home-wrap {
+    column-gap: 2.8rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 33rem;
+    grid-template-rows: auto auto auto 1fr;
+  }
+
+  .home-section--flip > .home-wrap {
+    grid-template-columns: 33rem minmax(0, 1fr);
+  }
+
+  .home-section--figure .home-head {
+    grid-column: 1;
+    grid-row: 2;
+    margin-bottom: 0;
+    margin-top: -0.5rem;
+  }
+
+  .md-typeset .home-section--figure figure {
+    grid-column: 2;
+    grid-row: 1 / -1;
+  }
+
+  .md-typeset .home-section--figure .home-wrap > p {
+    grid-column: 1;
+    grid-row: 3;
+    margin: 0;
+  }
+
+  /* The link follows the text at the spacing of the rows above */
+  .md-typeset .home-section--figure .home-more {
+    margin-top: 0;
+  }
+
+  .home-section--flip .home-head,
+  .md-typeset .home-section--flip .home-wrap > p {
+    grid-column: 2;
+  }
+
+  .md-typeset .home-section--flip figure {
+    grid-column: 1;
+  }
+}
+
+/* Below the widest layout the link of a figure section follows the text,
+ * as in the rows above */
+@media screen and (max-width: 76.234375em) {
+  .home-section--figure > .home-wrap {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .md-typeset .home-section--figure figure {
+    order: 1;
+  }
+
+  /* The margins of a flex item do not collapse, so the paragraph of the
+   * link drops its own margins */
+  .md-typeset .home-section--figure .home-wrap > p {
+    margin: 0;
+  }
+
+  .home-section--figure .home-head {
+    margin-bottom: 0;
+  }
+
+  .md-typeset .home-section--figure .home-more {
+    margin: 0 0 2rem;
+  }
+}
+
+/* Use cases: four cards in one, two or four columns, so that no card is
+ * left on a row alone */
+.md-typeset .grid.use-cases {
+  grid-template-columns: 1fr;
+  margin: 0;
+}
+
+@media screen and (min-width: 37.5em) {
+  .md-typeset .grid.use-cases {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media screen and (min-width: 60em) {
+  .md-typeset .grid.use-cases {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.md-typeset .grid.use-cases > ul > li {
+  background: var(--urunc-surface);
+}
+
+/* On phones the stacked use cases drop the rule and some padding, so the
+ * section stays short */
+@media screen and (max-width: 37.484375em) {
+  .md-typeset .home .grid.use-cases > ul > li {
+    padding: 0.6rem 0.8rem;
+  }
+
+  .md-typeset .home .grid.use-cases > ul > li > hr {
+    display: none;
+  }
+}
+
+/* The link of a use case is a 44px target. The negative margin keeps the
+ * card close to its size, and the top margin leaves room for the focus
+ * ring below the text. */
+.md-typeset .grid.use-cases li > p:last-child > a:last-child {
+  margin-block: -0.06rem -0.31rem;
+  padding-block: 0.46rem;
+}
+
+/* The icons take the teal of the labels, so orange stays the color of
+ * urunc and of the one flag that changes */
+.md-typeset .grid.use-cases .lg {
+  color: var(--urunc-kicker);
+}
+
+/* Community: the page ends on a second teal sheet */
+.home-band {
+  padding: 4.5rem 0;
+}
+
+.md-typeset .home-band__text > p code {
+  background-color: #fafaff1f;
+}
+
+.md-typeset .home-band h2 {
+  color: var(--urunc-paper);
+}
+
+.md-typeset .home-band__text > p {
+  color: var(--md-default-fg-color--light);
+  font-size: 0.85rem;
+  max-width: 32rem;
+}
+
+/* On small screens and on touch screens the pills are 44px tall, so a
+ * finger hits them easily */
+@media screen and (max-width: 47.984375em), screen and (pointer: coarse) {
+  .md-typeset .pills .pill {
+    padding-bottom: 0.5rem;
+    padding-top: 0.5rem;
+  }
+}
+
+/* The community links: three groups of rows, as in the run sheet. Every
+ * row is 44px tall, so a finger hits it. */
+.home-community {
+  display: grid;
+  gap: 1.6rem 2.4rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 2rem;
+}
+
+.md-typeset .home-community__title {
+  color: var(--bp-ink-muted);
+  font-family: var(--md-code-font-family);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1.4;
+  margin: 0 0 0.3rem;
+}
+
+.md-typeset .home-community ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.md-typeset .home .home-community li {
+  border-bottom: 0.05rem solid #fafaff2e;
+  margin: 0;
+}
+
+.md-typeset .home .home-community li:first-child {
+  border-top: 0.05rem solid #fafaff2e;
+}
+
+.md-typeset .home .home-community li > a {
+  align-items: center;
+  color: var(--urunc-paper);
+  column-gap: 0.5rem;
+  display: grid;
+  font-size: 0.7rem;
+  grid-template-columns: 5.2rem minmax(0, 1fr) auto;
+  line-height: 1.35;
+  min-height: 2.2rem;
+  padding: 0.25rem 0;
+  text-decoration: none;
+}
+
+.md-typeset .home-community li > a > span:first-child {
+  color: var(--bp-ink-muted);
+  font-family: var(--md-code-font-family);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.md-typeset .home-community li > a::after {
+  color: var(--bp-ink-muted);
+  content: "\2192";
+  content: "\2192" / "";
+  transition: transform 150ms;
+}
+
+/* A row that is focused keeps its arrow in place, so the arrow stays
+ * inside the focus ring */
+.md-typeset .home .home-community li > a:is(:hover, :focus-visible)::after {
+  color: var(--urunc-orange);
+}
+
+.md-typeset .home .home-community li > a:hover::after {
+  transform: translateX(0.15rem);
+}
+
+/* From 60em to about 1220px most descriptions take two lines. Two even
+ * lines keep a code name such as `urunc` from standing alone. */
+.md-typeset .home-community li > a > span:last-child {
+  text-wrap: balance;
+}
+
+.md-typeset .home-community code {
+  background-color: #fafaff1f;
+  font-size: 0.85em;
+}
+
+/* The CNCF logo and line close the band */
+.home-band__cncf {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem 1.6rem;
+  margin-top: 2.4rem;
+}
+
+.home-band__cncf img {
+  display: block;
+  height: auto;
+  width: 12rem;
+}
+
+.md-typeset .home-band__cncf p {
+  color: var(--md-default-fg-color--light);
+  font-size: 0.75rem;
+  margin: 0;
+}
+
+/* On wide screens the band is a grid of three columns. The text spans the
+ * first two, and the CNCF logo and line sit over the third group of links,
+ * on the edge of its column. */
+@media screen and (min-width: 60em) {
+  .home-band > .home-wrap {
+    column-gap: 2.4rem;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .home-band__text {
+    grid-column: 1 / 3;
+    grid-row: 1;
+  }
+
+  .md-typeset .home-band__text > p {
+    margin-bottom: 0;
+    max-width: none;
+  }
+
+  .home-community {
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+  }
+
+  .home-band__cncf {
+    align-items: flex-start;
+    align-self: end;
+    flex-direction: column;
+    gap: 0.6rem;
+    grid-column: 3;
+    grid-row: 1;
+    margin: 0;
+  }
+}
+
+/* Below the widest layout the three groups stack in the measure of the
+ * text */
+@media print, screen and (max-width: 59.984375em) {
+  .home-community {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 32rem;
+  }
+}
+
+/* The footer follows a teal band, so a line separates the two */
+.md-main:has(.home) + .md-footer {
+  border-top: 0.05rem solid #fafaff24;
+}
+
+/* On tablets, phones and paper, the columns of a band stack. Paper is as
+ * narrow as a tablet, so the bars of Fig. 2 keep their width. */
+@media print, screen and (max-width: 59.9844em) {
+  .home-row {
+    gap: 2rem;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .home-row:nth-of-type(even) > .home-row__text {
+    order: 0;
+  }
+
+  /* The stacked text keeps the measure of the section heads below */
+  .home-row__text {
+    max-width: 32rem;
+  }
+
+  .home-hero {
+    padding-bottom: 4rem;
+    padding-top: 2rem;
+  }
+
+  .bp-drawing {
+    margin-top: 2rem;
+  }
+
+  .home-section {
+    padding: 4rem 0;
+  }
+
+  .home-row + .home-row {
+    margin-top: 4rem;
+  }
+
+  .home-band {
+    padding: 3.2rem 0;
+  }
+}
+
+/* On paper a heading stays with the text below it, and a figure, a card
+ * and a group of community links stay on one page. The CNCF line stays
+ * with the last group, and the band ends with a small margin, so the
+ * margin does not spill onto a page of its own. */
+@media print {
+  .md-typeset .home :is(h2, .home-head) {
+    break-after: avoid;
+  }
+
+  .md-typeset .home-visual,
+  .md-typeset .home .grid.cards > ul > li,
+  .md-typeset .home-community__group {
+    break-inside: avoid;
+  }
+
+  .home-band__cncf {
+    break-before: avoid;
+  }
+
+  .home-band {
+    padding-bottom: 1.2rem;
+  }
+}
+
+/* On phones the first use case comes up on the second screen. The lead
+ * keeps four lines, the drawing keeps labels of 11px, and the gaps
+ * tighten. */
+@media screen and (max-width: 29.984375em) {
+  .md-typeset .home-lead {
+    font-size: 0.85rem;
+  }
+
+  .md-typeset .bp-svg--tall {
+    max-width: 16rem;
+  }
+
+  .home-hero {
+    padding-bottom: 3.6rem;
+  }
+
+  .bp-drawing {
+    margin-top: 1.4rem;
+  }
+
+  .home-section {
+    padding: 3.2rem 0;
+  }
+
+  .home-head {
+    margin-bottom: 1.6rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .md-typeset .grid.use-cases > ul > li,
+  .bp-l,
+  .md-typeset .pills .pill,
+  .md-typeset .home-community li > a::after {
+    transition: none;
+  }
+}
+
+.md-typeset .md-button {
+  border-color: var(--urunc-orange);
+  border-radius: var(--urunc-radius);
+  color: var(--md-default-fg-color);
+  margin: 0.2rem;
+}
+
+.md-typeset .md-button--primary {
+  background-color: var(--urunc-orange);
+  border-color: var(--urunc-orange);
+  color: var(--urunc-navy);
+}
+
+.md-typeset .md-button:focus,
+.md-typeset .md-button:hover {
+  background-color: var(--urunc-teal);
+  border-color: var(--urunc-teal);
+  color: var(--urunc-paper);
+}
+
+/* The main button stays orange when it is targeted, a little darker */
+.md-typeset .md-button--primary:is(:focus, :hover) {
+  background-color: #e06d00;
+  border-color: #e06d00;
+  color: var(--urunc-navy);
+}
+
+/* A keyboard focus shows a clear ring around the buttons and the links of
+ * the home page */
+.md-typeset :is(.md-button, .home a):focus-visible {
+  outline: 0.1rem solid var(--md-accent-fg-color);
+  outline-offset: 0.15rem;
+}
+
+/* The buttons of the hero have the corners of the boxes of the drawing:
+ * one filled in white, one drawn as an outline */
+.md-typeset .home-hero .md-button {
+  border: 0.05rem solid var(--urunc-paper);
+  border-radius: var(--urunc-radius);
+  color: var(--urunc-paper);
+  margin: 0 0.3rem 0.6rem;
+}
+
+.md-typeset .home-hero .md-button--primary {
+  background-color: var(--urunc-paper);
+  color: var(--bp-field);
+}
+
+.md-typeset .home-hero .md-button:is(:focus, :hover) {
+  background-color: #fafaff1f;
+  border-color: var(--urunc-paper);
+  color: var(--urunc-paper);
+}
+
+.md-typeset .home-hero .md-button--primary:is(:focus, :hover) {
+  background-color: #d9eef1;
+  border-color: #d9eef1;
+  color: var(--bp-field);
+}
+
+.md-typeset .home-hero .md-button:focus-visible {
+  outline-color: var(--urunc-orange);
+}
+
+/* Where the two buttons no longer fit one line, they stack as one column
+ * of equal width */
+@media screen and (max-width: 24em) {
+  .md-typeset .home-hero .md-button {
+    max-width: 14rem;
+    width: 100%;
+  }
+}
+
+/* On phones the small links of the home page get a 44px target. A
+ * negative margin keeps the layout where the target grows. */
+@media screen and (max-width: 47.984375em), screen and (pointer: coarse) {
+  .md-typeset .picker__out dd a {
+    display: inline-block;
+    margin: -0.75rem 0;
+    padding: 0.75rem 0;
+  }
+
+  .md-typeset .home :is(.home-row__text, .home-wrap) > p > a:has(> .twemoji) {
+    align-items: center;
+    column-gap: 0.25em;
+    display: inline-flex;
+    min-height: 2.2rem;
+  }
+
+  .md-typeset .home-run div.highlight .md-code__button {
+    height: 2.2rem;
+    width: 2.2rem;
+  }
+
+  /* The YAML wraps as well, so the image line stays in view */
+  .md-typeset .home-run pre > code {
+    animation: none;
+    mask-image: none;
+    white-space: pre-wrap;
+  }
+}
+
+/* On small phones the flag fills a line. The first line is short, so the
+ * copy button sits next to the first line only. */
+@media screen and (max-width: 25em) {
+  .md-typeset .home-run pre > code {
+    font-size: 0.6rem;
+    padding: 1rem 0.6rem;
+  }
+}
+
+/* On the smallest phones the indented image name does not fit a line, so
+ * it breaks after a hyphen */
+@media screen and (max-width: 22.4375em) {
+  .md-typeset .home-run .home-hang .home-nowrap {
+    white-space: pre-wrap;
+  }
+}
