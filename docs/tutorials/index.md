@@ -1,11 +1,41 @@
-In this section we include some end-to-end tutorials on deploying
-`urunc`-compatible workloads to various environments:
+# Guides
 
-- [`urunc` in Kubernetes](../tutorials/How-to-urunc-on-k8s)
-- [`urunc` in EKS](../tutorials/eks-tutorial)
-- [Knative integration](../tutorials/knative)
-- [Non root monitor execution](../tutorials/Non-root-monitor-execution)
-- [Running existing containers over Linux](../tutorials/existing-container-linux)
-- [Running FreeBSD workloads in `urunc`](../tutorials/freebsd-workloads)
-- [Running vAccel-enabled Containers with `urunc`](../tutorials/Running-vaccel-with-urunc.md)
-- [Running `urunc` with kind](../tutorials/Running-urunc-with-kind)
+In this section we include some end-to-end guides on deploying
+`urunc`-compatible workloads to various environments.
+
+## Kubernetes
+
+- [urunc on Kubernetes](How-to-urunc-on-k8s.md): install `urunc` in an
+  existing cluster, manually or with `urunc-deploy`, and run a unikernel as a
+  pod.
+- [urunc with kind](Running-urunc-with-kind.md): set up `urunc` in a local
+  kind cluster and deploy a test unikernel.
+- [urunc on Amazon EKS](eks-tutorial.md): provision an EKS cluster from
+  scratch and prepare its nodes for `urunc`.
+- [urunc with Knative](knative.md): deploy Knative Serving with `urunc`
+  support and run unikernels as serverless services.
+
+## Workloads
+
+- [Running existing containers over Linux](existing-container-linux.md): boot
+  the rootfs of an existing container image on top of a minimal Linux kernel.
+- [Running FreeBSD workloads](freebsd-workloads.md): run an application over
+  FreeBSD as a microVM.
+- [Running vAccel-enabled containers](Running-vaccel-with-urunc.md): give
+  Linux containers access to hardware acceleration through vAccel.
+
+## Building and packaging
+
+- [Building and packaging unikernels](../package/index.md): the annotations
+  of a `urunc` image and the tools that build one.
+- [Packaging pre-built unikernels](../package/pre-built.md): package an
+  existing unikernel binary as an OCI image.
+- [Reusing OCI images that contain unikernels](../package/reuse.md): add the
+  `urunc` annotations to an image that already contains a unikernel.
+- [Packaging the root filesystem of a unikernel](../package/rootfs.md): the
+  storage options of each guest and how to build a rootfs for them.
+
+## Security
+
+- [Non-root execution of the monitor](Non-root-monitor-execution.md): run the
+  monitor with the user of the container instead of root.

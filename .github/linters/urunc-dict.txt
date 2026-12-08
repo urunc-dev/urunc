@@ -136,6 +136,7 @@ bunnyfile
 bytemsg
 chttp
 clis
+cloudkernels
 cmainas
 Divyam
 cmdline
@@ -151,6 +152,7 @@ creack
 crictl
 crio
 criruntimeapi
+defconfig
 devicemapper
 devmapper
 devmapper's
@@ -209,6 +211,7 @@ johnp
 kata
 keystr
 knative
+knatives
 kourier
 kraftkit's
 kubelet
@@ -226,6 +229,7 @@ linenums
 linkmode
 logpipe
 logrus
+longterm
 lseek
 mand
 masq
@@ -244,6 +248,7 @@ ncli
 nerdctl
 netcli
 netdev
+netfilter
 netgo
 netlink
 netlog
@@ -304,6 +309,7 @@ rslave
 rumprun
 runbindable
 runp
+runtimeclass
 runtimeclasses
 runtimespec
 sandboxing
