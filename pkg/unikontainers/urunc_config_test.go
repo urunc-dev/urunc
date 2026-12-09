@@ -20,6 +20,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/sirupsen/logrus/hooks/test"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/urunc-dev/urunc/pkg/unikontainers/types"
@@ -866,6 +867,45 @@ func TestCheckMonitorPaths(t *testing.T) {
 		mon.HostLibs = []string{"/lib", "/usr/lib/"}
 		err = checkMonitorPaths(mon)
 		assert.EqualError(t, err, `host_libs "/usr/lib/" is not an absolute and clean path`)
+	})
+}
+
+// ParseLogMetricsConfig runs before logrus is configured. Anything it logs
+// goes to stderr and breaks the JSON output of "urunc ps --format json".
+func TestParseLogMetricsConfig(t *testing.T) {
+	t.Run("missing file returns defaults and does not log", func(t *testing.T) {
+		hook := test.NewGlobal()
+		t.Cleanup(hook.Reset)
+
+		cfg, err := ParseLogMetricsConfig(filepath.Join(t.TempDir(), "config.toml"))
+		require.ErrorIs(t, err, os.ErrNotExist)
+		assert.Equal(t, defaultLogMetricsConfig(), cfg)
+		assert.Empty(t, hook.AllEntries())
+	})
+
+	t.Run("invalid file returns defaults and does not log", func(t *testing.T) {
+		hook := test.NewGlobal()
+		t.Cleanup(hook.Reset)
+
+		path := filepath.Join(t.TempDir(), "config.toml")
+		require.NoError(t, os.WriteFile(path, []byte("[log\n"), 0o600))
+		cfg, err := ParseLogMetricsConfig(path)
+		require.Error(t, err)
+		assert.Equal(t, defaultLogMetricsConfig(), cfg)
+		assert.Empty(t, hook.AllEntries())
+	})
+
+	t.Run("valid file", func(t *testing.T) {
+		hook := test.NewGlobal()
+		t.Cleanup(hook.Reset)
+
+		path := filepath.Join(t.TempDir(), "config.toml")
+		content := "[log]\nlevel = \"debug\"\nsyslog = true\n"
+		require.NoError(t, os.WriteFile(path, []byte(content), 0o600))
+		cfg, err := ParseLogMetricsConfig(path)
+		require.NoError(t, err)
+		assert.Equal(t, UruncLog{Level: "debug", Syslog: true}, cfg.Log)
+		assert.Empty(t, hook.AllEntries())
 	})
 }
 

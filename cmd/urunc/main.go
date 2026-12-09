@@ -141,11 +141,17 @@ func main() {
 					return nil, err
 				}
 			}
-			// ignore error since ParseLogMetricsConfig will print a warning and return default values
-			cfg, _ := unikontainers.ParseLogMetricsConfig(unikontainers.ResolveUruncConfigPath())
+			// Log the config error only after configLogrus, so that it
+			// goes to the --log file. go-runc reads stdout and stderr of
+			// "urunc ps --format json" as one JSON document.
+			cfgPath := unikontainers.ResolveUruncConfigPath()
+			cfg, cfgErr := unikontainers.ParseLogMetricsConfig(cfgPath)
 			err := configLogrus(cmd, cfg.Log)
 			if err != nil {
 				return nil, err
+			}
+			if cfgErr != nil {
+				logrus.Warnf("Failed to load urunc config from %s: %v. Using the default log and timestamp configuration.", cfgPath, cfgErr)
 			}
 			metrics, err = m.NewZerologMetrics(cfg.Timestamps.Enabled, cfg.Timestamps.Destination, "")
 			if err != nil {
