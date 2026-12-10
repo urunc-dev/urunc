@@ -15,6 +15,7 @@
 package unikernels
 
 import (
+	"runtime"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -75,4 +76,37 @@ func TestNewUnikernel(t *testing.T) {
 			})
 		}
 	})
+}
+
+// TestMaxVCPUs checks the vCPU maximum of each guest on the architecture of
+// the test.
+func TestMaxVCPUs(t *testing.T) {
+	t.Parallel()
+
+	hermitMax := uint(255)
+	if runtime.GOARCH == "arm64" {
+		hermitMax = 16
+	}
+
+	tests := []struct {
+		guest string
+		want  uint
+	}{
+		{LinuxUnikernel, maxGuestVCPUs},
+		{FreeBSDUnikernel, maxGuestVCPUs},
+		{HermitUnikernel, hermitMax},
+		{UnikraftUnikernel, 1},
+		{MirageUnikernel, 1},
+		{MewzUnikernel, 1},
+		{RumprunUnikernel, 1},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.guest, func(t *testing.T) {
+			t.Parallel()
+			guest, err := New(tt.guest)
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, guest.MaxVCPUs())
+		})
+	}
 }

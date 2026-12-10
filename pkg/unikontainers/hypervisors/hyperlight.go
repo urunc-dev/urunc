@@ -105,10 +105,12 @@ func (h *Hyperlight) Path() string {
 	return h.binaryPath
 }
 
-// Ok checks if the hluk binary is available.
-// Binary availability is already verified by getVMMPath via exec.LookPath.
-func (h *Hyperlight) Ok() error {
-	return nil
+// MaxVCPUs returns the highest vCPU count that Hyperlight accepts.
+//
+// Returns:
+//   - 1. A Hyperlight sandbox has a single vCPU.
+func (h *Hyperlight) MaxVCPUs() uint {
+	return 1
 }
 
 func (h *Hyperlight) Signal(pid int, signal unix.Signal) error {

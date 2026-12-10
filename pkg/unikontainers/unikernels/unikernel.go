@@ -22,6 +22,11 @@ import (
 
 var ErrNotSupportedUnikernel = errors.New("unikernel is not supported")
 
+// maxGuestVCPUs is the MaxVCPUs result of a guest whose code sets no limit on
+// the vCPU count. It is above the maximum of every monitor, so the maximum of
+// the monitor applies.
+const maxGuestVCPUs uint = 1024
+
 func New(unikernelType string) (types.Unikernel, error) {
 	switch unikernelType {
 	case RumprunUnikernel:

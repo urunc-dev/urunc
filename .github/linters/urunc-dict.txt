@@ -572,3 +572,7 @@ datalink
 dests
 rootlink
 pidfd
+MAXCPU
+MPIDR
+PSCI
+MADT

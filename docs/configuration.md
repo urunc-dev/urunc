@@ -187,7 +187,7 @@ Each monitor subsection supports the following fields:
 | Field | Type | Default | Description |
 |--------|------|---------|-------------|
 | `default_memory_mb` | integer | `256` | Default memory allocation in megabytes |
-| `default_vcpus` | integer | `1` | Default number of virtual CPUs |
+| `default_vcpus` | integer | `1` | Number of virtual CPUs of the guest, up to the [maximum](#number-of-vcpus) of the monitor and the guest |
 | `path` | string | (empty) | Optional custom path to the monitor binary. If not specified, urunc will search for the binary in PATH |
 | `data_files` | list of strings | (empty) | Optional host paths of the monitor's data files, or of a single directory with them. Currently only used by the `qemu` monitor |
 | `vhost` | boolean | `false` | Optional: enable `vhost-net` for the monitor's network device, to improve network performance. Currently only honored by the `qemu` monitor |
@@ -335,6 +335,34 @@ default_vcpus = 2
 path = "/opt/firecracker/firecracker"
 socket_path = "/run/urunc/fc.sock"
 ```
+
+#### Number of vCPUs
+
+The `default_vcpus` field sets how many vCPUs `urunc` gives to the guest. The
+guest gets the lowest of `default_vcpus`, the maximum of the monitor and the
+maximum of the guest. The maximum of each monitor, as currently recorded in
+`urunc`, is:
+
+| Monitor | Maximum vCPUs |
+|---------|---------------|
+| `qemu` | 255 on x86_64, 512 on aarch64 |
+| `firecracker` | 32 |
+| `cloud-hypervisor` | 288 on x86_64, 255 on aarch64 |
+| `hvt`, `spt`, `hyperlight-unikraft` | 1 |
+
+The maximum of each guest is the highest count that the guest boots with and
+uses:
+
+| Guest | Maximum vCPUs |
+|-------|---------------|
+| Linux, FreeBSD | No maximum of its own, so the maximum of the monitor applies |
+| Hermit | 255 on x86_64, 16 on aarch64 |
+| Unikraft, MirageOS, Mewz, Rumprun | 1 |
+
+Unikraft, MirageOS, Mewz and Rumprun never start a second vCPU, so an extra
+vCPU would only stay idle. Hermit starts the extra vCPUs only if its kernel
+was built with the `smp` feature, and on aarch64 it does not boot with more
+than 16 vCPUs.
 
 ### Extra binaries configuration
 

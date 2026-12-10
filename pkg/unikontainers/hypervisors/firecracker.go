@@ -86,8 +86,13 @@ func (fc *Firecracker) Stop(pid int) error {
 	return killProcess(pid)
 }
 
-func (fc *Firecracker) Ok() error {
-	return nil
+// MaxVCPUs returns the highest vCPU count that Firecracker accepts.
+//
+// Returns:
+//   - 32, MAX_SUPPORTED_KVM_VCPUS of Firecracker v1.18.0. urunc sets smt to
+//     false, so odd counts are accepted too.
+func (fc *Firecracker) MaxVCPUs() uint {
+	return 32
 }
 
 func (fc *Firecracker) UsesKVM() bool {

@@ -195,6 +195,15 @@ func (f *FreeBSD) MonitorCli() types.MonitorCliArgs {
 	}
 }
 
+// MaxVCPUs returns the highest vCPU count that FreeBSD uses.
+//
+// Returns:
+//   - maxGuestVCPUs. FreeBSD disables the CPUs above the MAXCPU of its
+//     build, so the maximum of the monitor applies.
+func (f *FreeBSD) MaxVCPUs() uint {
+	return maxGuestVCPUs
+}
+
 func (f *FreeBSD) Init(data types.UnikernelParams) error {
 	// if Mask is empty, there is no network
 	if data.Net.Mask != "" {

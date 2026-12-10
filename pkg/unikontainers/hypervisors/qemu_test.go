@@ -42,6 +42,7 @@ func (f *fakeUnikernel) MonitorNetCli(string, string) []string      { return f.n
 func (f *fakeUnikernel) MonitorBlockCli() []types.MonitorBlockArgs  { return f.blockCli }
 func (f *fakeUnikernel) MonitorSharedfsCli(string, string) []string { return f.sharedfsCli }
 func (f *fakeUnikernel) MonitorCli() types.MonitorCliArgs           { return f.monitorCli }
+func (f *fakeUnikernel) MaxVCPUs() uint                             { return 0 }
 
 const (
 	testQemuBinary = "/usr/bin/qemu-system-x86_64"

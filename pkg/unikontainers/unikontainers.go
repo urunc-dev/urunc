@@ -231,6 +231,7 @@ func (u *Unikontainer) InitialSetup() error {
 		return err
 	}
 	monRes.Rootfs = rootfsParams
+	monRes.VCPUs = capVCPUs(monCfg.DefaultVCPUs, vmm.MaxVCPUs(), unikernel.MaxVCPUs())
 
 	err = rfsBuilder.preSetup()
 	if err != nil {
@@ -638,10 +639,6 @@ func (u *Unikontainer) buildMonitorSpec(rootfsParams types.RootfsParams, monRes 
 		"snapshot Path":     snapshotPath,
 	}).Debug("Initialization values")
 
-	defaultVCPUs := u.UruncCfg.Monitors[vmmType].DefaultVCPUs
-	if defaultVCPUs < 1 {
-		defaultVCPUs = 1
-	}
 	defaultMemSizeMB := guestDefaultMemoryMB(vmmType, u.UruncCfg.Monitors[vmmType].DefaultMemoryMB)
 	socketPath := u.UruncCfg.Monitors[vmmType].SocketPath
 
@@ -652,7 +649,7 @@ func (u *Unikontainer) buildMonitorSpec(rootfsParams types.RootfsParams, monRes 
 		SnapshotPath:  snapshotPath,
 		Seccomp:       true, // Enable Seccomp by default
 		MemSizeB:      monitorMemoryBytes(defaultMemSizeMB, u.Spec.Linux.Resources),
-		VCPUs:         uint(defaultVCPUs),
+		VCPUs:         monRes.VCPUs,
 		SocketPath:    socketPath,
 		Environment:   os.Environ(),
 		Ports:         u.State.Annotations[annotHyperlightPorts],

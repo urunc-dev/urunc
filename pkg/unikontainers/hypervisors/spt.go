@@ -15,8 +15,6 @@
 package hypervisors
 
 import (
-	"os/exec"
-
 	"github.com/urunc-dev/urunc/pkg/unikontainers/types"
 	"golang.org/x/sys/unix"
 )
@@ -65,12 +63,12 @@ func (s *SPT) Path() string {
 	return s.binaryPath
 }
 
-// Ok checks if the spt binary is available in the system's PATH.
-func (s *SPT) Ok() error {
-	if _, err := exec.LookPath(SptBinary); err != nil {
-		return ErrVMMNotInstalled
-	}
-	return nil
+// MaxVCPUs returns the highest vCPU count that spt accepts.
+//
+// Returns:
+//   - 1. Solo5 does not support SMP.
+func (s *SPT) MaxVCPUs() uint {
+	return 1
 }
 
 func (s *SPT) BuildExecCmd(args types.ExecArgs, ukernel types.Unikernel) ([]string, error) {

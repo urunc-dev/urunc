@@ -178,6 +178,65 @@ func TestExecuteHooksSequential(t *testing.T) {
 	assert.Equal(t, "12", string(out))
 }
 
+// newTestUnikontainer builds the minimum Unikontainer that BuildContainerConfig
+// needs: a spec and a monitor resources file. It returns the chosen rootfs
+// params so the caller can pass them to BuildContainerConfig. The monitor rootfs
+// is a real directory, because specconv resolves it and libcontainer's
+// validation insists on an existing absolute path.
+func newTestUnikontainer(t *testing.T, spec *specs.Spec, monRes monitorResources) (*Unikontainer, types.RootfsParams) {
+	t.Helper()
+
+	baseDir := t.TempDir()
+	monRootfs := t.TempDir()
+
+	rootfsParams := newRootfsResult("initrd", "initrd.cpio", "")
+	rootfsParams.MonRootfs = monRootfs
+	monRes.Rootfs = rootfsParams
+
+	err := saveMonitorResources(baseDir, monRes)
+	require.NoError(t, err)
+
+	u := &Unikontainer{
+		BaseDir: baseDir,
+		RootDir: filepath.Dir(baseDir),
+		Spec:    spec,
+		State: &specs.State{
+			ID: "test-container",
+		},
+		UruncCfg: defaultUruncConfig(),
+	}
+
+	return u, rootfsParams
+}
+
+// testSpec returns a spec close to what a real container carries: a couple of
+// namespaces, a capability set and a cgroup path.
+func testSpec() *specs.Spec {
+	return &specs.Spec{
+		Version: specs.Version,
+		Root:    &specs.Root{Path: "rootfs", Readonly: true},
+		Process: &specs.Process{
+			Cwd:  "/guest/workdir",
+			Args: []string{"/unikernel"},
+			Capabilities: &specs.LinuxCapabilities{
+				Bounding:    []string{"CAP_CHOWN", "CAP_KILL"},
+				Effective:   []string{"CAP_CHOWN"},
+				Permitted:   []string{"CAP_CHOWN", "CAP_KILL"},
+				Inheritable: []string{"CAP_CHOWN"},
+				Ambient:     []string{"CAP_CHOWN"},
+			},
+		},
+		Linux: &specs.Linux{
+			CgroupsPath: "/pods/test-container",
+			Namespaces: []specs.LinuxNamespace{
+				{Type: specs.NetworkNamespace, Path: "/proc/1234/ns/net"},
+				{Type: specs.MountNamespace},
+				{Type: specs.UTSNamespace},
+			},
+		},
+	}
+}
+
 // noTapVMM is a monitor that opens the guest's sockets itself, with no tap.
 type noTapVMM struct{ types.VMM }
 

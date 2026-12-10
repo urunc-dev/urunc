@@ -139,6 +139,14 @@ func (u *Unikraft) MonitorCli() types.MonitorCliArgs {
 	return types.MonitorCliArgs{OtherArgs: args}
 }
 
+// MaxVCPUs returns the highest vCPU count that Unikraft uses.
+//
+// Returns:
+//   - 1. Unikraft never starts the secondary CPUs, even in an SMP build.
+func (u *Unikraft) MaxVCPUs() uint {
+	return 1
+}
+
 func (u *Unikraft) Init(data types.UnikernelParams) error {
 	u.Env = data.EnvVars
 	u.Version = data.Version

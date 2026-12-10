@@ -15,6 +15,7 @@
 package hypervisors
 
 import (
+	"runtime"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -44,6 +45,42 @@ func TestSupportsControlSocket(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 			assert.Equal(t, tt.want, tt.vmm.SupportsControlSocket())
+		})
+	}
+}
+
+// TestMaxVCPUs checks the vCPU maximum of each monitor on the architecture of
+// the test.
+func TestMaxVCPUs(t *testing.T) {
+	t.Parallel()
+
+	qemuMax := uint(255)
+	if runtime.GOARCH == "arm64" {
+		qemuMax = 512
+	}
+	chMax := uint(255)
+	if runtime.GOARCH == "amd64" {
+		chMax = 288
+	}
+
+	tests := []struct {
+		name string
+		vmm  types.VMM
+		want uint
+	}{
+		{"qemu", &Qemu{}, qemuMax},
+		{"firecracker", &Firecracker{}, 32},
+		{"cloud-hypervisor", &CloudHypervisor{}, chMax},
+		{"hvt", &HVT{}, 1},
+		{"spt", &SPT{}, 1},
+		{"hedge", &Hedge{}, 1},
+		{"hyperlight", &Hyperlight{}, 1},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			assert.Equal(t, tt.want, tt.vmm.MaxVCPUs())
 		})
 	}
 }

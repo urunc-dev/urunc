@@ -182,6 +182,14 @@ func (r *Rumprun) MonitorCli() types.MonitorCliArgs {
 	return types.MonitorCliArgs{}
 }
 
+// MaxVCPUs returns the highest vCPU count that Rumprun uses.
+//
+// Returns:
+//   - 1. Rumprun sets its CPU count to 1.
+func (r *Rumprun) MaxVCPUs() uint {
+	return 1
+}
+
 func (r *Rumprun) Init(data types.UnikernelParams) error {
 	// if Net.Mask is empty, there is no network support
 	if data.Net.Mask != "" {

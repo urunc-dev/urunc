@@ -44,8 +44,18 @@ func (q *Qemu) Stop(pid int) error {
 	return killProcess(pid)
 }
 
-func (q *Qemu) Ok() error {
-	return nil
+// MaxVCPUs returns the highest vCPU count that QEMU accepts for the machine
+// types of urunc.
+//
+// Returns:
+//   - 512 on arm64, the limit of the virt machine with a GICv3.
+//   - 255 elsewhere, the limit of the default pc machine. The microvm machine
+//     of FreeBSD allows 288, so 255 holds for it too.
+func (q *Qemu) MaxVCPUs() uint {
+	if runtime.GOARCH == "arm64" {
+		return 512
+	}
+	return 255
 }
 
 // UsesKVM returns a bool value depending on if the monitor uses KVM

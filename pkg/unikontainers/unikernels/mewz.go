@@ -91,6 +91,14 @@ func (m *Mewz) MonitorCli() types.MonitorCliArgs {
 	}
 }
 
+// MaxVCPUs returns the highest vCPU count that Mewz uses.
+//
+// Returns:
+//   - 1. Mewz does not start the secondary CPUs.
+func (m *Mewz) MaxVCPUs() uint {
+	return 1
+}
+
 func (m *Mewz) Init(data types.UnikernelParams) error {
 	var mask int
 	if data.Net.Mask != "" {

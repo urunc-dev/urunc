@@ -15,8 +15,6 @@
 package hypervisors
 
 import (
-	"os/exec"
-
 	"github.com/urunc-dev/urunc/pkg/unikontainers/types"
 	"golang.org/x/sys/unix"
 )
@@ -65,12 +63,12 @@ func (h *HVT) Path() string {
 	return h.binaryPath
 }
 
-// Ok checks if the hvt binary is available in the system's PATH.
-func (h *HVT) Ok() error {
-	if _, err := exec.LookPath(HvtBinary); err != nil {
-		return ErrVMMNotInstalled
-	}
-	return nil
+// MaxVCPUs returns the highest vCPU count that hvt accepts.
+//
+// Returns:
+//   - 1. Solo5 does not support SMP, and hvt creates one vCPU.
+func (h *HVT) MaxVCPUs() uint {
+	return 1
 }
 
 func (h *HVT) BuildExecCmd(args types.ExecArgs, ukernel types.Unikernel) ([]string, error) {

@@ -256,6 +256,15 @@ func (l *Linux) MonitorCli() types.MonitorCliArgs {
 	}
 }
 
+// MaxVCPUs returns the highest vCPU count that Linux uses.
+//
+// Returns:
+//   - maxGuestVCPUs. Linux ignores the CPUs above the NR_CPUS of its build,
+//     so the maximum of the monitor applies.
+func (l *Linux) MaxVCPUs() uint {
+	return maxGuestVCPUs
+}
+
 func (l *Linux) Init(data types.UnikernelParams) error {
 	err := l.parseCmdLine(data.CmdLine)
 	if err != nil {

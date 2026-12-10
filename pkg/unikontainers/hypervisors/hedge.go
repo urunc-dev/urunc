@@ -61,6 +61,14 @@ func (h *Hedge) SupportsControlSocket() bool {
 	return false
 }
 
+// MaxVCPUs returns the highest vCPU count that Hedge accepts.
+//
+// Returns:
+//   - 1. Hedge is not implemented yet.
+func (h *Hedge) MaxVCPUs() uint {
+	return 1
+}
+
 func (h *Hedge) Path() string {
 	return ""
 }

@@ -30,6 +30,7 @@ type Unikernel interface {
 	MonitorBlockCli() []MonitorBlockArgs
 	MonitorSharedfsCli(string, string) []string
 	MonitorCli() MonitorCliArgs
+	MaxVCPUs() uint
 }
 
 type VMM interface {
@@ -54,7 +55,7 @@ type VMM interface {
 	UsesTUNTAP() bool
 	SupportsSharedfs(string) bool
 	SupportsControlSocket() bool
-	Ok() error
+	MaxVCPUs() uint
 }
 
 // NetDevParams describes the network of the container: its interface, and

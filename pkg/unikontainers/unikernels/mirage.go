@@ -108,6 +108,14 @@ func (m *Mirage) MonitorCli() types.MonitorCliArgs {
 	return types.MonitorCliArgs{}
 }
 
+// MaxVCPUs returns the highest vCPU count that MirageOS uses.
+//
+// Returns:
+//   - 1. The OCaml runtime of MirageOS on Solo5 is limited to one domain.
+func (m *Mirage) MaxVCPUs() uint {
+	return 1
+}
+
 func (m *Mirage) Init(data types.UnikernelParams) error {
 	// if Mask is empty, there is no network support
 	if data.Net.Mask != "" {

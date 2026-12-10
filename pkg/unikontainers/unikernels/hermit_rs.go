@@ -116,6 +116,21 @@ func (h *Hermit) MonitorCli() types.MonitorCliArgs {
 	}
 }
 
+// MaxVCPUs returns the highest vCPU count that Hermit boots with and uses.
+//
+// Returns:
+//   - 16 on arm64. Hermit passes the CPU index to PSCI CPU_ON instead of the
+//     MPIDR. KVM gives the first 16 vCPUs an MPIDR equal to their index, so
+//     the boot hangs with more vCPUs.
+//   - 255 elsewhere. On x86_64, Hermit reads only the ACPI MADT entries with
+//     an 8-bit APIC ID, and keeps the APIC IDs in 8 bits.
+func (h *Hermit) MaxVCPUs() uint {
+	if runtime.GOARCH == "arm64" {
+		return 16
+	}
+	return 255
+}
+
 func (h *Hermit) Init(data types.UnikernelParams) error {
 
 	if data.Net.Mask != "" {

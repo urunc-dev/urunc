@@ -55,7 +55,7 @@ const maxResolvConfSize = 64 << 10
 
 // monitorResources holds the chosen guest rootfs params, the mounts and devices
 // that must be replicated inside the monitor's rootfs, whether the monitor gets
-// a tap device, and the block parameters the guest needs.
+// a tap device, the block parameters and the vCPU count the guest needs.
 type monitorResources struct {
 	Rootfs      types.RootfsParams     `json:"rootfs"`
 	Mounts      []specs.Mount          `json:"mounts"`
@@ -64,6 +64,7 @@ type monitorResources struct {
 	BlockArgs   []types.BlockDevParams `json:"blockArgs"`
 	Sharedfs    types.SharedfsParams   `json:"sharedfs"`
 	PreStartCmd []string               `json:"preStartCmd,omitempty"`
+	VCPUs       uint                   `json:"vcpus,omitempty"`
 	// StagedMounts holds the destination and the propagation options of
 	// each staged mount, in order.
 	StagedMounts []StagedMount `json:"stagedMounts,omitempty"`

@@ -16,6 +16,7 @@ package hypervisors
 
 import (
 	"fmt"
+	"runtime"
 	"strconv"
 
 	"github.com/urunc-dev/urunc/pkg/unikontainers/types"
@@ -40,8 +41,20 @@ func (ch *CloudHypervisor) Stop(pid int) error {
 	return killProcess(pid)
 }
 
-func (ch *CloudHypervisor) Ok() error {
-	return nil
+// MaxVCPUs returns the highest vCPU count that Cloud Hypervisor v48.0 or later
+// accepts on every host kernel. Cloud Hypervisor rejects a count above its own
+// limit or above the KVM_CAP_MAX_VCPUS of the host.
+//
+// Returns:
+//   - 288 on amd64, the KVM limit on x86_64 before Linux 5.15. Cloud
+//     Hypervisor itself allows 8192 on x86_64.
+//   - 255 elsewhere, the limit of Cloud Hypervisor before v55.0 on every
+//     architecture except x86_64.
+func (ch *CloudHypervisor) MaxVCPUs() uint {
+	if runtime.GOARCH == "amd64" {
+		return 288
+	}
+	return 255
 }
 
 // UsesKVM returns true as Cloud Hypervisor is a KVM-based VMM
