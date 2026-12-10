@@ -573,3 +573,4 @@ dests
 rootlink
 netlify
 minified
+gitignore
