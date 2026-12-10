@@ -572,3 +572,4 @@ datalink
 dests
 rootlink
 netlify
+minified
