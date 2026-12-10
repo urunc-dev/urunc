@@ -139,7 +139,8 @@ markdown_extensions:
       line_spans: __span
       pygments_lang_class: true
   - pymdownx.inlinehilite
-  - pymdownx.snippets
+  - pymdownx.snippets:
+      check_paths: true
   - pymdownx.superfences:
       custom_fences:
         - name: mermaid
@@ -168,6 +169,10 @@ plugins:
       j2_variable_end_string: "]]"
       j2_comment_start_string: '[#'
       j2_comment_end_string: '#]'
+      # An undefined variable, such as a typo in versions.yml, fails the
+      # build instead of printing the raw expression into a command
+      on_undefined: strict
+      on_error_fail: true
   # Serves the Google fonts from the site, so no page waits for a font host.
   # No page draws a Mermaid diagram, so the build does not fetch Mermaid.
   # The first page with a diagram needs the exclusion removed. Otherwise
