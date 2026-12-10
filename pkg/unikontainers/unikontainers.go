@@ -208,28 +208,43 @@ func (u *Unikontainer) InitialSetup() error {
 	}
 
 	vmmType := u.State.Annotations[annotHypervisor]
+	monCfg := u.UruncCfg.Monitors[vmmType]
 	vmm, err := hypervisors.NewVMM(hypervisors.VmmType(vmmType), u.UruncCfg.Monitors)
 	if err != nil {
 		return err
 	}
 
-	defaultMemSizeMB := u.UruncCfg.Monitors[vmmType].DefaultMemoryMB
-	memory := monitorMemoryBytes(defaultMemSizeMB, u.Spec.Linux.Resources)
+	memory := monitorMemoryBytes(monCfg.DefaultMemoryMB, u.Spec.Linux.Resources)
 	rfsBuilder, err := u.newRootfsBuilder(rootfsDir, rootfsParams, unikernel, unikernelPath, initrdPath, memory)
 	if err != nil {
 		return err
 	}
+
+	// Collect the resources of the monitor before preSetup changes the host,
+	// so that a bad configuration fails early. The monitor rootfs also needs
+	// the host libraries of the extra binaries. They are added to a copy of
+	// the monitor's configuration, which is not stored.
+	monRootfsCfg := monCfg
+	monRootfsCfg.HostLibs = monitorHostLibs(u.UruncCfg, vmmType, rootfsParams.Type)
+	monRes, err := getMonitorResources(rfsBuilder, vmm, hypervisors.VmmType(vmmType), monRootfsCfg, u.Spec.Mounts)
+	if err != nil {
+		return err
+	}
+	monRes.Rootfs = rootfsParams
 
 	err = rfsBuilder.preSetup()
 	if err != nil {
 		return fmt.Errorf("pre setup step for rootfs failed: %w", err)
 	}
 
-	monRes, err := getMonitorResources(rfsBuilder, rootfsParams, vmm, u.UruncCfg.Monitors[vmmType].DataPath, u.Spec.Mounts)
+	// preSetup copies the file mounts of the container, which might be in a
+	// block volume. So the block volumes are unmounted after it.
+	blockArgs, blockDevs, err := getBlockResources(rfsBuilder, rootfsParams)
 	if err != nil {
 		return err
 	}
-	monRes.Rootfs = rootfsParams
+	monRes.BlockArgs = blockArgs
+	monRes.Devices = append(monRes.Devices, blockDevs...)
 
 	err = rfsBuilder.postSetup()
 	if err != nil {
@@ -432,21 +447,28 @@ func ChooseRootfs(bundle, specRoot string, annot map[string]string, cfg *UruncCo
 	return switchMonRootfs(result, bundleDir), nil
 }
 
+// monitorHostLibs returns the host libraries of the monitor rootfs. They are
+// the ones of the monitor and, for a virtiofs rootfs, the ones of virtiofsd,
+// which runs there too.
+func monitorHostLibs(cfg *UruncConfig, vmmType string, rootfsType string) []string {
+	libs := cfg.Monitors[vmmType].HostLibs
+	if rootfsType != "virtiofs" {
+		return libs
+	}
+	// Clone, so that append never writes into the slice of the configuration.
+	return append(slices.Clone(libs), cfg.ExtraBins["virtiofsd"].HostLibs...)
+}
+
 // getMonitorResources collects every mount and device required for the monitor's
-// execution environment, plus the block parameters passed to the guest.
-func getMonitorResources(rfs rootfsBuilder, rootfsParams types.RootfsParams, vmm types.VMM, monitorDataPath string, cntrMounts []specs.Mount) (monitorResources, error) {
+// execution environment, apart from the block devices.
+func getMonitorResources(rfs rootfsBuilder, vmm types.VMM, vmmType hypervisors.VmmType, monCfg types.MonitorConfig, cntrMounts []specs.Mount) (monitorResources, error) {
 	var res monitorResources
 	var err error
 
-	res.Mounts, err = mountsForMonitor(vmm.Path(), monitorDataPath)
-	if err != nil {
-		return res, err
-	}
-	rootfsMounts, err := rfs.getMounts()
+	res.Mounts, res.StagedMounts, err = rfs.getMounts()
 	if err != nil {
 		return res, fmt.Errorf("failed to get mounts for monitor rootfs: %w", err)
 	}
-	res.Mounts = append(res.Mounts, rootfsMounts...)
 	if m, ok := monitorResolvConfMount(vmm, cntrMounts); ok {
 		res.Mounts = append(res.Mounts, m)
 	}
@@ -458,16 +480,6 @@ func getMonitorResources(rfs rootfsBuilder, rootfsParams types.RootfsParams, vmm
 	if err != nil {
 		return res, fmt.Errorf("failed to get host devices for monitor: %w", err)
 	}
-	res.BlockArgs, err = rfs.getBlockDevs()
-	if err != nil {
-		return res, fmt.Errorf("failed to get block devices to attach in sandbox: %w", err)
-	}
-	blockDevs, err := blockDevNodes(res.BlockArgs, rootfsParams)
-	if err != nil {
-		return res, fmt.Errorf("failed to get block devices which should be replicated inside monitor's execution environment: %w", err)
-	}
-	res.Devices = append(res.Devices, blockDevs...)
-
 	res.Sharedfs, err = rfs.getSharedDirs()
 	if err != nil {
 		return res, fmt.Errorf("failed to get directories to share with sandbox: %w", err)
@@ -475,7 +487,47 @@ func getMonitorResources(rfs rootfsBuilder, rootfsParams types.RootfsParams, vmm
 
 	res.PreStartCmd = rfs.preStartCmd()
 
+	// The mounts of the monitor come after the rest, so that its host
+	// libraries can be checked against them. They are still mounted first, so
+	// that e.g. /dev does not hide another mount inside it.
+	//
+	// Devices are not checked, since urunc creates them under /dev, which is
+	// reserved. Only a block device node made by hand may be elsewhere. If it
+	// is in a listed directory, setting it up fails at start, with or without
+	// a user namespace.
+	//
+	// Only a monitor with a control socket creates it in its rootfs.
+	if !vmm.SupportsControlSocket() {
+		monCfg.SocketPath = ""
+	}
+	monMounts, err := mountsForMonitor(vmmType, vmm.Path(), monCfg, res.Mounts)
+	if err != nil {
+		return res, err
+	}
+	res.Mounts = append(monMounts, res.Mounts...)
+
 	return res, nil
+}
+
+// getBlockResources returns the block devices to attach to the guest and their
+// device nodes in the monitor rootfs. getBlockDevs unmounts the block volumes
+// of the container on the host. If blockDevNodes fails, the volumes are
+// mounted back here, since Delete can restore them only after InitialSetup has
+// finished.
+func getBlockResources(rfs rootfsBuilder, rootfsParams types.RootfsParams) ([]types.BlockDevParams, []specs.LinuxDevice, error) {
+	blockArgs, err := rfs.getBlockDevs()
+	if err != nil {
+		return nil, nil, fmt.Errorf("failed to get the block devices of the guest: %w", err)
+	}
+	blockDevs, err := blockDevNodes(blockArgs, rootfsParams)
+	if err != nil {
+		restoreErr := restoreBlockVolumes(blockArgs)
+		if restoreErr != nil {
+			return nil, nil, fmt.Errorf("%w, and failed to mount the block volumes back: %w", err, restoreErr)
+		}
+		return nil, nil, err
+	}
+	return blockArgs, blockDevs, nil
 }
 
 // newRootfsBuilder constructs the rootfsBuilder matching the selected guest
@@ -613,10 +665,11 @@ func (u *Unikontainer) buildMonitorSpec(rootfsParams types.RootfsParams, monRes 
 	}
 
 	guest := types.UnikernelParams{
-		CmdLine: u.Spec.Process.Args,
-		EnvVars: u.Spec.Process.Env,
-		Monitor: vmmType,
-		Version: unikernelVersion,
+		CmdLine:  u.Spec.Process.Args,
+		EnvVars:  u.Spec.Process.Env,
+		Monitor:  vmmType,
+		Version:  unikernelVersion,
+		Hostname: guestHostname(u.Spec),
 		ProcConf: types.ProcessConfig{
 			UID:     u.Spec.Process.User.UID,
 			GID:     u.Spec.Process.User.GID,
@@ -643,15 +696,10 @@ func (u *Unikontainer) buildMonitorSpec(rootfsParams types.RootfsParams, monRes 
 	// non-libcontainer paths, where the container mount sources are available.
 	_, mSpec.ExecArgs.ResolvConf = resolvConfMount(monRes.Mounts)
 	if !mSpec.ExecArgs.ResolvConf {
-		advertiseDNSValue := u.State.Annotations[annotAdvertiseDNS]
 		advertiseDNS := false
-		if advertiseDNSValue != "" {
-			var err error
-			advertiseDNS, err = strconv.ParseBool(advertiseDNSValue)
-			if err != nil {
-				uniklog.WithField("advertiseDNS", advertiseDNSValue).Warn("invalid advertiseDNS annotation")
-				advertiseDNS = false
-			}
+		if value, ok := u.State.Annotations[annotAdvertiseDNS]; ok {
+			// New validates the boolean before storing its original spelling in state.
+			advertiseDNS, _ = strconv.ParseBool(value)
 		}
 		// Keep the opt-in limited to Mirage for now to preserve DNS behavior
 		// for existing guest types such as Unikraft.
@@ -683,6 +731,13 @@ func (u *Unikontainer) setupMonitorRootfs(monRootfs string, monRes monitorResour
 	err = applyMounts(monRootfs, monRes.Mounts)
 	if err != nil {
 		return fmt.Errorf("failed to apply rootfs mounts: %w", err)
+	}
+
+	if len(monRes.StagedMounts) > 0 {
+		err = placeStagedMounts(monRootfs, monRes.StagedMounts)
+		if err != nil {
+			return err
+		}
 	}
 
 	// setupDevices decides whether to create the TUN/TAP device based on the
@@ -959,7 +1014,8 @@ func execMonitor(metrics m.Writer, vmm types.VMM, execArgs types.ExecArgs, execC
 
 	// Execute the VMM using the command we built earlier.
 	uniklog.WithField("command", execCmd).Debug("Ready to execve VMM")
-	return syscall.Exec(vmm.Path(), execCmd, execArgs.Environment) //nolint: gosec
+	err = syscall.Exec(vmm.Path(), execCmd, execArgs.Environment) //nolint: gosec
+	return hintHostLibs(fmt.Errorf("failed to execute %s: %w", vmm.Path(), err))
 }
 
 func setupUser(user specs.User) error {
@@ -1627,4 +1683,43 @@ func (u Unikontainer) getNetworkType() string {
 		return "static"
 	}
 	return "dynamic"
+}
+
+// hostnameFileMax bounds how much of the file mounted at /etc/hostname is read.
+const hostnameFileMax = 256
+
+// guestHostname returns the host name for the guest's kernel: the spec's
+// hostname, or else the first line of the file mounted at /etc/hostname.
+// containerd sets the spec's hostname for a Kubernetes pause container only,
+// so an application container carries its pod's name in that file. A name
+// the kernel's ip= cannot carry is logged and dropped, and the guest keeps
+// urunc's default.
+func guestHostname(spec *specs.Spec) string {
+	name := spec.Hostname
+	if name == "" {
+		name = hostnameFromMount(spec.Mounts)
+	}
+	if name != "" && !unikernels.ValidHostname(name) {
+		uniklog.WithField("hostname", name).Warn("the guest keeps the default host name: ip= takes only letters, digits and '-', up to 64 bytes")
+		return ""
+	}
+	return name
+}
+
+// hostnameFromMount returns the first line of the file mounted at
+// /etc/hostname, or "" when there is no such mount or it cannot be read.
+func hostnameFromMount(mounts []specs.Mount) string {
+	for _, m := range mounts {
+		if m.Destination != "/etc/hostname" {
+			continue
+		}
+		buf, err := readHostFile(m.Source, hostnameFileMax)
+		if err != nil {
+			uniklog.WithError(err).Debug("cannot read the host name file")
+			return ""
+		}
+		line, _, _ := strings.Cut(string(buf), "\n")
+		return strings.TrimSpace(line)
+	}
+	return ""
 }

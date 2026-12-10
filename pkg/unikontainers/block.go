@@ -124,47 +124,35 @@ func findMountInfo(mountInfo []*mountinfo.Info, path string) (types.BlockDevPara
 // FIXME: This approach fills up /run with unikernel binaries, initrds and urunc.json
 // files for each unikernel we run
 func extractBootFiles(rootfsPath string, newRootfsPath string, unikernel string, uruncJSON string, initrd string) error {
-	// Resolve every boot file both in the source rootfs and in the new rootfs
-	// with SecureJoin.
-	currentUnikernelPath, err := securejoin.SecureJoin(rootfsPath, unikernel)
-	if err != nil {
-		return err
-	}
+	// moveFile opens every boot file inside the source rootfs. SecureJoin
+	// resolves the target in the new rootfs.
 	targetUnikernelPath, err := securejoin.SecureJoin(newRootfsPath, unikernel)
 	if err != nil {
 		return err
 	}
-	err = moveFile(currentUnikernelPath, targetUnikernelPath)
+	err = moveFile(rootfsPath, unikernel, targetUnikernelPath)
 	if err != nil {
-		return fmt.Errorf("could not move %s to %s: %w", currentUnikernelPath, targetUnikernelPath, err)
+		return fmt.Errorf("could not move %s to %s: %w", unikernel, targetUnikernelPath, err)
 	}
 
 	if initrd != "" {
-		currentInitrdPath, err := securejoin.SecureJoin(rootfsPath, initrd)
-		if err != nil {
-			return err
-		}
 		targetInitrdPath, err := securejoin.SecureJoin(newRootfsPath, initrd)
 		if err != nil {
 			return err
 		}
-		err = moveFile(currentInitrdPath, targetInitrdPath)
+		err = moveFile(rootfsPath, initrd, targetInitrdPath)
 		if err != nil {
-			return fmt.Errorf("could not move %s to %s: %w", currentInitrdPath, targetInitrdPath, err)
+			return fmt.Errorf("could not move %s to %s: %w", initrd, targetInitrdPath, err)
 		}
 	}
 
-	currentConfigPath, err := securejoin.SecureJoin(rootfsPath, uruncJSON)
-	if err != nil {
-		return err
-	}
 	targetConfigPath, err := securejoin.SecureJoin(newRootfsPath, uruncJSON)
 	if err != nil {
 		return err
 	}
-	err = moveFile(currentConfigPath, targetConfigPath)
+	err = moveFile(rootfsPath, uruncJSON, targetConfigPath)
 	if err != nil {
-		return fmt.Errorf("could not move %s to %s: %w", currentConfigPath, targetConfigPath, err)
+		return fmt.Errorf("could not move %s to %s: %w", uruncJSON, targetConfigPath, err)
 	}
 
 	return nil
@@ -176,7 +164,7 @@ func copyMountfiles(targetPath string, mounts []specs.Mount) error {
 	var err error
 	for _, m := range mounts {
 		err = fileFromHost(targetPath, m.Source, m.Destination)
-		if (err != nil) && !errors.Is(err, ErrNotRegularFile) {
+		if (err != nil) && !errors.Is(err, errSourceNotRegular) {
 			return err
 		}
 	}
@@ -366,7 +354,7 @@ func blockDevNodes(blockArgs []types.BlockDevParams, rootfs types.RootfsParams) 
 		}
 		bDev, err := deviceFromHost(b.Source)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("failed to get the device node of %s: %w", b.Source, err)
 		}
 		blockDevs = append(blockDevs, bDev)
 	}
@@ -405,7 +393,7 @@ func (b blockRootfs) postSetup() error {
 	return nil
 }
 
-func (b blockRootfs) getMounts() ([]specs.Mount, error) {
+func (b blockRootfs) getMounts() ([]specs.Mount, []StagedMount, error) {
 	mounts := []specs.Mount{tmpfsMount("/tmp", tmpfsSizeForBlockRootfs)}
 
 	if b.mountedPath == "" {
@@ -415,7 +403,7 @@ func (b blockRootfs) getMounts() ([]specs.Mount, error) {
 		mounts = append(mounts, bindMount(b.containerRootfs, containerRootfsMountPath, true, false, "nodev", "nosuid", "noexec"))
 	}
 
-	return mounts, nil
+	return mounts, nil, nil
 }
 
 func (b blockRootfs) getBlockDevs() ([]types.BlockDevParams, error) {

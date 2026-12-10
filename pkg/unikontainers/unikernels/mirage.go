@@ -111,7 +111,6 @@ func (m *Mirage) MonitorCli() types.MonitorCliArgs {
 func (m *Mirage) Init(data types.UnikernelParams) error {
 	// if Mask is empty, there is no network support
 	if data.Net.Mask != "" {
-		m.Net.DNSServer = data.Net.DNSServer
 		mask, err := subnetMaskToCIDR(data.Net.Mask)
 		if err != nil {
 			return err

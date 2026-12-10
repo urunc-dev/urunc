@@ -8,6 +8,9 @@ on:
         type: string
         default: ''
 
+permissions:
+  contents: read
+
 jobs:
   linter-commitlint:
     name: Lint Commit Messages
@@ -32,18 +35,20 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: ${{ inputs.ref }}
+          # commitlint lints origin/main..HEAD, which needs the history of both.
+          fetch-depth: 0
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '22'
 
-      - run: npm install --legacy-peer-deps
+      - name: Install linters from package-lock.json
+        run: npm ci --legacy-peer-deps
 
       - name: Run commitlint
-        run: |
-          git fetch origin main --depth=1
-          npx commitlint --from=origin/main --config ./commitlint.config.js
+        run: npx commitlint --from=origin/main --config ./commitlint.config.js
 
   linter-typos:
     name: Spell Check Repo
@@ -63,17 +68,20 @@ jobs:
 
       - name: Checkout Code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
   
       - name: Setup Node.js (for cspell)
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: '20'
-  
-      - name: Install cspell
-        run: npm install -g cspell
-  
+          node-version: '22'
+
+      - name: Install cspell from package-lock.json
+        working-directory: .github/linters
+        run: npm ci --legacy-peer-deps
+
       - name: Spell check repo
-        run: cspell --config .github/linters/.cspell.json
+        run: .github/linters/node_modules/.bin/cspell --config .github/linters/.cspell.json
   
 
   linter-license-eye:
@@ -94,6 +102,8 @@ jobs:
 
       - name: Checkout Code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Fix paths
         run: |

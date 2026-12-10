@@ -52,6 +52,7 @@ jobs:
     - name: Checkout repository
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
+        persist-credentials: false
         ref: ${{ inputs.ref }}
 
     # On pull requests, the checkout above is the head of the PR, while GitHub
@@ -70,9 +71,9 @@ jobs:
       run: |
         ARCH=$(uname -m)
         if [ "$ARCH" = "x86_64" ]; then
-          curl -Lo ./kind https://kind.sigs.k8s.io/dl/v0.29.0/kind-linux-amd64
+          curl -fLo ./kind https://kind.sigs.k8s.io/dl/v0.29.0/kind-linux-amd64
         elif [ "$ARCH" = "aarch64" ]; then
-          curl -Lo ./kind https://kind.sigs.k8s.io/dl/v0.29.0/kind-linux-arm64
+          curl -fLo ./kind https://kind.sigs.k8s.io/dl/v0.29.0/kind-linux-arm64
         else
           echo "Unsupported architecture: $ARCH"
           exit 1
@@ -114,10 +115,13 @@ jobs:
         docker exec urunc-test-control-plane apt-get install -y wget
 
     - name: Install runc inside kind node
+      env:
+        RUNC_VERSION: ${{ inputs.runc_version }}
       run: |
-        docker exec urunc-test-control-plane bash -c '
+        docker exec -e RUNC_VERSION urunc-test-control-plane bash -c '
+          set -e
           if ! which runc; then
-            wget -q https://github.com/opencontainers/runc/releases/download/v${{ inputs.runc_version }}/runc.$(dpkg --print-architecture)
+            wget -q "https://github.com/opencontainers/runc/releases/download/v${RUNC_VERSION}/runc.$(dpkg --print-architecture)"
             install -m 755 runc.$(dpkg --print-architecture) /usr/local/sbin/runc
             rm -f ./runc.$(dpkg --print-architecture)
           fi
@@ -182,7 +186,7 @@ jobs:
 
         [monitors.qemu]
         path = "/opt/urunc/bin/qemu-system-$(uname -m)"
-        data_path = "/opt/urunc/share/qemu"
+        data_files = ["/opt/urunc/share/qemu/qemu"]
 
         [monitors.firecracker]
         path = "/opt/urunc/bin/firecracker"
@@ -259,6 +263,7 @@ jobs:
     - name: Verify urunc installation
       run: |
         docker exec urunc-test-control-plane bash -c '
+        set -e
         ls -la /usr/local/bin/urunc*
         ls -la /usr/local/bin/containerd-shim-urunc-v2*
         containerd --version
@@ -275,7 +280,7 @@ jobs:
           echo "Unsupported architecture: $ARCH"
           exit 1
         fi
-        curl -LO "https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/${KUBECTL_ARCH}/kubectl"
+        curl -fLO "https://dl.k8s.io/release/$(curl -fsSL https://dl.k8s.io/release/stable.txt)/bin/linux/${KUBECTL_ARCH}/kubectl"
         chmod +x kubectl
         sudo install -o root -g root -m 0755 kubectl /usr/local/bin/kubectl
 

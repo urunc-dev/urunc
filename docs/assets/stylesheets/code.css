@@ -1,0 +1,303 @@
+/*
+ * Code blocks
+ *
+ * A strip at the top names the kind of the block: commands to run, a session
+ * of a terminal (commands with their output), a file or plain output.
+ */
+
+:root {
+  --urunc-code-border: #00152424;
+  --urunc-code-strip: #0015240d;
+}
+
+@media screen {
+  [data-md-color-scheme="slate"] {
+    --urunc-code-border: #fafaff24;
+    --urunc-code-strip: #fafaff0f;
+  }
+}
+
+.md-typeset div.highlight[class*="language-"] {
+  border: 0.05rem solid var(--urunc-code-border);
+  border-radius: var(--urunc-radius);
+  margin: 1em 0;
+  overflow: hidden;
+}
+
+.md-typeset div.highlight[class*="language-"] > pre {
+  margin: 0;
+}
+
+.md-typeset div.highlight[class*="language-"] > pre > code {
+  border-radius: 0;
+}
+
+.md-typeset div.highlight[class*="language-"]::before,
+.md-typeset div.highlight[class*="language-"] > .filename {
+  background-color: var(--urunc-code-strip);
+  border: 0;
+  border-radius: 0;
+  color: var(--md-code-fg-color);
+  content: "Code";
+  display: block;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.4;
+  margin: 0;
+  padding: 0.35rem 0.8rem;
+}
+
+/* The name of the file takes the place of the kind */
+.md-typeset div.highlight[class*="language-"]:has(> .filename)::before {
+  display: none;
+}
+
+.md-typeset div.highlight[class*="language-"] > .filename {
+  font-family: var(--md-code-font-family);
+  letter-spacing: 0;
+}
+
+.md-typeset div.language-bash::before {
+  content: "Shell" !important;
+}
+
+.md-typeset div.language-console::before {
+  content: "Terminal" !important;
+}
+
+.md-typeset div.language-text::before {
+  content: "Output" !important;
+}
+
+.md-typeset div.language-toml::before {
+  content: "TOML" !important;
+}
+
+.md-typeset div.language-yaml::before {
+  content: "YAML" !important;
+}
+
+.md-typeset div.language-json::before {
+  content: "JSON" !important;
+}
+
+.md-typeset div.language-html::before {
+  content: "HTML" !important;
+}
+
+.md-typeset div.language-markdown::before {
+  content: "Markdown" !important;
+}
+
+.md-typeset div.language-Dockerfile::before {
+  content: "Dockerfile" !important;
+}
+
+.md-typeset div.language-Nix::before {
+  content: "Nix" !important;
+}
+
+/* Syntax colors from the palette: teal for keywords and names, a dark
+ * orange for numbers and constants. Comments and punctuation keep a
+ * contrast of at least 4.5:1. The root holds the colors for print. */
+:root,
+[data-md-color-scheme="urunc"] {
+  --md-code-hl-keyword-color: var(--urunc-teal);
+  --md-code-hl-name-color: var(--urunc-teal);
+  --md-code-hl-number-color: #a04f00;
+  --md-code-hl-constant-color: #a04f00;
+  --md-code-hl-special-color: #a04f00;
+  --md-code-hl-string-color: #1c7d4d;
+  --md-code-hl-function-color: var(--urunc-navy);
+  --md-code-hl-comment-color: #00000099;
+  --md-code-hl-punctuation-color: #00000099;
+  --md-code-hl-operator-color: #00000099;
+  --md-code-hl-variable-color: #00000099;
+  --md-code-hl-generic-color: #00000099;
+}
+
+@media screen {
+  [data-md-color-scheme="slate"] {
+    --md-code-hl-keyword-color: #6fc0cc;
+    --md-code-hl-name-color: #6fc0cc;
+    --md-code-hl-number-color: var(--urunc-orange-light);
+    --md-code-hl-constant-color: var(--urunc-orange-light);
+    --md-code-hl-special-color: var(--urunc-orange-light);
+    --md-code-hl-string-color: #8fd0c4;
+    --md-code-hl-function-color: var(--urunc-paper);
+    --md-code-hl-comment-color: #e2e8e9a6;
+    --md-code-hl-punctuation-color: #e2e8e9a6;
+    --md-code-hl-operator-color: #e2e8e9a6;
+    --md-code-hl-variable-color: #e2e8e9a6;
+    --md-code-hl-generic-color: #e2e8e9a6;
+  }
+}
+
+/* In commands, numbers are mostly parts of addresses and modes, not
+ * values. They take the color of the text around them. */
+.md-typeset div:is(.language-bash, .language-console) code .m {
+  color: inherit;
+}
+
+/* Terminal: the teal sheet of the recordings in both color schemes. The
+ * prompt is the one orange part. */
+.md-typeset div.language-console {
+  --md-code-bg-color: var(--urunc-term);
+  --md-code-bg-color--light: #062a30b3;
+  --md-code-bg-color--lighter: #062a304d;
+  --md-code-fg-color: #d4e6e9;
+  --md-code-hl-color: var(--urunc-teal);
+  --md-code-hl-generic-color: var(--bp-ink-muted);
+  --md-code-hl-punctuation-color: #d4e6e9;
+  --md-code-hl-operator-color: #d4e6e9;
+  --md-code-hl-string-color: #8fd0c4;
+  --md-code-hl-name-color: var(--urunc-paper);
+  --md-code-hl-comment-color: var(--bp-ink-muted);
+  --md-code-hl-variable-color: #d4e6e9;
+  --md-code-hl-keyword-color: #d4e6e9;
+  --md-code-hl-function-color: var(--urunc-paper);
+  --md-code-hl-constant-color: #8fd0c4;
+  --md-code-hl-number-color: #d4e6e9;
+  --md-code-hl-special-color: #8fd0c4;
+  --md-default-fg-color--lighter: #fafaff66;
+  --md-default-fg-color--lightest: #fafaff33;
+  --urunc-code-border: #fafaff24;
+}
+
+.md-typeset div.highlight.language-console {
+  border-radius: 0;
+}
+
+.md-typeset div.language-console::before {
+  background-color: #0d4a54 !important;
+  color: var(--urunc-paper) !important;
+}
+
+.md-typeset div.language-console .gp {
+  color: var(--urunc-orange);
+  font-weight: 700;
+}
+
+.md-typeset div.language-console .go {
+  color: var(--bp-ink-muted);
+}
+
+/* Make '$' non-copyable */
+.language-console span.gp {
+  user-select: none;
+  -webkit-user-select: none;
+  pointer-events: none;
+}
+
+/* The copy button sits in the strip, clear of the first line of the code */
+.md-typeset div.highlight[class*="language-"] {
+  position: relative;
+}
+
+.md-typeset div.highlight[class*="language-"] > pre {
+  position: static;
+}
+
+.md-typeset div.highlight[class*="language-"] .md-code__nav {
+  background-color: transparent;
+  padding: 0;
+  right: 0.3rem;
+  top: 0;
+}
+
+/* The copy button is visible without a pointer over the code, and it is
+ * large enough to tap. The strip of a terminal is teal in both schemes. */
+.md-typeset div.highlight[class*="language-"] .md-code__button {
+  color: var(--md-default-fg-color--light);
+  display: grid;
+  height: 1.6rem;
+  place-content: center;
+  width: 1.6rem;
+}
+
+.md-typeset div.highlight.language-console .md-code__button {
+  color: #d4e6e9;
+}
+
+.md-typeset div.highlight[class*="language-"]
+  .md-code__button:is(:hover, :focus-visible, .focus-visible) {
+  color: var(--md-accent-fg-color);
+}
+
+.md-typeset div.highlight.language-console
+  .md-code__button:is(:hover, :focus-visible, .focus-visible) {
+  color: var(--urunc-orange);
+}
+
+/* The code block cuts off what lies outside its box, so the focus ring of
+ * the copy button sits inside the button. On the teal strip of a terminal
+ * the ring is orange, as the icon. */
+.md-typeset div.highlight[class*="language-"] .md-code__button:focus-visible {
+  outline: 0.1rem solid var(--md-accent-fg-color);
+  outline-offset: -0.1rem;
+}
+
+.md-typeset div.highlight.language-console .md-code__button:focus-visible {
+  outline-color: var(--urunc-orange);
+}
+
+/* Code that scrolls is a Tab stop. The ring of the focus sits inside the
+ * code for the same reason as the ring of the copy button. */
+.md-typeset div.highlight[class*="language-"] > pre > code:focus-visible {
+  outline: 0.1rem solid var(--md-accent-fg-color);
+  outline-offset: -0.1rem;
+}
+
+/* Paper cannot copy, so print leaves out the copy button */
+@media print {
+  .md-typeset div.highlight {
+    break-inside: avoid;
+  }
+
+  /* In print the list of labels has no box of its own, so each label
+   * keeps to the block that follows it */
+  .md-typeset .tabbed-labels > label {
+    break-after: avoid;
+  }
+
+  .md-typeset .md-code__nav {
+    display: none;
+  }
+}
+
+/* The picked content tab takes the orange rule of the nav tabs, so orange
+ * marks the current place on every page. The run sheet hides the rule. */
+.js .md-typeset .tabbed-labels::before {
+  background: var(--urunc-orange);
+}
+
+/* A keyboard focus on a tab sits on a hidden radio input, so the ring is
+ * drawn on the label of that input. The rule covers the first four tabs of
+ * a set, and no set of the site has more than three. */
+.md-typeset .tabbed-set > input:nth-child(1):focus-visible ~ .tabbed-labels > :nth-child(1),
+.md-typeset .tabbed-set > input:nth-child(2):focus-visible ~ .tabbed-labels > :nth-child(2),
+.md-typeset .tabbed-set > input:nth-child(3):focus-visible ~ .tabbed-labels > :nth-child(3),
+.md-typeset .tabbed-set > input:nth-child(4):focus-visible ~ .tabbed-labels > :nth-child(4) {
+  outline: 0.1rem solid var(--md-accent-fg-color);
+  outline-offset: -0.1rem;
+}
+
+/* On phones, the tabs line up with the block below them instead of running
+ * to the edges of the screen. The [dir] prefix beats the padding of Material,
+ * so the first label starts on the text edge. */
+@media screen and (max-width: 44.984375em) {
+  [dir] .md-content__inner > .tabbed-set .tabbed-labels {
+    margin: 0;
+    max-width: 100%;
+    padding-inline: 0;
+    scroll-padding-inline-start: 0;
+  }
+}
+
+/* Blocks inside tabs start right below the tab */
+.md-typeset .tabbed-block > div.highlight[class*="language-"]:only-child {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+  margin-top: 0;
+}

@@ -1,25 +1,27 @@
+# Quickstart
+
 This document acts as a quickstart guide to showcase `urunc` features. Please
-refer to the [installation guide](../installation) for more detailed installation
-instructions, or the [design](../design#architecture) document for more
+refer to the [installation guide](installation.md) for more detailed installation
+instructions, or the [design](design/index.md) document for more
 details regarding `urunc`'s architecture.
 
-We can quickly set up `urunc` either with [docker](https://docs.docker.com/engine/install/ubuntu/) or [containerd](https://github.com/containerd/containerd) and [nerdctl](https://github.com/containerd/nerdctl/).
-We assume a vanilla ubuntu 22.04 environment, although `urunc` is able to run
+We can quickly set up `urunc` either with [Docker](https://docs.docker.com/engine/install/ubuntu/) or [containerd](https://github.com/containerd/containerd) and [nerdctl](https://github.com/containerd/nerdctl/).
+We assume a vanilla Ubuntu 22.04 environment, although `urunc` is able to run
 on a number of GNU/Linux distributions.
 
 ## Using Docker
 
-The easiest and fastest way to try out `urunc` would be with `docker`.
+The easiest and fastest way to try out `urunc` is with Docker.
 Before doing so, please make sure that the host system satisfies the
 following dependencies:
 
 - [Docker](https://docs.docker.com/engine/install/ubuntu/)
-- [Qemu](https://www.qemu.org/)
+- [QEMU](https://www.qemu.org/)
 - `urunc` and `containerd-shim-urunc-v2` binaries.
 
 ### Install Docker
 
-At first we need [docker](https://docs.docker.com/engine/install/ubuntu/).
+First, we need [Docker](https://docs.docker.com/engine/install/ubuntu/).
 
 ```bash
 curl -fsSL https://get.docker.com -o get-docker.sh
@@ -29,8 +31,10 @@ sudo groupadd docker # The group might already exist
 sudo usermod -aG docker $USER
 ```
 
-> Note: Please logout and log back in from the shell, in order to be able to use
-> docker without sudo
+!!! note
+
+    Please log out and log back in to the shell, in order to be able to use
+    Docker without `sudo`.
 
 ### Install `urunc` from source
 
@@ -43,37 +47,73 @@ docker run --rm -ti -v $PWD/urunc:/urunc -w /urunc golang:[[ versions.go ]] bash
 sudo make -C urunc install
 ```
 
-### A docker example
+### A Docker example
 
-We will try out a Unikraft unikernel over [Qemu](https://www.qemu.org/).
+We will try out a Unikraft unikernel over [QEMU](https://www.qemu.org/).
 
-#### Install Qemu
+#### Install QEMU
 
-Let's make sure that [Qemu](https://www.qemu.org/download/) is installed:
+Let's make sure that [QEMU](https://www.qemu.org/download/) is installed:
 
 ```bash
 sudo apt install -y qemu-system
 ```
 
+`urunc` creates a minimal execution environment for each monitor, which by
+default contains no host libraries. However, since the QEMU package is
+dynamically linked, it cannot start without its shared libraries. Therefore,
+the host directories with QEMU's libraries need to be listed in the `host_libs`
+field of [`urunc`'s configuration](configuration.md#monitor-fields).
+Moreover, QEMU's data files (e.g. BIOS) need to be listed in the `data_files`
+field. For example, on Debian and Ubuntu (x86_64), the following configuration
+lists the data files of Unikraft and Linux guests and a coarse-grained
+selection of host libraries:
+
+```bash
+sudo mkdir -p /etc/urunc
+sudo tee -a /etc/urunc/config.toml > /dev/null <<'EOF'
+[monitors.qemu]
+data_files = ["/usr/share/seabios/bios-256k.bin",
+              "/usr/share/qemu/kvmvapic.bin",
+              "/usr/share/qemu/multiboot_dma.bin",
+              "/usr/share/qemu/linuxboot_dma.bin",
+              "/usr/lib/ipxe/qemu/efi-virtio.rom"]
+host_libs = ["/lib", "/lib64", "/usr/lib"]
+EOF
+```
+
+On arm64, leave out `/lib64`, which does not exist there, since every listed
+path must exist on the host.
+
+Please use a much more fine-grained list of libraries in production: the files
+that `ldd` shows for QEMU. On Debian and Ubuntu (x86_64), the following command
+prints them:
+
+```bash
+ldd /usr/bin/qemu-system-x86_64 | grep -o '/[^ ]*'
+```
+
+Every listed path is a mount at each container start, so a long list also makes
+the containers start slower.
+
 #### Run the unikernel
 
-Now we are ready to run Nginx as a Unikraft unikernel using [docker](https://docs.docker.com/engine/install/ubuntu/) and `urunc`:
+Now we are ready to run NGINX as a Unikraft unikernel using [Docker](https://docs.docker.com/engine/install/ubuntu/) and `urunc`:
 
 ```console
-$ docker run --rm -d --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/nginx-qemu-unikraft-initrd:latest
-67bec5ab9a748e35faf7c2079002177b9bdc806220e59b6b413836db1d6e4018
+$ docker run --rm -d --runtime io.containerd.urunc.v2 \
+    harbor.nbfc.io/nubificus/urunc/nginx-qemu-unikraft-initrd:latest
+87929ac7cf3cc832c5fb9a4f1aaf0244fe6e78164953ba36f2924a9bd486f611
 ```
 
 We can inspect the container and get its IP address:
 
 ```console
-$ docker inspect 67bec5ab9a748e35faf7c2079002177b9bdc806220e59b6b413836db1d6e4018 | grep IPAddress
-            "SecondaryIPAddresses": null,
-            "IPAddress": "172.17.0.2",
+$ docker inspect 87929ac7cf3cc832c5fb9a4f1aaf0244fe6e78164953ba36f2924a9bd486f611 | grep IPAddress
                     "IPAddress": "172.17.0.2",
 ```
 
-At last we can curl the Nginx server running inside Unikraft with:
+Finally, we can curl the NGINX server running inside Unikraft with:
 
 ```console
 $ curl 172.17.0.2
@@ -88,15 +128,33 @@ $ curl 172.17.0.2
 </body>
 </html>
 ```
+
 ## Using containerd and nerdctl
 
-The second way to quickly start with `urunc` would be by setting up a high-level
+The second way to quickly start with `urunc` is to set up a high-level
 container runtime (e.g. [containerd](https://github.com/containerd/containerd)) and using [nerdctl](https://github.com/containerd/nerdctl/).
+
+<figure markdown>
+[![A terminal that runs Redis with nerdctl and urunc, pings it and shows that the snapshot of the container is the block device of solo5-hvt](assets/images/urunc-nerdctl.gif){ loading=lazy width=1120 height=600 }](assets/images/urunc-nerdctl.gif)
+<figcaption>Redis as a Rumprun unikernel over Solo5-hvt, with nerdctl and devmapper</figcaption>
+</figure>
+
+???+ example "The commands of the recording"
+
+    ```bash
+    sudo nerdctl run -d --name redis --snapshotter devmapper \
+        --runtime io.containerd.urunc.v2 \
+        harbor.nbfc.io/nubificus/urunc/redis-hvt-rumprun-raw:latest
+    sudo nerdctl ps --format "{{.Names}}: {{.Status}}"
+    sudo nerdctl inspect redis | grep IPAddress
+    redis-cli -h 10.4.0.2 ping
+    ps -C solo5-hvt -o args= | grep -o "\-\-block:[^ ]*"
+    ```
 
 ### Install a high-level container runtime
 
-First step is to install [containerd](https://github.com/containerd/containerd) and
-setup basic functionality (the `CNI` plugins and a snapshotter).
+The first step is to install [containerd](https://github.com/containerd/containerd) and
+set up basic functionality (the `CNI` plugins and a snapshotter).
 
 If a tool is already installed, skip to the next step.
 
@@ -106,7 +164,7 @@ We will install [containerd](https://github.com/containerd/containerd) from the
 package manager:
 
 ```bash
-sudo apt install containerd
+sudo apt install -y containerd
 ```
 
 In this way we will also install `runc`, but not the necessary CNI plugins.
@@ -130,14 +188,16 @@ sudo tar Cxzvf /opt/cni/bin cni-plugins-linux-$(dpkg --print-architecture)-v$CNI
 rm -f cni-plugins-linux-$(dpkg --print-architecture)-v$CNI_VERSION.tgz
 ```
 
-#### Setup thinpool devmapper
+#### Set up the devmapper thinpool { #setup-thinpool-devmapper }
 
-In order to make use of directly passing the container's snapshot as block
-device in the unikernel, we will need to setup the devmapper snapshotter. We can
-do that by first creating a thinpool, using the respective
-[scripts in `urunc`'s repo](https://github.com/urunc-dev/urunc/tree/main/script)
+In order to pass the container's snapshot directly as a block device to the
+unikernel, we need to set up the devmapper snapshotter. We can do that by first
+creating a thinpool, using the respective
+[scripts in `urunc`'s repo](https://github.com/urunc-dev/urunc/tree/main/script).
+The scripts use the `bc` and `dmsetup` tools:
 
 ```bash
+sudo apt install -y bc dmsetup
 wget -q https://raw.githubusercontent.com/urunc-dev/urunc/refs/heads/main/script/dm_create.sh
 wget -q https://raw.githubusercontent.com/urunc-dev/urunc/refs/heads/main/script/dm_reload.sh
 sudo mkdir -p /usr/local/bin/scripts
@@ -148,16 +208,19 @@ sudo chmod 755 /usr/local/bin/scripts/dm_reload.sh
 sudo /usr/local/bin/scripts/dm_create.sh
 ```
 
-> Note: The above instructions will create the thinpool, but in case of reboot,
-> you will need to reload it running the `dm_reload.sh` script. Otherwise
-> check the [installation guide for creating a service](../installation#create-a-service-for-thinpool-reloading). 
+!!! note
 
-At last, we need to modify
+    The above instructions will create the thinpool, but in case of a reboot,
+    we need to reload it by running the `dm_reload.sh` script. Otherwise,
+    check the [installation guide for creating a service](installation.md#setting-and-configuring-devmapper).
+
+Finally, we need to modify the
 [containerd](https://github.com/containerd/containerd/tree/main) configuration
 for the new devmapper snapshotter:
 
-- In containerd v2.x:
+/// tab | containerd v2.x
 
+[% raw %]
 ```bash
 sudo sed -i "/\[plugins\.'io\.containerd\.snapshotter\.v1\.devmapper'\]/,/^$/d" /etc/containerd/config.toml
 sudo tee -a /etc/containerd/config.toml > /dev/null <<'EOT'
@@ -170,11 +233,25 @@ sudo tee -a /etc/containerd/config.toml > /dev/null <<'EOT'
   base_image_size = "10GB"
   discard_blocks = true
   fs_type = "ext2"
+
+# Setting unpack_config replaces the default entry, so overlayfs must be listed too.
+[[plugins.'io.containerd.transfer.v1.local'.unpack_config]]
+  platform = "linux/amd64"
+  snapshotter = "overlayfs"
+
+[[plugins.'io.containerd.transfer.v1.local'.unpack_config]]
+  platform = "linux/amd64"
+  snapshotter = "devmapper"
 EOT
 sudo systemctl restart containerd
 ```
+[% endraw %]
 
-- In containerd v1.x:
+On arm64, use `linux/arm64` as the platform.
+
+///
+
+/// tab | containerd v1.x
 
 ```bash
 sudo sed -i '/\[plugins\."io\.containerd\.snapshotter\.v1\.devmapper"\]/,/^$/d' /etc/containerd/config.toml
@@ -192,16 +269,18 @@ EOT
 sudo systemctl restart containerd
 ```
 
+///
+
 Let's verify that the new snapshotter is properly configured:
 
 ```console
 $ sudo ctr plugin ls | grep devmapper
-io.containerd.snapshotter.v1           devmapper                linux/amd64    ok
+io.containerd.snapshotter.v1              devmapper                linux/amd64    ok
 ```
 
 ### Install nerdctl
 
-After installing [containerd](https://github.com/containerd/containerd) a nifty tool like [nerdctl](https://github.com/containerd/nerdctl/) is useful to get a realistic experience.
+After installing [containerd](https://github.com/containerd/containerd) a nifty tool like [nerdctl](https://github.com/containerd/nerdctl/) is useful to get a realistic experience:
 
 ```bash
 NERDCTL_VERSION=$(curl -L -s -o /dev/null -w '%{url_effective}' "https://github.com/containerd/nerdctl/releases/latest" | grep -oP "v\d+\.\d+\.\d+" | sed 's/v//')
@@ -210,24 +289,27 @@ sudo tar Cxzvf /usr/local/bin nerdctl-$NERDCTL_VERSION-linux-$(dpkg --print-arch
 rm -f nerdctl-$NERDCTL_VERSION-linux-$(dpkg --print-architecture).tar.gz
 ```
 
-### Install `urunc` from its latest release
+### Install `urunc` from its nightly release { #install-urunc-from-its-latest-release }
 
-Last but not least, we will install `urunc` from its latest release. At first, we
-will install the `urunc` binary:
+Last but not least, we will install `urunc`. We will use the rolling
+[`nightly`](https://github.com/urunc-dev/urunc/releases/tag/nightly)
+pre-release, since the `host_libs` and `data_files` fields, which we use in this
+guide, are not part of the latest release (v0.8.1). First, we will install the
+`urunc` binary:
 
 ```bash
-URUNC_VERSION=$(curl -L -s -o /dev/null -w '%{url_effective}' "https://github.com/urunc-dev/urunc/releases/latest" | grep -oP "v\d+\.\d+\.\d+" | sed 's/v//')
-wget -q https://github.com/urunc-dev/urunc/releases/download/v$URUNC_VERSION/urunc_$(dpkg --print-architecture)
-chmod +x urunc_$(dpkg --print-architecture)
-sudo mv urunc_$(dpkg --print-architecture) /usr/local/bin/urunc
+URUNC_VERSION=nightly
+wget -q https://github.com/urunc-dev/urunc/releases/download/$URUNC_VERSION/urunc_static_$(dpkg --print-architecture)
+chmod +x urunc_static_$(dpkg --print-architecture)
+sudo mv urunc_static_$(dpkg --print-architecture) /usr/local/bin/urunc
 ```
 
-Secondly, we will install the `containerd-shim-urunc-v2` binary:
+Then, we will install the `containerd-shim-urunc-v2` binary:
 
 ```bash
-wget -q https://github.com/urunc-dev/urunc/releases/download/v$URUNC_VERSION/containerd-shim-urunc-v2_$(dpkg --print-architecture)
-chmod +x containerd-shim-urunc-v2_$(dpkg --print-architecture)
-sudo mv containerd-shim-urunc-v2_$(dpkg --print-architecture) /usr/local/bin/containerd-shim-urunc-v2
+wget -q https://github.com/urunc-dev/urunc/releases/download/$URUNC_VERSION/containerd-shim-urunc-v2_static_$(dpkg --print-architecture)
+chmod +x containerd-shim-urunc-v2_static_$(dpkg --print-architecture)
+sudo mv containerd-shim-urunc-v2_static_$(dpkg --print-architecture) /usr/local/bin/containerd-shim-urunc-v2
 ```
 
 ### A nerdctl-containerd example
@@ -239,34 +321,53 @@ We will try out a Rumprun unikernel running over Solo5-hvt with [nerdctl](https:
 Let's install `solo5-hvt`:
 
 ```bash
-sudo apt install make gcc pkg-config libseccomp-dev
+sudo apt install -y make gcc pkg-config libseccomp-dev
 git clone -b v[[ versions.solo5 ]] https://github.com/Solo5/solo5.git
 cd solo5
-./configure.sh  && make -j$(nproc)
+./configure.sh && make -j$(nproc)
 sudo cp tenders/hvt/solo5-hvt /usr/local/bin
 ```
 
-#### Run the Unikernel!
+Similarly to [QEMU](#install-qemu), the `solo5-hvt` built this way is
+dynamically linked, so its shared libraries need to be listed in the `host_libs`
+field of `urunc`'s configuration:
+
+```bash
+sudo mkdir -p /etc/urunc
+sudo tee -a /etc/urunc/config.toml > /dev/null <<'EOF'
+[monitors.hvt]
+host_libs = ["/lib", "/lib64", "/usr/lib"]
+EOF
+```
+
+As with QEMU, leave out `/lib64` on arm64.
+
+If `/etc/urunc/config.toml` already has a `[monitors.hvt]` table, add
+`host_libs` to it instead of appending a second one, since a table cannot be
+defined twice in TOML.
+
+#### Run the unikernel! { #run-the-unikernel_1 }
 
 Now, let's run a Redis unikernel on top of Rumprun and solo5-hvt:
 
 ```bash
-sudo nerdctl run -d --snapshotter devmapper --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/redis-hvt-rumprun-raw:latest
+sudo nerdctl run -d --snapshotter devmapper --runtime io.containerd.urunc.v2 \
+    harbor.nbfc.io/nubificus/urunc/redis-hvt-rumprun-raw:latest
 ```
 
 We can inspect the running container to check its IP address:
 
 ```console
-$ sudo nerdctl ps 
-CONTAINER ID    IMAGE                                                      COMMAND        CREATED           STATUS    PORTS    NAMES
-8a415b278a9e    harbor.nbfc.io/nubificus/urunc/redis-hvt-rumprun-raw:latest    "redis-server /data/…"    18 seconds ago    Up                 redis-hvt-rumprun-8a415
-$ sudo nerdctl inspect 8a415b278a9e | grep IPAddress
+$ sudo nerdctl ps
+CONTAINER ID    IMAGE                                                          COMMAND                   CREATED           STATUS    PORTS    NAMES
+69d443cfceb1    harbor.nbfc.io/nubificus/urunc/redis-hvt-rumprun-raw:latest    "redis-server /data/…"    7 seconds ago     Up                 redis-hvt-rumprun-raw-69d44
+$ sudo nerdctl inspect 69d443cfceb1 | grep IPAddress
             "IPAddress": "10.4.0.2",
                     "IPAddress": "10.4.0.2",
-                    "IPAddress": "172.16.1.2",
+                    "IPAddress": "",
 ```
 
-and we can interact with the redis unikernel:
+and we can interact with the Redis unikernel:
 
 ```console
 $ telnet 10.4.0.2 6379

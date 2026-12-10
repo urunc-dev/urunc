@@ -1,4 +1,4 @@
-# Running FreeBSD workloads in urunc
+# Running FreeBSD workloads
 
 While FreeBSD is not a unikernel framework, it can boot as a lightweight guest
 and run a single application. This guide walks through how to deploy FreeBSD
@@ -13,7 +13,24 @@ Overall, we need to do the following:
 2. (Optional but recommended) Include the
    [urunit](https://github.com/nubificus/urunit) init process.
 3. Prepare the final image by appending the FreeBSD kernel (and `urunit`) and
-   set up the `urunc` annotations.
+   setting up the `urunc` annotations.
+
+
+<figure markdown>
+[![A terminal that runs Caddy on FreeBSD over QEMU with nerdctl and urunc, and sends a request to it](../assets/images/urunc-freebsd.gif){ loading=lazy width=1120 height=600 }](../assets/images/urunc-freebsd.gif)
+<figcaption>Caddy on FreeBSD over QEMU, with nerdctl and devmapper</figcaption>
+</figure>
+
+???+ example "The commands of the recording"
+
+    ```bash
+    sudo nerdctl run -d --name caddy --snapshotter devmapper \
+        --runtime io.containerd.urunc.v2 \
+        harbor.nbfc.io/nubificus/urunc/caddy-qemu-freebsd-raw:latest
+    sudo nerdctl logs caddy | grep -m2 FreeBSD
+    sudo nerdctl inspect caddy | grep IPAddress
+    curl 10.4.0.2
+    ```
 
 ## FreeBSD kernel
 
@@ -22,9 +39,15 @@ FreeBSD kernel that boots directly (PVH) with virtio-mmio devices and ACPI. The
 upstream `FIRECRACKER` kernel configuration is a good start, with
 `hint.acpi.0.disabled="0"` (Firecracker >= 1.12 provides ACPI tables and no
 longer a valid MP table) and `options EXT2FS` to utilize devmapper as a
-snapshotter.  The kernel must include `virtio_mmio`, `virtio_blk` and `vtnet`;
+snapshotter. The kernel must include `virtio_mmio`, `virtio_blk` and `vtnet`;
 for a 9p rootfs (see below) it must also include the `p9fs`/`virtio_p9fs`
 client.
+
+!!! note
+
+    FreeBSD on top of Firecracker requires Firecracker >= 1.12, while the
+    [installation guide](../installation.md) installs version
+    [[ versions.firecracker ]].
 
 ## Init process
 
@@ -46,32 +69,40 @@ the application to execute, the working directory, uid/gid, etc.
 5. Reaps children and reboots the VM when the application exits, which
    terminates the microVM.
 
-If the image does not contain `urunit`, the kernel falls back to `/sbin/init`
-of the image and the configuration is ignored.
+`urunc` sets the init of the guest (`init_path`) to the first word of the
+container's command. Therefore, if this is not `urunit`, the respective
+executable becomes the init process. The default init of the FreeBSD kernel is
+used only when the command is empty.
+
+!!! warning
+
+    If init is not `urunit`, `urunc` does not pass any other information to the
+    guest: no arguments, environment variables, uid/gid, working directory or
+    network configuration.
 
 The configuration format is the one described in the
-[Linux tutorial](./existing-container-linux#init-process) with two additions:
+[Linux tutorial](existing-container-linux.md#init-process) with one more
+section at the end for the network. `urunc` pads the configuration to a multiple
+of 512 bytes, with a `PAD` line marking its end:
 
-```
-UCS
-UID:<uid>
-GID:<gid>
-WD:<working directory>
-ARC:<number of arguments>
-ARV:<argument>              (one line per argument)
-UCE
+```text
 ...
 UNS
 IP:<ipv4 address>
 GW:<gateway>
 MSK:<netmask>
 UNE
+PAD
 ```
+
+We can get `urunit` for FreeBSD from the container image
+`harbor.nbfc.io/nubificus/urunit:latest` (platform `freebsd/amd64`), with the
+binary located at `/urunit`.
 
 ## Preparing the image
 
-To differentiate traditional containers from unikernels, `urunc` uses specific
-[annotations](../image-building#annotations). Therefore, to run a container with
+To differentiate traditional containers from guests, `urunc` uses specific
+[annotations](../package/index.md#annotations). Therefore, to run a container with
 a FreeBSD kernel on `urunc`, these annotations must be configured and the kernel
 (along with `urunit`) must be included in the container image.
 
@@ -79,28 +110,29 @@ Since we are booting a full FreeBSD microVM, a root filesystem must be provided.
 There are two ways to do this:
 
 1. Using a block image (UFS2) as the rootfs, on Firecracker or QEMU.
-2. Using the container's own rootfs directly, shared over 9p (QEMU only).
+2. Using the container's own rootfs directly, either shared over 9p (QEMU only)
+   or as an ext2 block device with devmapper as a snapshotter.
 
 ### Using a block image
 
-#### Preparing the container image.
+#### Preparing the container image
 
-First create a block image with the root filesystem (UFS2 created with
+First, create a block image with the root filesystem (UFS2 created with
 `makefs(8)`) containing the application and `urunit` at `/urunit`.
 
 To package everything as an OCI image we will use
 [bunny](https://github.com/nubificus/bunny). There are two file formats we can
 use:
 
-a) bunnyfile:
+/// tab | bunnyfile
 
-```yaml
+```yaml title="bunnyfile"
 #syntax=harbor.nbfc.io/nubificus/bunny:latest
 version: v0.1
 
 platforms:
   framework: freebsd
-  monitor: firecracker         #change to qemu for Qemu
+  monitor: firecracker         # change to qemu for QEMU
   architecture: x86
 
 rootfs:
@@ -116,9 +148,17 @@ entrypoint: ["/urunit"]
 cmd: ["/bin/sh"]
 ```
 
-b) Dockerfile-like:
+We can build the OCI image with:
 
-```Dockerfile
+```bash
+docker build -f bunnyfile -t freebsd/firecracker/block:latest .
+```
+
+///
+
+/// tab | Dockerfile-like syntax
+
+```Dockerfile title="Containerfile"
 #syntax=harbor.nbfc.io/nubificus/bunny:latest
 
 FROM scratch
@@ -129,17 +169,20 @@ LABEL "com.urunc.unikernel.binary"="/kernel"
 LABEL "com.urunc.unikernel.block"="/rootfs.ufs"
 LABEL "com.urunc.unikernel.blkMntPoint"="/"
 LABEL "com.urunc.unikernel.unikernelType"="freebsd"
-LABEL "com.urunc.unikernel.hypervisor"="firecracker" # change to qemu for Qemu
+# Change to qemu for QEMU
+LABEL "com.urunc.unikernel.hypervisor"="firecracker"
 
 ENTRYPOINT ["/urunit"]
 CMD ["/bin/sh"]
 ```
 
-In both cases we can build the OCI image with the same command:
+We can build the OCI image with:
 
 ```bash
-docker build -f bunnyfile -t freebsd/firecracker/block:latest .
+docker build -f Containerfile -t freebsd/firecracker/block:latest .
 ```
+
+///
 
 #### Running the container
 
@@ -154,19 +197,21 @@ and `curl http://<container-ip>:8080` on the host. `docker run --user
 
 ### Using the container's rootfs directly
 
-#### Preparing the container image.
+#### Preparing the container image
 
 There is also the option to use the container's own filesystem as the guest
 root, without a block image, either using 9pfs or devmapper as a snapshotter.
-In that case the image is a regular FreeBSD tree plus the kernel and `urunit`:
+In that case, the image is a regular FreeBSD tree plus the kernel and `urunit`:
 
-```yaml
+/// tab | bunnyfile
+
+```yaml title="bunnyfile"
 #syntax=harbor.nbfc.io/nubificus/bunny:latest
 version: v0.1
 
 platforms:
   framework: freebsd
-  monitor: qemu         #change to firecracker for Firecracker
+  monitor: qemu         # change to firecracker for Firecracker
   architecture: x86
 
 rootfs:
@@ -183,26 +228,39 @@ entrypoint: ["/urunit"]
 cmd: ["/bin/sh"]
 ```
 
-```Dockerfile
+We can build the OCI image with:
+
+```bash
+docker build -f bunnyfile -t freebsd/qemu/raw:latest .
+```
+
+///
+
+/// tab | Dockerfile-like syntax
+
+```Dockerfile title="Containerfile"
 #syntax=harbor.nbfc.io/nubificus/bunny:latest
 FROM --platform=freebsd/amd64 freebsd/freebsd-runtime:14.4
 COPY kernel /kernel
 COPY urunit /urunit
 
-LABEL com.urunc.unikernel.binary=/kernel
-LABEL com.urunc.unikernel.unikernelType=freebsd
-LABEL com.urunc.unikernel.hypervisor=qemu       # Change to firecracker for Firecracker
-LABEL com.urunc.unikernel.mountRootfs=true
+LABEL "com.urunc.unikernel.binary"="/kernel"
+LABEL "com.urunc.unikernel.unikernelType"="freebsd"
+# Change to firecracker for Firecracker
+LABEL "com.urunc.unikernel.hypervisor"="qemu"
+LABEL "com.urunc.unikernel.mountRootfs"="true"
 
 ENTRYPOINT ["/urunit"]
 CMD ["/bin/sh"]
 ```
 
-In both cases we build the image with:
+We can build the OCI image with:
 
 ```bash
-docker build -f bunnyfile -t freebsd/qemu/raw:latest .
+docker build -f Containerfile -t freebsd/qemu/raw:latest .
 ```
+
+///
 
 #### Running the container
 
@@ -218,7 +276,9 @@ and with devmapper as a snapshotter for a block-based rootfs:
 nerdctl run --rm --runtime io.containerd.urunc.v2 --snapshotter devmapper freebsd/qemu/raw:latest
 ```
 
-> NOTE: Docker requires special configuration to use devmapper as a snapshotter.
+!!! note
+
+    Docker requires special configuration to use devmapper as a snapshotter.
 
 ## Limitations
 

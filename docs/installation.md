@@ -1,3 +1,5 @@
+# Installation
+
 This document outlines the steps required to set up an environment for running
 both standard containers and `urunc`-based ones. It also includes the
 installation of all `urunc` supported VM/Sandbox monitors.
@@ -5,7 +7,7 @@ installation of all `urunc` supported VM/Sandbox monitors.
 Although the instructions assume a vanilla Ubuntu 22.04 system, `urunc` is
 compatible with a variety of Linux distributions.
 
-The installation guide is split in three parts:
+The installation guide is split into three parts:
 
 **1. Installation of common container tools and containerd configuration**
 
@@ -26,33 +28,35 @@ with virtiofsd. Specifically:
 - [solo5-{hvt|spt}](https://github.com/Solo5/solo5)
 - [qemu](https://www.qemu.org/)
 - [firecracker](https://github.com/firecracker-microvm/firecracker)
-- [Cloud-Hypervisor](https://github.com/cloud-hypervisor/cloud-hypervisor)
+- [Cloud Hypervisor](https://github.com/cloud-hypervisor/cloud-hypervisor)
 - [Hyperlight-unikraft](https://github.com/hyperlight-dev/hyperlight-unikraft)
 - [virtiofsd](https://virtio-fs.gitlab.io/)
 
 **3. Installation and configuration of `urunc`**
 
-In the last step the installation of `urunc` will take place. This step also
-provides information on how to build `urunc` from source using [Go [[
-versions.go ]]](https://go.dev/doc/install)
+The last step is the installation of `urunc` itself. This step also provides
+information on how to build `urunc` from source using [Go
+[[ versions.go ]]](https://go.dev/doc/install)
 
 Let's go.
 
-> Note: Some of these steps may override existing tools or services. Please make
-> sure to keep backups of any critical configurations.
+!!! note
 
-## Step 1: Install container components and tools and containerd configuration
+    Some of these steps may override existing tools or services. Please make
+    sure to keep backups of any critical configurations.
+
+## Step 1: Install and configure containerd and its tools { #step-1-install-container-components-and-tools-and-containerd-configuration }
 
 This section covers the installation of necessary container components and the
-configuration of `containerd`.  If a functioning container setup with the
+configuration of `containerd`. If a functioning container setup with the
 required tools is already present, this step can be skipped.
 
-### Install runc or any other generic low level container runtime
+### Install runc or any other generic low-level container runtime
 
 In Kubernetes environments, `urunc` delegates the management of normal
 containers (such as pause and sidecar containers) to a typical low-level
-container runtime like `runc`,`crun`, `youki` etc.
-For the runc installation either [follow
+container runtime like `runc`, `crun`, `youki` etc.
+For the runc installation, either [follow
 the instructions in `runc`'s
 repository](https://github.com/opencontainers/runc/tree/main#building) or
 download the latest release with the following commands:
@@ -120,8 +124,15 @@ sudo containerd config default | sudo tee /etc/containerd/config.toml
 sudo systemctl restart containerd
 ```
 
-> To easily migrate containerd's configuration from older to newer versions
-> execute `sudo containerd config migrate > /etc/containerd/config.toml`
+!!! tip
+
+    To migrate containerd's configuration to a newer version, write it to a new
+    file and then replace the old one:
+
+    ```bash
+    sudo containerd config migrate | sudo tee /etc/containerd/config.toml.new
+    sudo mv /etc/containerd/config.toml.new /etc/containerd/config.toml
+    ```
 
 ### Block-based snapshotters
 
@@ -136,17 +147,18 @@ compatible with Rumprun unikernels.
 
 #### Setting and configuring devmapper
 
-To configure the devmapper thinpool, `urunc` repository contains two helper scripts
+To configure the devmapper thinpool, the `urunc` repository contains two helper scripts
 under the [script
-directory](https://github.com/urunc-dev/urunc/tree/main/script/dm_create.sh).
+directory](https://github.com/urunc-dev/urunc/tree/main/script).
 The first
-[dm\_create.sh](https://github.com/urunc-dev/urunc/tree/main/script/dm_create.sh)
+([`dm_create.sh`](https://github.com/urunc-dev/urunc/tree/main/script/dm_create.sh))
 creates a thinpool, while the second
-[dm\_reload.sh](https://github.com/urunc-dev/urunc/tree/main/script/dm_reload.sh)
-reloads the same thinpool that has been created from
-[dm\_create.sh](https://github.com/urunc-dev/urunc/tree/main/script/dm_create.sh).
+([`dm_reload.sh`](https://github.com/urunc-dev/urunc/tree/main/script/dm_reload.sh))
+reloads the thinpool that `dm_create.sh` has created.
 
-> Note: The scripts use the `bc` tool, which needs to be installed.
+!!! note
+
+    The scripts use the `bc` and `dmsetup` tools, which need to be installed.
 
 To install the scripts:
 
@@ -166,10 +178,10 @@ To create the thinpool:
 sudo /usr/local/bin/scripts/dm_create.sh
 ```
 
-The thinpool needs to get reloaded on reboots. On systemd-based systems, a service can automatically reload 
+The thinpool needs to be reloaded on reboots. On systemd-based systems, a service can automatically reload
 the existing thinpool. The `urunc` repository contains
 [such a
-service](https://github.com/urunc-dev/urunc/tree/main/script/dm_reload.service)
+service](https://github.com/urunc-dev/urunc/tree/main/script/dm_reload.service):
 
 ```bash
 sudo cp urunc/script/dm_reload.service /usr/local/lib/systemd/system/dm_reload.service
@@ -179,18 +191,20 @@ sudo systemctl daemon-reload
 sudo systemctl enable dm_reload.service
 ```
 
-However, on systems without systemd, `dm_reload.sh` can be invoked directly at boot time through your 
+However, on systems without systemd, `dm_reload.sh` can be invoked directly at boot time through the
 init system's equivalent mechanism or by running:
 
 ```bash
 sudo /usr/local/bin/scripts/dm_reload.sh
 ```
 
-At last, update the containerd configuration for devmapper:
+Finally, update the containerd configuration for devmapper:
 
-- In containerd v2.x find and change or append the following lines:
+/// tab | containerd v2.x
 
-```toml
+Find and change or append the following lines:
+
+```toml title="/etc/containerd/config.toml"
 [plugins.'io.containerd.snapshotter.v1.devmapper']
   pool_name = "containerd-pool"
   root_path = "/var/lib/containerd/io.containerd.snapshotter.v1.devmapper"
@@ -199,10 +213,10 @@ At last, update the containerd configuration for devmapper:
   fs_type = "ext2"
 ```
 
-Also, the transfer service needs to get updated accordingly:
+The transfer service also needs to be updated accordingly:
 
 [% raw %]
-```toml
+```toml title="/etc/containerd/config.toml"
 # Setting unpack_config replaces the default entry, so overlayfs must be listed too.
 [[plugins.'io.containerd.transfer.v1.local'.unpack_config]]
   platform = "linux/amd64"
@@ -214,9 +228,13 @@ Also, the transfer service needs to get updated accordingly:
 ```
 [% endraw %]
 
-- In containerd v1.x find and change or append the following lines:
+///
 
-```bash
+/// tab | containerd v1.x
+
+Find and change or append the following lines:
+
+```toml title="/etc/containerd/config.toml"
 [plugins."io.containerd.snapshotter.v1.devmapper"]
   pool_name = "containerd-pool"
   root_path = "/var/lib/containerd/io.containerd.snapshotter.v1.devmapper"
@@ -224,6 +242,8 @@ Also, the transfer service needs to get updated accordingly:
   discard_blocks = true
   fs_type = "ext2"
 ```
+
+///
 
 After updating the configuration, containerd needs to restart:
 
@@ -250,12 +270,14 @@ sudo mkfs.ext4 /opt/containerd/blockfile/scratch
 sudo chown -R root:root /opt/containerd/blockfile
 ```
 
-After the creation of the scratch file, update the containerd's configuration
+After the creation of the scratch file, update containerd's configuration
 for the blockfile snapshotter:
 
-- In containerd v2.x find and change or append the following lines:
+/// tab | containerd v2.x
 
-```toml
+Find and change or append the following lines:
+
+```toml title="/etc/containerd/config.toml"
 [plugins.'io.containerd.snapshotter.v1.blockfile']
   fs_type = "ext4"
   mount_options = []
@@ -265,10 +287,10 @@ for the blockfile snapshotter:
   supported_platforms = ["linux/amd64"]
 ```
 
-Also, the transfer service needs to get updated accordingly:
+The transfer service also needs to be updated accordingly:
 
 [% raw %]
-```toml
+```toml title="/etc/containerd/config.toml"
 # Setting unpack_config replaces the default entry, so overlayfs must be listed too.
 [[plugins.'io.containerd.transfer.v1.local'.unpack_config]]
   platform = "linux/amd64"
@@ -280,9 +302,13 @@ Also, the transfer service needs to get updated accordingly:
 ```
 [% endraw %]
 
-- In containerd v1.x find and change or append the following lines:
+///
 
-```toml
+/// tab | containerd v1.x
+
+Find and change or append the following lines:
+
+```toml title="/etc/containerd/config.toml"
 [plugins."io.containerd.snapshotter.v1.blockfile"]
   fs_type = "ext4"
   mount_options = []
@@ -292,12 +318,14 @@ Also, the transfer service needs to get updated accordingly:
   supported_platforms = ["linux/amd64"]
 ```
 
-> Blockfile configuration options:
->
-> - `root_path`: Directory for storing block files (must be writable by containerd).
-> - `fs_type`: Filesystem type for block files (supported: ext4)
-> - `scratch_file`: The path to the empty file that will be used as the base for the block files.
-> - `recreate_scratch`: If set to true, the snapshotter will recreate the scratch file if it is missing.
+///
+
+??? info "Blockfile configuration options"
+
+    - `root_path`: Directory for storing block files (must be writable by containerd).
+    - `fs_type`: Filesystem type for block files (supported: ext4).
+    - `scratch_file`: The path to the empty file that will be used as the base for the block files.
+    - `recreate_scratch`: If set to true, the snapshotter will recreate the scratch file if it is missing.
 
 After updating the configuration, containerd needs to restart:
 
@@ -347,48 +375,46 @@ file](https://github.com/urunc-dev/monitors-build?tab=readme-ov-file#how-to-use)
 
 Each release provides, for every architecture, an archive with all the
 monitors and tools. The archive is named after their versions, followed by the
-architecture. As an example, the following commands use the
-[`v0.2.0` release](https://github.com/urunc-dev/monitors-build/releases/tag/v0.2.0)
-which contains the following monitors and tools in the specified versions:
+architecture.
 
-- Firecracker v1.7.0
-- Cloud Hypervisor v50.0
-- Hyperlight-unikraft v0.18.0
-- Solo5 v0.12.1
-- Virtiofsd v1.13.0
-- Qemu v10.1.1
+The following commands install the monitors of the
+`v[[ versions.monitors_build ]]` release in `/opt/urunc`. They take the URL and
+the SHA-256 checksum of the archive from the GitHub API with `jq`. Then, they
+verify the checksum before the installation:
 
-To download the archive, verify its SHA-256 checksum and install the monitors
-in `/opt/urunc` (the checksum is taken from the GitHub API, using `jq`):
-```
+```bash
 ARCH="$(dpkg --print-architecture)"
-RELEASE="v0.2.0"
-MONITORS="FC-v1.7.0_CLH-v50.0_HLUK-v0.18.0_S5-v0.12.1_VFS-v1.13.0_QM-v10.1.1-9a44e"
-release_url="https://github.com/urunc-dev/monitors-build/releases/download"
-api_url="https://api.github.com/repos/urunc-dev/monitors-build/releases/tags"
-wget ${release_url}/${RELEASE}/${MONITORS}-${ARCH}.tar.gz
-DIGEST="$(wget -qO- ${api_url}/${RELEASE} | jq -r --arg name ${MONITORS}-${ARCH}.tar.gz '.assets[] | select(.name == $name) | .digest')"
-echo "${DIGEST#sha256:}  ${MONITORS}-${ARCH}.tar.gz" | sha256sum -c && \
-  sudo tar --no-same-owner --no-overwrite-dir -C /opt -xzvf ${MONITORS}-${ARCH}.tar.gz
-rm ${MONITORS}-${ARCH}.tar.gz
+MONITORS_BUILD_VERSION=v[[ versions.monitors_build ]]
+release_url="https://api.github.com/repos/urunc-dev/monitors-build/releases/tags/${MONITORS_BUILD_VERSION}"
+# Pick the archive with all the monitors for this architecture
+ASSET=$(wget -qO- "${release_url}" | jq -c --arg arch "${ARCH}" 'first(.assets[] | select(.name | test("_.*-" + $arch + "\\.tar\\.gz$")))')
+ARCHIVE=$(echo "${ASSET}" | jq -r .name)
+DIGEST=$(echo "${ASSET}" | jq -r .digest)
+wget "$(echo "${ASSET}" | jq -r .browser_download_url)"
+echo "${DIGEST#sha256:}  ${ARCHIVE}" | sha256sum -c && \
+  sudo tar --no-same-owner --no-overwrite-dir -C /opt -xzvf ${ARCHIVE}
+rm ${ARCHIVE}
 ```
 
-After downloading all the binaries, we need to instruct `urunc` about the
-location of the binaries. Therefore, in [`urunc`'s
-configuration](../configuration), there are three fields that need to
-get updated:
+Any other [release](https://github.com/urunc-dev/monitors-build/releases) from
+`v0.2.0` on can be used instead, by setting `MONITORS_BUILD_VERSION` to its
+tag.
 
-1. in each monitor the `path` field,
-2. in Qemu, the `data_path` field,
-3. in Virtiofsd, the `path` field needs to get updated.
+After downloading all the binaries, we need to let `urunc` know where they are.
+Therefore, three fields need to be updated in [`urunc`'s
+configuration](configuration.md):
 
-Therefore, change or append the following lines in `urunc`'s configuration
-(on arm64, Qemu's binary is `qemu-system-aarch64`):
+1. the `path` field of each monitor,
+2. the `data_files` field of QEMU,
+3. the `path` field of virtiofsd.
 
-```
+Change or append the following lines in `urunc`'s configuration
+(on arm64, QEMU's binary is `qemu-system-aarch64`):
+
+```toml title="/etc/urunc/config.toml"
 [monitors.qemu]
 path = "/opt/urunc/bin/qemu-system-x86_64"
-data_path = "/opt/urunc/share/qemu"
+data_files = ["/opt/urunc/share/qemu/qemu"]
 
 [monitors.firecracker]
 path = "/opt/urunc/bin/firecracker"
@@ -413,24 +439,32 @@ path = "/opt/urunc/bin/virtiofsd"
 
 Alternatively, each monitor can be simply downloaded or built from source.
 
+A monitor that is dynamically linked, like the QEMU package of a distribution or
+Solo5 built from source, needs its shared libraries listed in the `host_libs`
+field of [`urunc`'s configuration](configuration.md#monitor-fields). In
+addition, QEMU needs its data files, or a single directory with all of them,
+listed in the `data_files` field.
+
 #### Solo5
 
-In the case of Solo5, there is only the option of building from source cloning
-the [ respective repository](https://github.com/Solo5/solo5) and using the commands below.
+For Solo5, the only option is to build from source, by cloning the
+[respective repository](https://github.com/Solo5/solo5) and using the commands below.
 
 ```bash
 git clone -b v[[ versions.solo5 ]] https://github.com/Solo5/solo5.git
 cd solo5
-./configure.sh  && make -j$(nproc)
+./configure.sh && make -j$(nproc)
 sudo cp tenders/hvt/solo5-hvt /usr/local/bin
 sudo cp tenders/spt/solo5-spt /usr/local/bin
 ```
 
-> NOTE: For the `solo5-spt` monitor `libseccomp-dev` is necessary.
+!!! note
 
-### Qemu
+    Building both `solo5-hvt` and `solo5-spt` requires `libseccomp-dev` and `pkg-config`.
 
-[Qemu](https://www.qemu.org/) is a popular VMM and emulator which is available
+#### QEMU
+
+[QEMU](https://www.qemu.org/) is a popular VMM and emulator which is available
 as a package from the vast majority of Linux distributions. In apt-based
 distributions:
 
@@ -438,12 +472,13 @@ distributions:
 sudo apt install qemu-system
 ```
 
-### Firecracker
+#### Firecracker
 
-[firecracker](https://github.com/firecracker-microvm/firecracker) provides
+[Firecracker](https://github.com/firecracker-microvm/firecracker) provides
 releases with statically-built binaries. Due to some
 [issues](https://github.com/unikraft/unikraft/issues/1410) of Unikraft with
-newer versions of Firecracker, the following commands install version 1.7.0:
+newer versions of Firecracker, the following commands install version
+[[ versions.firecracker ]]:
 
 ```bash
 ARCH="$(uname -m)"
@@ -455,15 +490,15 @@ sudo mv release-${VERSION}-${ARCH}/firecracker-${VERSION}-${ARCH} /usr/local/bin
 rm -fr release-${VERSION}-${ARCH}
 ```
 
-### Cloud-Hypervisor
+#### Cloud Hypervisor
 
-[Cloud-Hypervisor](https://github.com/cloud-hypervisor/cloud-hypervisor)
+[Cloud Hypervisor](https://github.com/cloud-hypervisor/cloud-hypervisor)
 provides releases with statically-built binaries. To get a specific version
-(e.g. "v[[ versions.clh ]]"):
+(e.g. v[[ versions.clh ]]):
 
 ```bash
 ARCH="$(uname -m)"
-VERSION="v50.0"
+VERSION="v[[ versions.clh ]]"
 release_url="https://github.com/cloud-hypervisor/cloud-hypervisor/releases"
 if [ "$ARCH" = "x86_64" ]; then
   curl -L ${release_url}/download/${VERSION}/cloud-hypervisor-static -o cloud-hypervisor
@@ -474,36 +509,40 @@ chmod +x cloud-hypervisor
 sudo mv cloud-hypervisor /usr/local/bin/
 ```
 
-### Hyperlight-unikraft
+#### Hyperlight-unikraft
 
 [Hyperlight-unikraft](https://github.com/hyperlight-dev/hyperlight-unikraft)
 ships its host as the `hluk` binary, which embeds the Unikraft kernel it boots.
-Every release provides a prebuilt, statically linked `hluk` for x86_64 Linux:
+The release provides a prebuilt, statically linked `hluk` for x86_64 and
+aarch64 Linux:
 
 ```bash
+ARCH="$(uname -m)"
 VERSION="v[[ versions["hyperlight-unikraft"] ]]"
 release_url="https://github.com/hyperlight-dev/hyperlight-unikraft/releases"
-curl -fsSL "${release_url}/download/${VERSION}/hluk-${VERSION}-x86_64-unknown-linux-musl.tar.gz" | tar -xz
+curl -fsSL "${release_url}/download/${VERSION}/hluk-${VERSION}-${ARCH}-unknown-linux-musl.tar.gz" | tar -xz
 sudo install -m0755 hluk /usr/local/bin/hluk
 rm -f hluk
 ```
+
+We recommend this static (musl) build of `hluk` for use with `urunc`.
 
 Alternatively, `hluk` can be installed from
 [crates.io](https://crates.io/crates/hyperlight-unikraft) with
 `cargo install hyperlight-unikraft`.
 
-### Virtiofsd
+#### Virtiofsd
 
-As an alternative to 9pfs, `urunc` can configure Qemu to use
+As an alternative to 9pfs, `urunc` can configure QEMU to use
 [virtiofs](https://virtio-fs.gitlab.io/). To do that, `virtiofsd` is necessary.
 By default `urunc` searches for the `virtiofsd` binary under `/usr/libexec`.
 However, the path for virtiofsd can be set in the respective section of
-[`urunc`'s configuration](../configuration#Extra-binaries-Configuration)
-The following commands download and install the latest
-release from the gitlab [repository of
+[`urunc`'s configuration](configuration.md#extra-binaries-configuration).
+The following commands download and install a
+release from the GitLab [repository of
 virtiofsd](https://gitlab.com/virtio-fs/virtiofsd):
 
-```
+```bash
 wget https://gitlab.com/-/project/21523468/uploads/0298165d4cd2c73ca444a8c0f6a9ecc7/virtiofsd-v1.13.2.zip
 unzip virtiofsd-v1.13.2.zip
 sudo mv target/x86_64-unknown-linux-musl/release/virtiofsd /usr/libexec/
@@ -522,8 +561,8 @@ To install `urunc`, there are three options:
 
 #### Option 1: Building from source
 
-In order to build `urunc` from source, recent version of Go should
-be sufficient. Let's download Go [[versions.go ]]
+In order to build `urunc` from source, a recent version of Go should
+be sufficient. Let's download Go [[ versions.go ]]:
 
 ```bash
 GO_VERSION=[[ versions.go ]]
@@ -536,7 +575,9 @@ EOT
 rm -f go${GO_VERSION}.linux-$(dpkg --print-architecture).tar.gz
 ```
 
-> Note: A re-login to the shell might be necessary for the `PATH` update.
+!!! note
+
+    A re-login to the shell might be necessary for the `PATH` update.
 
 With Go installed, building and installing `urunc` is as easy as executing the
 following commands:
@@ -549,6 +590,14 @@ cd ..
 ```
 
 #### Option 2: Install latest release
+
+!!! note
+
+    This page describes the main branch of `urunc`. The `host_libs` and
+    `data_files` fields of the configuration are not part of the latest release
+    (v0.8.1). Please use [option
+    3](#option-3-install-from-latest-artifacts-tip-of-the-main-branch) to use
+    them.
 
 Alternatively, to get the latest
 [release](https://github.com/urunc-dev/urunc/releases):
@@ -595,12 +644,17 @@ sudo mv $CONTAINERD_BINARY_FILENAME /usr/local/bin/containerd-shim-urunc-v2
 
 ### Add urunc runtime to containerd
 
-At last, `urunc` needs to be configured as a runtime in containerd. Make sure to
-set the chosen snapshotter (`devmapper` or `blockfile`).
+Finally, `urunc` needs to be configured as a runtime in containerd. Make sure to
+set the chosen snapshotter (`devmapper` or `blockfile`). The name of the urunc
+runtime table depends on the `version` field at the top of containerd's
+configuration:
 
-- In containerd v2.x find and change or append the following lines:
+/// tab | containerd v2.x
 
-```toml
+If the configuration has `version = 3` or later (the default of containerd
+v2.x), find and change or append the following lines:
+
+```toml title="/etc/containerd/config.toml"
 [plugins.'io.containerd.cri.v1.runtime'.containerd.runtimes.urunc]
     runtime_type = "io.containerd.urunc.v2"
     container_annotations = ["com.urunc.unikernel.*"]
@@ -608,15 +662,22 @@ set the chosen snapshotter (`devmapper` or `blockfile`).
     snapshotter = "devmapper"
 ```
 
-- In containerd v1.x find and change or append the following lines:
+///
 
-```toml
+/// tab | containerd v1.x
+
+If the configuration has `version = 2` (the default of containerd v1.x), find
+and change or append the following lines:
+
+```toml title="/etc/containerd/config.toml"
 [plugins."io.containerd.grpc.v1.cri".containerd.runtimes.urunc]
     runtime_type = "io.containerd.urunc.v2"
     container_annotations = ["com.urunc.unikernel.*"]
     pod_annotations = ["com.urunc.unikernel.*"]
     snapshotter = "devmapper"
 ```
+
+///
 
 After updating the configuration, containerd needs to restart:
 
@@ -626,29 +687,71 @@ sudo systemctl restart containerd
 
 ## Run example unikernels
 
-Now, let's run some unikernels for every VM/Sandbox monitor, to make sure
+Now, let's run some unikernels for every sandbox monitor, to make sure
 everything was installed correctly.
 
-#### Run a Redis Rumprun unikernel over Solo5-hvt
+### Run a Redis Rumprun unikernel over Solo5-hvt
 
 ```bash
-sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/redis-hvt-rumprun-block:latest
+sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 \
+    harbor.nbfc.io/nubificus/urunc/redis-hvt-rumprun-block:latest
 ```
 
-#### Run a Redis rumprun unikernel over Solo5-spt with devmapper
+??? example "Example output"
+
+    ```text
+    2:M 02 Dec 22:40:38.390 # Server started, Redis version 3.0.6
+    2:M 02 Dec 22:40:38.391 * The server is now ready to accept connections on port 6379
+    ```
+
+### Run a Redis Rumprun unikernel over Solo5-spt with devmapper
 
 ```bash
-sudo nerdctl run --rm -ti --snapshotter devmapper --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/redis-spt-rumprun-raw:latest
+sudo nerdctl run --rm -ti --snapshotter devmapper --runtime io.containerd.urunc.v2 \
+    harbor.nbfc.io/nubificus/urunc/redis-spt-rumprun-raw:latest
 ```
 
-#### Run a Nginx Unikraft unikernel over Qemu
+??? example "Example output"
+
+    ```text
+    2:M 02 Dec 22:44:14.451 # Server started, Redis version 3.0.6
+    2:M 02 Dec 22:44:14.451 * The server is now ready to accept connections on port 6379
+    ```
+
+### Run an NGINX Unikraft unikernel over QEMU { #run-a-nginx-unikraft-unikernel-over-qemu }
 
 ```bash
-sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/nginx-qemu-unikraft-initrd:latest
+sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 \
+    harbor.nbfc.io/nubificus/urunc/nginx-qemu-unikraft-initrd:latest
 ```
 
-#### Run a Nginx Unikraft unikernel over Firecracker
+??? example "Example output"
+
+    ```text
+    Powered by
+    o.   .o       _ _               __ _
+    Oo   Oo  ___ (_) | __ __  __ _ ' _) :_
+    oO   oO ' _ `| | |/ /  _)' _` | |_|  _)
+    oOo oOO| | | | |   (| | | (_) |  _) :_
+     OoOoO ._, ._:_:_,\_._,  .__,_:_, \___)
+          Epimetheus 0.12.0~4c7352c0-custom
+    ```
+
+### Run an NGINX Unikraft unikernel over Firecracker { #run-a-nginx-unikraft-unikernel-over-firecracker }
 
 ```bash
-sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/nginx-firecracker-unikraft-initrd:latest
+sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 \
+    harbor.nbfc.io/nubificus/urunc/nginx-firecracker-unikraft-initrd:latest
 ```
+
+??? example "Example output"
+
+    ```text
+    Powered by
+    o.   .o       _ _               __ _
+    Oo   Oo  ___ (_) | __ __  __ _ ' _) :_
+    oO   oO ' _ `| | |/ /  _)' _` | |_|  _)
+    oOo oOO| | | | |   (| | | (_) |  _) :_
+     OoOoO ._, ._:_:_,\_._,  .__,_:_, \___)
+                    Pandora 0.15.0~97523b55
+    ```

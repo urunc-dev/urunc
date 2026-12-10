@@ -18,6 +18,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -31,8 +32,11 @@ import (
 
 	"golang.org/x/sys/unix"
 
+	securejoin "github.com/cyphar/filepath-securejoin"
+	pathrs "github.com/cyphar/filepath-securejoin/pathrs-lite"
 	"github.com/opencontainers/runtime-spec/specs-go"
 	"github.com/urunc-dev/urunc/internal/constants"
+	"github.com/urunc-dev/urunc/pkg/unikontainers/internal/confinedfd"
 	"github.com/urunc-dev/urunc/pkg/unikontainers/types"
 )
 
@@ -45,6 +49,10 @@ const (
 	rootfsDirName     = "rootfs"
 )
 
+// maxResolvConfSize bounds how much of the file mounted at /etc/resolv.conf
+// is read. A resolv.conf holds a few lines, so 64 KiB leaves plenty of room.
+const maxResolvConfSize = 64 << 10
+
 // monitorResources holds the chosen guest rootfs params, the mounts and devices
 // that must be replicated inside the monitor's rootfs, whether the monitor gets
 // a tap device, and the block parameters the guest needs.
@@ -56,6 +64,9 @@ type monitorResources struct {
 	BlockArgs   []types.BlockDevParams `json:"blockArgs"`
 	Sharedfs    types.SharedfsParams   `json:"sharedfs"`
 	PreStartCmd []string               `json:"preStartCmd,omitempty"`
+	// StagedMounts holds the destination and the propagation options of
+	// each staged mount, in order.
+	StagedMounts []StagedMount `json:"stagedMounts,omitempty"`
 }
 
 // saveMonitorResources stores the monitorResources passed as an argument in a JSON
@@ -89,17 +100,20 @@ func loadMonitorResources(baseDir string) (monitorResources, error) {
 	return res, err
 }
 
-// copy sourceFile to targetDir
-// creates targetDir and all necessary parent directories
-func copyFile(sourceFile string, targetPath string) error {
+// copyFile copies the content of source to a new file.
+//
+// Arguments:
+//   - source: the content to copy.
+//   - targetPath: the path of the copy. Missing parent directories are
+//     created. copyFile follows symlinks, so targetPath must lie in a
+//     directory that urunc controls, never in the image.
+//
+// Returns:
+//   - an error when targetPath or a parent directory can not be created, or
+//     when the copy fails.
+func copyFile(source io.Reader, targetPath string) error {
 	targetDir := filepath.Dir(targetPath)
-	source, err := os.Open(sourceFile)
-	if err != nil {
-		return err
-	}
-	defer source.Close()
-
-	err = os.MkdirAll(targetDir, 0755)
+	err := os.MkdirAll(targetDir, 0755)
 	if err != nil {
 		return err
 	}
@@ -118,14 +132,84 @@ func copyFile(sourceFile string, targetPath string) error {
 	return nil
 }
 
-// moveFile moves sourceFile to targetPath creating any missing parent
-// directories, and removes the source afterwards.
-func moveFile(sourceFile string, targetPath string) error {
-	err := copyFile(sourceFile, targetPath)
+// moveFile moves a regular file out of the container rootfs, and removes the
+// original file afterwards.
+//
+// Arguments:
+//   - rootfs: the container rootfs.
+//   - path: the file inside rootfs. The file must be a regular file. A
+//     symlink resolves inside rootfs, and the file behind the symlink moves.
+//   - targetPath: the path of the moved file, in a directory that urunc
+//     controls. Missing parent directories are created.
+//
+// Returns:
+//   - an error when path can not be opened or is not a regular file, when the
+//     copy fails, or when the original file can not be removed.
+func moveFile(rootfs string, path string, targetPath string) error {
+	resolved, err := resolveInRootfs(rootfs, path)
 	if err != nil {
 		return err
 	}
-	return os.Remove(sourceFile)
+	root, err := confinedfd.OpenRoot(rootfs)
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+
+	// The copy and the removal act on the same entry of one open parent
+	// directory, so no path is resolved again between the two. OpenAt takes
+	// parent as its root. resolveInRootfs leaves no symlink in resolved, so
+	// name is the file itself.
+	parent, err := pathrs.OpenatInRoot(root, filepath.Dir(resolved))
+	if err != nil {
+		return err
+	}
+	defer parent.Close()
+	name := filepath.Base(resolved)
+	source, err := confinedfd.OpenAt(parent, name, os.O_RDONLY)
+	if err != nil {
+		return err
+	}
+	defer source.Close()
+
+	err = copyFile(source, targetPath)
+	if err != nil {
+		return err
+	}
+
+	err = unix.Unlinkat(int(parent.Fd()), name, 0)
+	if err != nil {
+		return fmt.Errorf("failed to remove %s: %w", path, err)
+	}
+
+	return nil
+}
+
+// resolveInRootfs resolves a path inside a rootfs with SecureJoin. The result
+// holds no symlink when resolveInRootfs returns. The fd-based helpers then act
+// on the file itself, not on a symlink to the file. A dangling symlink, such
+// as /etc/resolv.conf in many images, resolves to its missing target, which
+// pathrs can then create.
+//
+// Arguments:
+//   - rootfs: the path of the rootfs.
+//   - path: the path inside rootfs. Symlinks resolve inside rootfs.
+//
+// Returns:
+//   - the resolved path inside rootfs, absolute and clean. The rootfs itself
+//     is "/".
+//   - an error when SecureJoin fails.
+func resolveInRootfs(rootfs string, path string) (string, error) {
+	resolved, err := securejoin.SecureJoin(rootfs, path)
+	if err != nil {
+		return "", err
+	}
+	rel, err := filepath.Rel(rootfs, resolved)
+	if err != nil {
+		return "", err
+	}
+
+	return filepath.Join("/", rel), nil
 }
 
 // loadSpec returns the Spec found in the given bundle directory
@@ -259,11 +343,31 @@ func spawnProcess(argv []string) error {
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 
-	if err := cmd.Start(); err != nil {
-		return fmt.Errorf("failed to start %s: %w", argv[0], err)
+	err := cmd.Start()
+	if err != nil {
+		return hintHostLibs(fmt.Errorf("failed to start %s: %w", argv[0], err))
 	}
 
 	return nil
+}
+
+// hintHostLibs adds a hint about host_libs to an error of executing a binary
+// in the monitor rootfs. urunc mounts the binary there before executing it.
+// An ENOENT of execve then means that an interpreter of the binary is
+// missing, e.g. the dynamic loader of a dynamically linked binary without its
+// libraries in host_libs.
+//
+// Arguments:
+//   - err: the error of the execution.
+//
+// Returns:
+//   - err with the hint, when err is ENOENT.
+//   - err as it is, otherwise.
+func hintHostLibs(err error) error {
+	if !errors.Is(err, unix.ENOENT) {
+		return err
+	}
+	return fmt.Errorf("%w (an interpreter of the binary is missing, e.g. the dynamic loader of a dynamically linked binary, which needs its libraries in host_libs)", err)
 }
 
 func resolveAgainstBase(base string, path string) (string, error) {
@@ -310,37 +414,6 @@ func findNS(namespaces []specs.LinuxNamespace, nsType specs.LinuxNamespaceType) 
 	}
 
 	return "", fmt.Errorf("namespace %s was not found", string(nsType))
-}
-
-// findQemuDataDir tries to find the location of data and BIOS files for Qemu.
-// At first checks /usr/local/share and if it does not exist, it falls back to
-// /usr/share. If /usr/local/share is a soft link, it will find its target.
-func findQemuDataDir(basename string) (string, error) {
-	// First check if the file exists under /usr/local/share
-	qdPath := filepath.Join("/usr/local/share/", basename)
-	info, err := os.Lstat(qdPath)
-	if err != nil {
-		if !os.IsNotExist(err) {
-			return "", fmt.Errorf("failed to get info of %s: %w", qdPath, err)
-		}
-		// The file does not exist under /usr/local/share
-		// fallback to the usual path /usr/share/
-		qdPath = filepath.Join("/usr/share/", basename)
-	} else {
-		// The file exists under /usr/local/share, but check if it is a link
-		if info.Mode()&os.ModeSymlink != 0 {
-			// It is a link, get the target
-			qdPath, err = os.Readlink(qdPath)
-			if err != nil {
-				return "", fmt.Errorf("failed to get target of %s %w", qdPath, err)
-			}
-		}
-
-		// It is not a link, so we found it
-		return qdPath, nil
-	}
-
-	return qdPath, nil
 }
 
 func executeHook(hook specs.Hook, state []byte) error {
@@ -390,6 +463,29 @@ func resolvConfMount(mounts []specs.Mount) (specs.Mount, bool) {
 	return specs.Mount{}, false
 }
 
+// readHostFile reads the start of a regular file of the host, such as the
+// source of a bind mount.
+//
+// Arguments:
+//   - path: the file on the host. Symlinks resolve as in os.Open.
+//   - limit: the most bytes to read. A larger file is cut at limit.
+//
+// Returns:
+//   - at most limit bytes from the start of the file.
+//   - an error when path can not be opened or read, or when path is not a
+//     regular file. In the last case the error wraps confinedfd.ErrNotRegular.
+func readHostFile(path string, limit int64) ([]byte, error) {
+	// The type check comes before the open, since opening a FIFO blocks and
+	// opening a device node runs its driver.
+	f, _, err := confinedfd.OpenHostWithStat(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+
+	return io.ReadAll(io.LimitReader(f, limit))
+}
+
 func getDNSServer(mounts []specs.Mount) string {
 	m, ok := resolvConfMount(mounts)
 	if !ok {
@@ -397,7 +493,7 @@ func getDNSServer(mounts []specs.Mount) string {
 	}
 	resolvConf := m.Source
 
-	data, err := os.ReadFile(resolvConf)
+	data, err := readHostFile(resolvConf, maxResolvConfSize)
 	if err != nil {
 		uniklog.Warnf("Failed to read %s: %v", resolvConf, err)
 		return ""

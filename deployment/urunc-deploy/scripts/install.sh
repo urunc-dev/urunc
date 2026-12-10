@@ -132,10 +132,27 @@ function install_artifacts() {
 }
 
 # Largest value accepted for integer configuration fields. TOML integers are
-# signed 64-bit, and urunc discards the whole config.toml (falling back to its
-# defaults) if any value fails to decode. The values are also read back from
-# the container state with strconv.Atoi, which has the same limit.
+# signed 64-bit, and urunc create fails if any value of config.toml fails to
+# decode. The values are also read back from the container state with
+# strconv.Atoi, which has the same limit.
 URUNC_INT_MAX="9223372036854775807"
+
+# Succeed if $1 is an absolute and clean path, as urunc create requires for its
+# path fields: no '//', no '.' or '..' element and no trailing '/', except for
+# '/' itself. Control characters (e.g. a newline) are not allowed either.
+function is_clean_absolute_path() {
+    local path="$1"
+    if [[ "${path}" != /* ]] || [[ "${path}" =~ [[:cntrl:]] ]] || [[ "${path}" == *//* ]]; then
+        return 1
+    fi
+    if [[ "${path}/" == */./* ]] || [[ "${path}/" == */../* ]]; then
+        return 1
+    fi
+    if [[ "${path}" == */ ]] && [ "${path}" != "/" ]; then
+        return 1
+    fi
+    return 0
+}
 
 # Validate a single override value against its type. On failure it prints an
 # ERROR describing the problem and returns non-zero; str values are unconstrained.
@@ -160,25 +177,54 @@ function validate_config_value() {
                 return 1
             fi
             ;;
+        path)
+            if ! is_clean_absolute_path "${value}"; then
+                # %q keeps a control character in the value on the same line.
+                echo "ERROR: invalid path for ${name} (expected an absolute and clean path, without '//', '.', '..', a trailing '/' or control characters): $(printf '%q' "${value}")" >&2
+                return 1
+            fi
+            ;;
+        pathlist)
+            # One or more paths separated by ':', each absolute and clean. The
+            # appended ':' makes an empty last entry (e.g. 'a:') show up too.
+            local rest="${value}:" entry
+            while [ -n "${rest}" ]; do
+                entry="${rest%%:*}"
+                rest="${rest#*:}"
+                if ! is_clean_absolute_path "${entry}"; then
+                    echo "ERROR: invalid path list for ${name} (expected absolute and clean paths separated by ':', without '//', '.', '..', a trailing '/' or control characters): $(printf '%q' "${value}")" >&2
+                    return 1
+                fi
+            done
+            ;;
     esac
     return 0
 }
 
 # Discover the configurable keys directly from the config file given as $1: every
-# scalar leaf is an overridable variable. Emits one "ENV_VAR|jq path|type" line
-# per leaf, so the env-var-to-config-key mapping is derived from config.toml
-# rather than maintained by hand. The environment variable name is the upper-cased
-# key path with '.' and '-' replaced by '_' and prefixed with URUNC_; the type is
-# inferred from the value (number -> int, boolean -> bool, string -> str).
+# scalar leaf and every list is an overridable variable. Emits one
+# "ENV_VAR|jq path|type" line per key, so the env-var-to-config-key mapping is
+# derived from config.toml rather than maintained by hand. The environment
+# variable name is the upper-cased key path with '.' and '-' replaced by '_' and
+# prefixed with URUNC_; the type is inferred from the value (number -> int,
+# boolean -> bool, string -> str, list -> pathlist). A string key named path or
+# socket_path is a path, which urunc create requires to be absolute and clean.
+# Every list of the urunc configuration is a list of such paths, which a
+# variable sets separated by ':'
+# (e.g. URUNC_MONITORS_QEMU_HOST_LIBS=/lib/x86_64-linux-gnu/libc.so.6:/lib64/ld-linux-x86-64.so.2).
 function urunc_config_specs() {
     local source_config="$1"
     # The $-variables below are jq variables, not shell variables, so the filter
-    # is intentionally single-quoted.
+    # is intentionally single-quoted. A list is a key of its own, so the
+    # elements inside it, whose paths end in an index, are skipped.
     tomlq -r '
-        paths(type == "string" or type == "number" or type == "boolean") as $p
+        paths(type == "string" or type == "number" or type == "boolean" or type == "array") as $p
+        | select($p | all(type == "string"))
         | ($p | map(ascii_upcase | gsub("-"; "_")) | join("_")) as $env
         | ($p | map("[\"" + . + "\"]") | join("")) as $path
-        | ({"number": "int", "boolean": "bool", "string": "str"}[getpath($p) | type]) as $type
+        | (getpath($p) | type) as $vtype
+        | (if $vtype == "string" and ($p[-1] == "path" or $p[-1] == "socket_path") then "path"
+           else {"number": "int", "boolean": "bool", "string": "str", "array": "pathlist"}[$vtype] end) as $type
         | "URUNC_\($env)|.\($path)|\($type)"
     ' "${source_config}"
 }
@@ -244,6 +290,7 @@ function override_urunc_config_from_env() {
         [ -z "${val}" ] && continue
         case "${type}" in
             int|bool) expr="(\$ENV[\"${name}\"] | fromjson)" ;;
+            pathlist) expr="(\$ENV[\"${name}\"] | split(\":\"))" ;;
             *)        expr="\$ENV[\"${name}\"]" ;;
         esac
         if [ -n "${filter}" ]; then
@@ -803,15 +850,18 @@ function main() {
     if [[ $euid -ne 0 ]]; then
         die  "This script must be run as root"
     fi
-    # cleanup runs in the preStop hook, possibly after the RBAC rules are
-    # gone, so it falls back to the version install recorded. Its API calls
-    # are bounded, since an unreachable API server would otherwise use up the
-    # Pod's termination grace period before anything is cleaned up.
-    local request_timeout=()
+    # cleanup runs in the preStop hook, possibly after the RBAC rules are gone,
+    # so it falls back to the version install recorded. Its API calls are
+    # bounded, since an unreachable API server would otherwise use up the Pod's
+    # termination grace period before anything is cleaned up. They are bounded
+    # with timeout, not --request-timeout: overrides that change the client
+    # configuration (e.g. timeouts, server, credentials) . stop it from using
+    # the in-cluster configuration.
+    local kubectl_cmd=(kubectl)
     if [ "$action" == "cleanup" ]; then
-        request_timeout=(--request-timeout=5s)
+        kubectl_cmd=(timeout 5 kubectl)
     fi
-    if ! container_runtime_version=$(kubectl get node "$NODE_NAME" "${request_timeout[@]}" \
+    if ! container_runtime_version=$("${kubectl_cmd[@]}" get node "$NODE_NAME" \
             -o jsonpath='{.status.nodeInfo.containerRuntimeVersion}'); then
         container_runtime_version=""
         if [ "$action" == "cleanup" ] && [ -f /host${container_runtime_version_file} ]; then
@@ -958,9 +1008,9 @@ function main() {
             # Labeling the node for the cleanup DaemonSet needs the API server,
             # so a failure must not keep the artifacts on the node
             local daemonsets
-            if ! daemonsets=$(kubectl -n kube-system get ds --request-timeout=5s) \
+            if ! daemonsets=$("${kubectl_cmd[@]}" -n kube-system get ds) \
                 || { ! grep -q urunc-deploy <<< "$daemonsets" \
-                    && ! kubectl label node "$NODE_NAME" --overwrite --request-timeout=5s \
+                    && ! "${kubectl_cmd[@]}" label node "$NODE_NAME" --overwrite \
                         urunc.io/urunc-runtime=cleanup; }; then
                 echo "WARNING: cannot label node $NODE_NAME for the cleanup DaemonSet;" \
                     "restart ${runtime} on the node to unload urunc"

@@ -113,9 +113,9 @@ func TestWriteMonitorSpec(t *testing.T) {
 			expectedDNS   string
 		}{
 			{name: "Mirage enabled", unikernelType: unikernels.MirageUnikernel, advertiseDNS: "true", expectedDNS: "1.1.1.1"},
+			{name: "Mirage enabled with 1", unikernelType: unikernels.MirageUnikernel, advertiseDNS: "1", expectedDNS: "1.1.1.1"},
 			{name: "Mirage disabled", unikernelType: unikernels.MirageUnikernel, advertiseDNS: "false", expectedDNS: ""},
 			{name: "Mirage absent", unikernelType: unikernels.MirageUnikernel, expectedDNS: ""},
-			{name: "Mirage invalid", unikernelType: unikernels.MirageUnikernel, advertiseDNS: "invalid", expectedDNS: ""},
 			{name: "Unikraft absent", unikernelType: unikernels.UnikraftUnikernel, expectedDNS: "1.1.1.1"},
 		} {
 			t.Run(tc.name, func(t *testing.T) {

@@ -15,18 +15,23 @@
 package unikontainers
 
 import (
+	"bytes"
 	"encoding/base64"
 	"encoding/json"
 	"maps"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
 	"github.com/opencontainers/runtime-spec/specs-go"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"github.com/urunc-dev/urunc/pkg/unikontainers/hypervisors"
+	"github.com/urunc-dev/urunc/pkg/unikontainers/internal/confinedfd"
 	"github.com/urunc-dev/urunc/pkg/unikontainers/unikernels"
+	"golang.org/x/sys/unix"
 )
 
 func TestGetConfigFromSpec(t *testing.T) {
@@ -130,41 +135,74 @@ func TestGetConfigFromJSON(t *testing.T) {
 		assert.NoError(t, err)
 
 		// Call the function
-		config, err := getConfigFromJSON(configPath)
+		config, err := getConfigFromJSON(rootfsDir)
 		assert.NoError(t, err, "Expected no error in getting config from JSON")
 		assert.Equal(t, expectedConfig, config, "Expected config to match")
 	})
 
 	t.Run("get config from json file not found", func(t *testing.T) {
 		t.Parallel()
-		// Create a temporary directory
-		tempDir := t.TempDir()
-		configPath := filepath.Join(tempDir, uruncJSONFilename)
-
 		// Call the function with a missing urunc.json file
-		_, err := getConfigFromJSON(configPath)
-		assert.Error(t, err, "Expected an error for missing "+
+		_, err := getConfigFromJSON(t.TempDir())
+		assert.ErrorIs(t, err, os.ErrNotExist, "Expected an error for missing "+
 			uruncJSONFilename+" file")
-		assert.Contains(t, err.Error(), "no such file or directory", "Expected specific error message")
+		assert.ErrorIs(t, err, ErrNotUnikernel)
 	})
 
 	t.Run("get config from json is directory", func(t *testing.T) {
 		t.Parallel()
-		// Create a temporary directory
-		tempDir := t.TempDir()
-
 		// Create a directory instead of a urunc.json file
-		rootfsDir := filepath.Join(tempDir, rootfsDirName)
-		err := os.Mkdir(rootfsDir, 0755)
-		assert.NoError(t, err)
-		configDirPath := filepath.Join(rootfsDir, uruncJSONFilename)
-		err = os.Mkdir(configDirPath, 0755)
+		rootfsDir := t.TempDir()
+		err := os.Mkdir(filepath.Join(rootfsDir, uruncJSONFilename), 0755)
 		assert.NoError(t, err)
 
-		// Call the function
-		_, err = getConfigFromJSON(configDirPath)
-		assert.Error(t, err, "Expected an error for "+uruncJSONFilename+" being a directory")
-		assert.Contains(t, err.Error(), uruncJSONFilename+" is a directory", "Expected specific error message")
+		_, err = getConfigFromJSON(rootfsDir)
+		assert.ErrorIs(t, err, confinedfd.ErrNotRegular, "Expected an error for "+uruncJSONFilename+" being a directory")
+		assert.NotErrorIs(t, err, ErrNotUnikernel)
+	})
+
+	// The image controls urunc.json. A FIFO must fail at once instead of
+	// blocking.
+	t.Run("get config from json is FIFO", func(t *testing.T) {
+		t.Parallel()
+		rootfsDir := t.TempDir()
+		err := unix.Mkfifo(filepath.Join(rootfsDir, uruncJSONFilename), 0o600)
+		require.NoError(t, err)
+
+		_, err = getConfigFromJSON(rootfsDir)
+		assert.ErrorIs(t, err, confinedfd.ErrNotRegular)
+		assert.NotErrorIs(t, err, ErrNotUnikernel)
+	})
+
+	// A symlink at urunc.json resolves inside the rootfs.
+	t.Run("get config from json stays inside rootfs", func(t *testing.T) {
+		t.Parallel()
+		tmp := t.TempDir()
+		rootfsDir := filepath.Join(tmp, rootfsDirName)
+		require.NoError(t, os.Mkdir(rootfsDir, 0o755))
+		require.NoError(t, os.WriteFile(filepath.Join(tmp, "outside.json"), []byte(`{}`), 0o600))
+		require.NoError(t, os.Symlink("../outside.json", filepath.Join(rootfsDir, uruncJSONFilename)))
+
+		_, err := getConfigFromJSON(rootfsDir)
+		assert.ErrorIs(t, err, os.ErrNotExist)
+		assert.ErrorIs(t, err, ErrNotUnikernel)
+	})
+
+	t.Run("get config from json size limit", func(t *testing.T) {
+		t.Parallel()
+		rootfsDir := t.TempDir()
+		configPath := filepath.Join(rootfsDir, uruncJSONFilename)
+
+		// A valid JSON object padded with spaces to exactly the limit.
+		atLimit := append([]byte(`{}`), bytes.Repeat([]byte(" "), maxUruncJSONSize-2)...)
+		require.NoError(t, os.WriteFile(configPath, atLimit, 0o600))
+		_, err := getConfigFromJSON(rootfsDir)
+		assert.NoError(t, err, "Expected a file at the limit to pass")
+
+		require.NoError(t, os.WriteFile(configPath, append(atLimit, ' '), 0o600))
+		_, err = getConfigFromJSON(rootfsDir)
+		assert.ErrorContains(t, err, "larger than")
+		assert.NotErrorIs(t, err, ErrNotUnikernel)
 	})
 
 	t.Run("get config from invalid JSON", func(t *testing.T) {
@@ -182,9 +220,34 @@ func TestGetConfigFromJSON(t *testing.T) {
 		assert.NoError(t, err)
 
 		// Call the function
-		_, err = getConfigFromJSON(configPath)
+		_, err = getConfigFromJSON(rootfsDir)
 		assert.Error(t, err, "Expected an error for invalid "+uruncJSONFilename+" file")
 		assert.Contains(t, err.Error(), "invalid character", "Expected specific error message")
+		assert.NotErrorIs(t, err, ErrNotUnikernel)
+	})
+
+	// Only a missing urunc.json hands the container to runc. Any other
+	// failure aborts the create, so a host problem does not turn a unikernel
+	// container into a runc one either.
+	t.Run("get config from json host errors", func(t *testing.T) {
+		t.Parallel()
+		tmp := t.TempDir()
+		notDir := filepath.Join(tmp, "file")
+		require.NoError(t, os.WriteFile(notDir, nil, 0o600))
+		loop := filepath.Join(tmp, "loop")
+		require.NoError(t, os.Mkdir(loop, 0o755))
+		require.NoError(t, os.Symlink(uruncJSONFilename, filepath.Join(loop, uruncJSONFilename)))
+
+		for _, rootfsDir := range []string{filepath.Join(tmp, "missing"), notDir, loop} {
+			_, err := getConfigFromJSON(rootfsDir)
+			assert.Error(t, err, rootfsDir)
+			assert.NotErrorIs(t, err, ErrNotUnikernel, rootfsDir)
+		}
+
+		spec := &specs.Spec{Root: &specs.Root{Path: "missing"}}
+		_, err := GetUnikernelConfig(tmp, spec)
+		assert.Error(t, err)
+		assert.NotErrorIs(t, err, ErrNotUnikernel)
 	})
 }
 
@@ -366,6 +429,7 @@ func TestValidateValues(t *testing.T) {
 		{"empty solo5 device", annotNetDev, ""},
 		{"empty mountRootfs", annotMountRootfs, ""},
 		{"advertise DNS enabled", annotAdvertiseDNS, "true"},
+		{"advertise DNS enabled with 1", annotAdvertiseDNS, "1"},
 	}
 
 	for _, tc := range accepted {
@@ -621,7 +685,7 @@ func TestValidateValuesVAccel(t *testing.T) {
 		err = os.WriteFile(filepath.Join(rootfsDir, uruncJSONFilename), configData, 0600)
 		assert.NoError(t, err)
 
-		conf, err := getConfigFromJSON(filepath.Join(rootfsDir, uruncJSONFilename))
+		conf, err := getConfigFromJSON(rootfsDir)
 		assert.NoError(t, err)
 		assert.Empty(t, conf.VAccel, "Expected urunc.json not to set vAccel")
 		assert.Empty(t, conf.RPCAddress, "Expected urunc.json not to set the rpc address")
@@ -736,11 +800,80 @@ func TestGetUnikernelConfigHyperlightPortsFromJSONFallback(t *testing.T) {
 	})
 }
 
-// writeBundle creates a bundle directory with a config.json holding annots.
+// The largest urunc.json that validateValues accepts must stay within
+// maxUruncJSONSize. Every value here has the longest length that
+// validateValues accepts for its field. A longer limit, a longer guest or
+// monitor name, or a new field therefore fails this test instead of an image.
+func TestGetConfigFromJSONLargestValidFile(t *testing.T) {
+	t.Parallel()
+
+	var guest, monitor string
+	for pair := range supportedGuestMonitorPairs {
+		if len(pair.guest) > len(guest) {
+			guest = pair.guest
+		}
+		if len(pair.monitor) > len(monitor) {
+			monitor = string(pair.monitor)
+		}
+	}
+	value := strings.Repeat("a", maxAnnotationValueLen)
+	path := "/" + value[1:]
+	// solo5DevNameRe accepts up to 67 characters.
+	solo5Name := strings.Repeat("a", 67)
+	annots := map[string]string{
+		annotType:            guest,
+		annotVersion:         value,
+		annotBinary:          path,
+		annotHypervisor:      monitor,
+		annotInitrd:          path,
+		annotSnapshot:        path,
+		annotBlock:           path,
+		annotBlockMntPoint:   path,
+		annotMountRootfs:     "false",
+		annotNetDev:          solo5Name,
+		annotBlkDev:          solo5Name,
+		annotHyperlightPorts: value,
+		annotAdvertiseDNS:    "false",
+	}
+	confType := reflect.TypeFor[UnikernelConfig]()
+	for i := range confType.NumField() {
+		key, _, _ := strings.Cut(confType.Field(i).Tag.Get("json"), ",")
+		if key != "-" {
+			require.Contains(t, annots, key, "the test must set every field of urunc.json")
+		}
+	}
+
+	bundle := writeBundleWithUruncJSON(t, annots)
+	_, err := getConfigFromJSON(filepath.Join(bundle, rootfsDirName))
+	assert.NoError(t, err)
+}
+
+// getConfigFromJSON refuses a device node at urunc.json before the open. The
+// test uses the character device 1:5, /dev/zero. Only root can create a device
+// node.
+func TestGetUnikernelConfigRefusesDeviceNodeAsRoot(t *testing.T) {
+	requireRoot(t)
+
+	bundle := t.TempDir()
+	rootfsDir := filepath.Join(bundle, rootfsDirName)
+	require.NoError(t, os.Mkdir(rootfsDir, 0o755))
+	require.NoError(t, unix.Mknod(filepath.Join(rootfsDir, uruncJSONFilename), unix.S_IFCHR|0o666, int(unix.Mkdev(1, 5)))) //#nosec G115 -- constant device number
+	spec := &specs.Spec{Root: &specs.Root{Path: rootfsDirName}}
+
+	_, err := getConfigFromJSON(rootfsDir)
+	assert.ErrorIs(t, err, confinedfd.ErrNotRegular)
+	_, err = GetUnikernelConfig(bundle, spec)
+	assert.ErrorIs(t, err, confinedfd.ErrNotRegular)
+	assert.NotErrorIs(t, err, ErrNotUnikernel)
+}
+
+// writeBundle creates a bundle directory with a config.json holding annots and
+// an empty rootfs, as containerd provides one.
 func writeBundle(t *testing.T, annots map[string]string) string {
 	t.Helper()
 
 	bundle := t.TempDir()
+	assert.NoError(t, os.Mkdir(filepath.Join(bundle, rootfsDirName), 0o755))
 	spec := specs.Spec{
 		Version:     specs.Version,
 		Linux:       &specs.Linux{},
@@ -859,9 +992,10 @@ func TestValidateUnikernelBinaryRequirement(t *testing.T) {
 	}
 }
 
-// What urunc does with an image whose annotations name a type and a monitor
-// but no binary must not change for the monitors that need one: such a
-// container is not a unikernel one and goes to runc, as before.
+// An image whose annotations name a type and a monitor but no binary is not a
+// unikernel container for the monitors that need a binary, and goes to runc as
+// before. A urunc.json without a binary fails the create instead, since an
+// image that ships urunc.json asks for a unikernel container.
 func TestNewWithoutBinary(t *testing.T) {
 	t.Parallel()
 
@@ -887,14 +1021,27 @@ func TestNewWithoutBinary(t *testing.T) {
 	})
 
 	// urunc.json stores its values base64-encoded, so the monitor is only
-	// recognizable once decoded: the same two outcomes must hold there.
-	t.Run("qemu without a binary in urunc.json still falls back to runc", func(t *testing.T) {
+	// recognizable once decoded. A missing binary fails the create there,
+	// and hyperlight-unikraft still needs none.
+	t.Run("qemu without a binary in urunc.json fails", func(t *testing.T) {
 		t.Parallel()
 		annots := validAnnots()
 		delete(annots, annotBinary)
 
 		_, err := New(writeBundleWithUruncJSON(t, annots), "test-container", t.TempDir(), defaultUruncConfig())
-		assert.ErrorIs(t, err, ErrNotUnikernel, "Expected ErrNotUnikernel without a binary on qemu")
+		assert.ErrorContains(t, err, annotBinary)
+		assert.NotErrorIs(t, err, ErrNotUnikernel, "Expected a specific error instead of ErrNotUnikernel")
+	})
+
+	t.Run("a value of urunc.json that is not base64 fails", func(t *testing.T) {
+		t.Parallel()
+		bundle := writeBundle(t, map[string]string{})
+		data := []byte(`{"` + annotType + `":"not base64!"}`)
+		require.NoError(t, os.WriteFile(filepath.Join(bundle, rootfsDirName, uruncJSONFilename), data, 0o600))
+
+		_, err := New(bundle, "test-container", t.TempDir(), defaultUruncConfig())
+		assert.ErrorContains(t, err, "failed to decode")
+		assert.NotErrorIs(t, err, ErrNotUnikernel, "Expected a specific error instead of ErrNotUnikernel")
 	})
 
 	t.Run("hyperlight-unikraft without a binary in urunc.json is a unikernel container", func(t *testing.T) {
