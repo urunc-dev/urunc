@@ -206,3 +206,4 @@ hooks:
   - docs/hooks/consent.py
   - docs/hooks/copyright.py
   - docs/hooks/recordings.py
+  - docs/hooks/minify_check.py
