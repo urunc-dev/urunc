@@ -92,7 +92,7 @@ LINT_CNTR_OPTS ?= $(CNTR_OPTS) -v $(CURDIR):/app -w /app
 LINT_CNTR_IMG  ?= golangci/golangci-lint:v2.15
 LINT_CNTR_CMD  ?= golangci-lint run -v --timeout=5m
 
-#? DOCS_CNTR_IMG The mkdocs image to use (default: harbor.nbfc.io/nubificus/urunc/mkdocs:test)
+#? DOCS_CNTR_IMG The mkdocs image to use (default: harbor.nbfc.io/nubificus/urunc/mkdocs:latest)
 DOCS_CNTR_IMG  ?= harbor.nbfc.io/nubificus/urunc/mkdocs:latest
 
 #? URUNC_DEPLOY_IMG Name and tag of the urunc-deploy image (default: urunc-deploy:latest)
@@ -235,7 +235,7 @@ docs:
 ## docs_container Build and serve urunc's docs locally using a container
 .PHONY: docs_container
 docs_container:
-	$(CNTR_TOOL) $(CNTR_OPTS) -p 8000:8000 -v $${PWD}:/docs $(DOCS_CNTR_IMG)
+	$(CNTR_TOOL) $(CNTR_OPTS) -p 127.0.0.1:8000:8000 -v $${PWD}:/docs $(DOCS_CNTR_IMG)
 
 # Deployment targets
 #
