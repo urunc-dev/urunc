@@ -34,3 +34,6 @@ __pycache__/
 
 # downloads of the privacy plugin of the docs build
 .cache/
+
+# output of mkdocs build
+site/
