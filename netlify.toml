@@ -1,8 +1,19 @@
 [build]
-  # Uncomment the line below to ignore any configuration changes in `docs/`
-  #ignore = "git diff --quiet origin/main -- ':!*.toml' ./docs/"
-  ignore = "git diff --quiet origin/main ./docs/"
+  publish = "site"
+  # Netlify skips a build when the command exits 0, which here means that
+  # nothing that shapes the site changed. A pull request is compared with its
+  # merge base, so the changes on main after the fork point do not count. The
+  # build configuration counts as well as docs/, so a bump of the requirements
+  # gets a preview.
+  ignore = "git diff --quiet origin/main...HEAD -- docs/ mkdocs.yml netlify.toml 'requirements*.in' 'requirements*.txt'"
   command = "pip3 install --require-hashes -r requirements-build.txt && pip3 install --require-hashes --no-build-isolation -r requirements.txt && python3 -m mkdocs build --strict"
+
+# On main, HEAD is origin/main, so the rule above would skip every build. The
+# production build compares with the last commit that Netlify built instead.
+# A build without cache sets CACHED_COMMIT_REF to COMMIT_REF, so an equal pair
+# always builds.
+[context.production]
+  ignore = "[ \"$CACHED_COMMIT_REF\" != \"$COMMIT_REF\" ] && git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- docs/ mkdocs.yml netlify.toml 'requirements*.in' 'requirements*.txt'"
 
 # The hashes of requirements.txt were compiled for Python 3.12, the Python of
 # the publish_docs workflow
