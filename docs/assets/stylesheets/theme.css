@@ -3,6 +3,11 @@
  *
  * Palette, as in the logo: navy #001524, teal #15616d, orange #ff7d00 and
  * off-white #fafaff.
+ *
+ * The minifier drops the space before a pseudo-class at the start of a
+ * selector in the first rule of an @media or @supports block. So
+ * ".a :is(.b)" turns into ".a:is(.b)", which matches another element. A
+ * selector there writes "*:is()" or "*:hover" instead.
  */
 
 :root {

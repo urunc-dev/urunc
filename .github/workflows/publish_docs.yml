@@ -1,5 +1,8 @@
-name: Deploy documentation website
+name: Documentation website
 
+# A push to main deploys urunc.io. A pull request runs only the build job, so
+# a change that breaks the build fails on the pull request, not at the
+# deployment.
 on:
   push:
     branches: [ main ]
@@ -10,18 +13,40 @@ on:
       - 'requirements.txt'
       - 'requirements-build.in'
       - 'requirements-build.txt'
+      - '.github/workflows/publish_docs.yml'
+  pull_request:
+    # labeled starts the build when a maintainer adds ok-to-test
+    types: [ opened, synchronize, reopened, labeled ]
+    paths:
+      - 'docs/**'
+      - 'mkdocs.yml'
+      - 'requirements.in'
+      - 'requirements.txt'
+      - 'requirements-build.in'
+      - 'requirements-build.txt'
+      - '.github/workflows/publish_docs.yml'
 
 permissions:
   contents: read
 
-# Only one deployment at a time, and never cancel one halfway.
+# Only one deployment at a time, and never cancel one halfway. A pull request
+# has its own group, and a new push cancels the build of the previous push.
 concurrency:
-  group: pages
-  cancel-in-progress: false
+  group: ${{ github.event_name == 'pull_request' && format('{0}-{1}', github.workflow, github.event.pull_request.number) || 'pages' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
+    # A pull request builds only with the ok-to-test label and without the
+    # takeover label, like the urunc CI in ci_on_push.yml. The skip-build
+    # label does not apply. A docs pull request often carries skip-build, and
+    # a docs pull request needs the docs build the most.
+    if: ${{ github.event_name == 'push' ||
+      (contains(github.event.pull_request.labels.*.name, 'ok-to-test') &&
+      !contains(github.event.pull_request.labels.*.name, 'takeover')) }}
     runs-on: ubuntu-24.04
+    # A hung job would hold the pages group, which no run cancels
+    timeout-minutes: 15
     permissions:
       contents: read
 
@@ -45,21 +70,40 @@ jobs:
           pip3 install --require-hashes --no-build-isolation -r requirements.txt
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
-      # Analytics are turned on only for urunc.io, see mkdocs.yml
+      # docs/overrides/partials/tabs-item.html replaces the template of the
+      # same name in mkdocs-material. The override builds on the template of
+      # Material 9.8.2 and adds a menu to the tab of each section. A newer
+      # Material can change the template, for example to fix a bug or to
+      # match new CSS of the theme. The build then keeps rendering the old
+      # copy and passes. The hash below belongs to the 9.8.2 template, so the
+      # step fails as soon as the template of the installed Material differs.
+      # Port the changes into the override, then update the hash.
+      - name: Check the copy of a Material template
+        run: |
+          templates=$(python3 -c 'import material, os; print(os.path.join(os.path.dirname(material.__file__), "templates"))')
+          echo "52fe1f551aa2dbfc9e15a19718a4cadd1f1e728d567ca21fea493ebfccaf3fe2  $templates/partials/tabs-item.html" \
+            | sha256sum -c
+
+      # Analytics are turned on only for urunc.io, see mkdocs.yml. A pull
+      # request builds the same site, so the check also renders the consent
+      # templates. The build without analytics only leaves them out.
       - name: Build MkDocs site
         env:
           URUNC_ANALYTICS: google
         run: mkdocs build --strict --site-dir site
 
       - name: Upload site
+        if: github.event_name == 'push'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: site
 
   # Needs the Pages source set to "GitHub Actions" in the repo settings.
   deploy:
+    if: github.event_name == 'push'
     needs: build
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     permissions:
       pages: write
       id-token: write
