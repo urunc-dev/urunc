@@ -221,10 +221,8 @@ func getBlockVolumes(mounts []specs.Mount, ukernel types.Unikernel) ([]types.Blo
 			// sandbox. To resolve this we remove the autoclear flag
 			// and therefore the device will persist.
 			// NOTE: Although we restore the autoclear flag in the delete path,
-			// if delete is never called then the autoclear flag will never
-			// get restored.and remounted
-			// TODO: Add the above note in a documentation for storage
-			// handling
+			// if delete is never called, the volume will not be remounted and
+			// the autoclear flag will not be restored.
 			cleared, err := setLoopAutoclear(mInfo.Source, false)
 			if err != nil {
 				return nil, err
