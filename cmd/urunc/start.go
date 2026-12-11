@@ -101,7 +101,7 @@ func startUnikontainer(cmd *cli.Command) error {
 		return err
 	}
 
-	return unikontainer.ExecuteHooks("Poststart")
+	return unikontainer.ExecutePoststartHooks()
 }
 
 // startMonitorInit starts the urunc monitor process, blocked since create from
