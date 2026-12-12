@@ -82,6 +82,10 @@ Apart from the above, `urunc` accepts the following optional annotations:
   guest may serve on, as a comma-separated list of ports and `LOW-HIGH` ranges
   (e.g. `8080,9000-9100`). Without it the guest serves on any port, as a
   container does. Only supported by `hyperlight-unikraft`.
+- `com.urunc.unikernel.advertiseDNS`: Controls whether urunc passes the DNS
+  server from the container's `/etc/resolv.conf` through guest boot parameters.
+  It currently applies only to MirageOS and is disabled by default. Enable it
+  only for Mirage unikernels built with a DNS client that accepts `--dns-servers`.
 - `com.urunc.unikernel.solo5NetDev`: The name of the network device that a
   MirageOS unikernel declares for Solo5. The default is `service`.
 - `com.urunc.unikernel.solo5BlkDev`: The name of the block device that a
