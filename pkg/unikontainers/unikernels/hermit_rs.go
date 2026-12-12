@@ -45,11 +45,12 @@ func (h *Hermit) CommandString() (string, error) {
 		ip := fmt.Sprintf("%s/%d", h.Net.Address, h.Net.Mask)
 		if h.Net.Gateway != "" {
 			ip += ":" + h.Net.Gateway
+			if h.Net.DNSServer != "" {
+				// Leave hostname, device and autoconf empty before the DNS server.
+				ip += "::::" + h.Net.DNSServer
+			}
 		}
 		args = append(args, "ip="+ip)
-	}
-	if h.Net.DNSServer != "" {
-		args = append(args, fmt.Sprintf("env=HERMIT_DNS1=%s", h.Net.DNSServer))
 	}
 
 	// Add separator ONLY if we have net args AND a command

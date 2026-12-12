@@ -65,18 +65,39 @@ func TestHermitCommandString(t *testing.T) {
 					DNSServer: "1.1.1.1",
 				},
 			},
-			expected: "ip=10.0.0.2/24:10.0.0.1 env=HERMIT_DNS1=1.1.1.1",
+			expected: "ip=10.0.0.2/24:10.0.0.1::::1.1.1.1",
 		},
 		{
-			name: "without DNS configured",
+			name: "DNS without a gateway",
 			hermit: &Hermit{
 				Net: HermitNet{
-					Address: "10.0.0.2",
-					Mask:    24,
-					Gateway: "10.0.0.1",
+					Address:   "10.0.0.2",
+					Mask:      24,
+					DNSServer: "1.1.1.1",
 				},
 			},
-			expected: "ip=10.0.0.2/24:10.0.0.1",
+			expected: "ip=10.0.0.2/24",
+		},
+		{
+			name: "DNS without an IP",
+			hermit: &Hermit{
+				Net:     HermitNet{DNSServer: "1.1.1.1"},
+				Command: "/app --port 8080",
+			},
+			expected: "/app --port 8080",
+		},
+		{
+			name: "DNS and application arguments",
+			hermit: &Hermit{
+				Command: "/app --port 8080",
+				Net: HermitNet{
+					Address:   "10.0.0.2",
+					Mask:      24,
+					Gateway:   "10.0.0.1",
+					DNSServer: "1.1.1.1",
+				},
+			},
+			expected: "ip=10.0.0.2/24:10.0.0.1::::1.1.1.1 -- /app --port 8080",
 		},
 		{
 			name: "network and application arguments",
