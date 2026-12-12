@@ -11,7 +11,9 @@ support nested virtualization, so we do not need `.metal` instances for that.
 
 We tested every step on 2026-12-11 with EKS `[[ versions.kubernetes ]]`,
 `urunc` v0.8.2, `eksctl` 0.234.0 and AWS CLI 2.35. The outputs below come
-from that run.
+from that run. The [Calico](#alternative-calico) and
+[Cilium](#alternative-cilium) sections come from a run on 2026-12-12 with
+Calico v3.33.1 and Cilium v1.20.5.
 
 ## Before we start
 
@@ -35,9 +37,10 @@ export AWS_REGION=us-east-2
 
 ## Nodes with nested virtualization
 
-EC2 exposes nested virtualization as a CPU option of the instance. Today it is
-available on Intel 7th and 8th generation families, such as `c7i`, `m7i`,
-`r7i`, `c8i`, `m8i` and `r8i`. We can list the supported types of a region
+EC2 exposes nested virtualization as a CPU option of the instance. It is
+[available only on Intel instances](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/amazon-ec2-nested-virtualization.html),
+from the 7th and 8th generation families, such as `c7i`, `m7i`, `r7i`, `c8i`,
+`m8i` and `r8i`. We can list the supported types of a region
 with:
 
 ```console
@@ -200,11 +203,10 @@ $ kubectl apply -f proxy-arp.yaml
 daemonset.apps/urunc-proxy-arp created
 ```
 
-Another option is to replace the VPC CNI with a CNI plugin that answers ARP for
-its gateway, such as [Calico](https://docs.tigera.io/calico/latest/getting-started/kubernetes/managed-public-cloud/eks).
-That means creating the cluster without nodes, removing the VPC CNI and
-installing Calico before the node group. The proxy ARP DaemonSet keeps the
-default EKS networking.
+The DaemonSet keeps the default EKS networking. Another option is to replace
+the VPC CNI with a CNI plugin that answers ARP for the gateway of the pods. We
+describe two of them, [Calico](#alternative-calico) and
+[Cilium](#alternative-cilium), after the main steps.
 
 ## Install urunc
 
@@ -355,10 +357,213 @@ $ kubectl run curl --rm -it --restart=Never --image=curlimages/curl:8.17.0 -- cu
 </html>
 ```
 
+## Alternative: Calico
+
+[Calico](https://docs.tigera.io/calico/latest/getting-started/kubernetes/managed-public-cloud/eks)
+replaces the VPC CNI. Its pods also use `169.254.1.1` as the gateway, but
+Calico enables proxy ARP on the host side of every pod (`cali*`). The node
+answers the ARP request of the guest, so we do not need the DaemonSet. In our
+run, inside the network namespace of a `urunc` pod and on its node:
+
+```text
+default via 169.254.1.1 dev eth0
+169.254.1.1 dev eth0 scope link
+$ cat /proc/sys/net/ipv4/conf/cali654716693ad/proxy_arp
+1
+```
+
+The pods get their addresses from a Calico pool with VXLAN encapsulation,
+instead of VPC addresses. The EKS control plane cannot reach these addresses,
+so admission webhooks have to run with `hostNetwork: true`.
+
+`eksctl` does not accept a node group for a cluster without the VPC CNI. We
+therefore create the control plane first, without the default add-ons, and add
+the node group after Calico. We still need the
+[launch template](#nodes-with-nested-virtualization):
+
+```yaml title="cluster.yaml"
+apiVersion: eksctl.io/v1alpha5
+kind: ClusterConfig
+
+metadata:
+  name: urunc-calico
+  region: us-east-2
+  version: "[[ versions.kubernetes ]]"
+
+autoModeConfig:
+  enabled: false
+
+addonsConfig:
+  disableDefaultAddons: true
+
+addons:
+  - name: kube-proxy
+  - name: coredns
+```
+
+```console
+$ eksctl create cluster -f cluster.yaml
+[...]
+[✔]  EKS cluster "urunc-calico" in "us-east-2" region is ready
+```
+
+Calico comes with an operator. The default Calico pool, `192.168.0.0/16`,
+overlaps with the VPC that `eksctl` creates, so we choose another one:
+
+```yaml title="installation.yaml"
+apiVersion: operator.tigera.io/v1
+kind: Installation
+metadata:
+  name: default
+spec:
+  kubernetesProvider: EKS
+  cni:
+    type: Calico
+  calicoNetwork:
+    bgp: Disabled
+    ipPools:
+    - cidr: 172.16.0.0/16
+      encapsulation: VXLAN
+      natOutgoing: Enabled
+```
+
+```console
+$ C=https://raw.githubusercontent.com/projectcalico/calico/v3.33.1/manifests
+$ kubectl create -f $C/v3_projectcalico_org.yaml
+$ kubectl create -f $C/tigera-operator.yaml
+$ kubectl create -f installation.yaml
+installation.operator.tigera.io/default created
+```
+
+Now we add the node group to `cluster.yaml`, with the ID of the launch
+template:
+
+```yaml
+managedNodeGroups:
+  - name: nested-virt
+    amiFamily: AmazonLinux2023
+    desiredCapacity: 2
+    launchTemplate:
+      id: lt-0cff67be68e935005
+```
+
+```console
+$ eksctl create nodegroup -f cluster.yaml
+[...]
+[✔]  created 1 managed nodegroup(s) in cluster "urunc-calico"
+$ kubectl get pods -n calico-system -o wide
+NAME                                       READY   STATUS    RESTARTS   AGE   IP               NODE                                           NOMINATED NODE   READINESS GATES
+calico-kube-controllers-5d7585dfcd-zvpl6   0/1     Running   0          82s   172.16.156.3     ip-192-168-48-49.us-east-2.compute.internal    <none>           <none>
+calico-node-9wd8j                          1/1     Running   0          82s   192.168.48.49    ip-192-168-48-49.us-east-2.compute.internal    <none>           <none>
+calico-node-zdsnk                          1/1     Running   0          82s   192.168.69.197   ip-192-168-69-197.us-east-2.compute.internal   <none>           <none>
+calico-typha-7bbb6d699f-vpmcf              1/1     Running   0          82s   192.168.48.49    ip-192-168-48-49.us-east-2.compute.internal    <none>           <none>
+csi-node-driver-ns8hw                      2/2     Running   0          82s   172.16.156.1     ip-192-168-48-49.us-east-2.compute.internal    <none>           <none>
+csi-node-driver-zsxs4                      2/2     Running   0          81s   172.16.32.1      ip-192-168-69-197.us-east-2.compute.internal   <none>           <none>
+```
+
+From here, we continue with [Install urunc](#install-urunc) and
+[Run NGINX in a unikernel](#run-nginx-in-a-unikernel), without the proxy ARP
+DaemonSet. In our run, all three guests answered:
+
+```text
+nginx-unikraft-qemu 200 0.002735s
+nginx-unikraft-fc 200 0.003120s
+nginx-linux-clh 200 0.003642s
+```
+
+## Alternative: Cilium
+
+[Cilium](https://docs.cilium.io/en/stable/installation/k8s-install-helm/)
+in ENI mode also replaces the VPC CNI. The pods keep VPC addresses, but Cilium
+manages the ENIs of the nodes itself. The gateway of a pod is the router
+address of Cilium on the node, and the eBPF program on the host side of the pod
+(`lxc*`) answers ARP for it. Proxy ARP stays disabled. On the node, a new guest
+resolves its gateway like this:
+
+```text
+00:59:35.800454 lxc0dffdfc2b1ed B   ifindex 20 be:91:24:09:00:9a ethertype ARP (0x0806), length 48: Request who-has 192.168.59.41 tell 192.168.52.49, length 28
+00:59:35.800457 lxc0dffdfc2b1ed Out ifindex 20 76:87:79:a9:44:bd ethertype ARP (0x0806), length 48: Reply 192.168.59.41 is-at 76:87:79:a9:44:bd, length 28
+```
+
+As with Calico, we create the control plane without the default add-ons and
+add the node group after Cilium. The `cluster.yaml` is the one of the
+[Calico section](#alternative-calico), with `name: urunc-cilium`:
+
+```console
+$ eksctl create cluster -f cluster.yaml
+[...]
+[✔]  EKS cluster "urunc-cilium" in "us-east-2" region is ready
+```
+
+The VPC CNI is not installed, so there is no `aws-node` DaemonSet to disable.
+We install Cilium with [Helm](https://helm.sh/docs/intro/install/), in ENI
+mode:
+
+```console
+$ helm install cilium oci://quay.io/cilium/charts/cilium --version 1.20.5 \
+    --namespace kube-system --set eni.enabled=true
+Pulled: quay.io/cilium/charts/cilium:1.20.5
+[...]
+STATUS: deployed
+[...]
+You have successfully installed Cilium with Hubble.
+
+Your release version is 1.20.5.
+```
+
+The node group carries the taint that Cilium removes when its agent is ready
+on the node, so no pod starts on a node before its network:
+
+```yaml
+managedNodeGroups:
+  - name: nested-virt
+    amiFamily: AmazonLinux2023
+    desiredCapacity: 2
+    launchTemplate:
+      id: lt-0cff67be68e935005
+    taints:
+      - key: node.cilium.io/agent-not-ready
+        value: "true"
+        effect: NoExecute
+```
+
+In our run, the node role that `eksctl` creates had the EC2 permissions that
+Cilium needs to manage the ENIs:
+
+```console
+$ eksctl create nodegroup -f cluster.yaml
+[...]
+[✔]  created 1 managed nodegroup(s) in cluster "urunc-cilium"
+$ kubectl -n kube-system rollout status ds/cilium
+daemon set "cilium" successfully rolled out
+$ kubectl get pods -n kube-system -o wide
+NAME                               READY   STATUS    RESTARTS   AGE     IP               NODE                                           NOMINATED NODE   READINESS GATES
+cilium-7cz68                       1/1     Running   0          105s    192.168.54.22    ip-192-168-54-22.us-east-2.compute.internal    <none>           <none>
+cilium-envoy-4t8v2                 1/1     Running   0          105s    192.168.54.22    ip-192-168-54-22.us-east-2.compute.internal    <none>           <none>
+cilium-envoy-hkps8                 1/1     Running   0          106s    192.168.11.237   ip-192-168-11-237.us-east-2.compute.internal   <none>           <none>
+cilium-jv7dp                       1/1     Running   0          106s    192.168.11.237   ip-192-168-11-237.us-east-2.compute.internal   <none>           <none>
+cilium-operator-644db659cb-tvfr2   1/1     Running   0          2m48s   192.168.54.22    ip-192-168-54-22.us-east-2.compute.internal    <none>           <none>
+cilium-operator-644db659cb-wvmqm   1/1     Running   0          2m48s   192.168.11.237   ip-192-168-11-237.us-east-2.compute.internal   <none>           <none>
+coredns-598bf5b859-rqwvs           1/1     Running   0          5m2s    192.168.12.27    ip-192-168-11-237.us-east-2.compute.internal   <none>           <none>
+coredns-598bf5b859-vt4qk           1/1     Running   0          5m2s    192.168.4.90     ip-192-168-11-237.us-east-2.compute.internal   <none>           <none>
+kube-proxy-5q7tq                   1/1     Running   0          106s    192.168.54.22    ip-192-168-54-22.us-east-2.compute.internal    <none>           <none>
+kube-proxy-8qzmv                   1/1     Running   0          106s    192.168.11.237   ip-192-168-11-237.us-east-2.compute.internal   <none>           <none>
+```
+
+Again, we continue with [Install urunc](#install-urunc) and
+[Run NGINX in a unikernel](#run-nginx-in-a-unikernel), without the proxy ARP
+DaemonSet. In our run, all three guests answered:
+
+```text
+nginx-unikraft-qemu 200 0.002463s
+nginx-unikraft-fc 200 0.002575s
+nginx-linux-clh 200 0.004535s
+```
+
 ## Clean up
 
-`eksctl` removes the node group, the cluster and the VPC. The launch template
-is ours to delete:
+`eksctl` removes the node group, the cluster and the VPC, for each of the
+three setups. The launch template is ours to delete:
 
 ```console
 $ eksctl delete cluster -f cluster.yaml --wait
@@ -369,9 +574,10 @@ $ aws ec2 delete-launch-template --launch-template-name urunc-tutorial-nodes
 
 ### Arm nodes
 
-The AWS Graviton (Arm) instances do not support nested virtualization. To run
-`urunc` on Arm nodes, use a `.metal` instance type, such as `c7g.metal`, in a
-second node group.
+The AWS Graviton (Arm) instances do not support nested virtualization, in
+any region. A `.metal` instance gives the node KVM directly, so to run `urunc`
+on Arm nodes, use a `.metal` type, such as `c7g.metal`, in a second node
+group.
 
 ### Restricted IAM permissions
 
