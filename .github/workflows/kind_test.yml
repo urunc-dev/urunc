@@ -331,7 +331,7 @@ jobs:
     - name: Verify hello-spt-rumprun-block deployment
       if: matrix.arch == 'amd64'
       run: |
-        kubectl wait --for=condition=Succeeded pod/hello-spt-rumprun-block --timeout=180s || true
+        kubectl wait --for=jsonpath='{.status.phase}'=Succeeded pod/hello-spt-rumprun-block --timeout=180s || true
         kubectl logs hello-spt-rumprun-block | tee /tmp/logs.txt
         if ! grep "Hello world" /tmp/logs.txt; then
           echo "=== LOGS ==="
@@ -369,7 +369,7 @@ jobs:
     - name: Verify hello world deployment (arm64)
       if: matrix.arch == 'arm64'
       run: |
-        kubectl wait --for=condition=Succeeded pod/hello-spt-rumprun-block --timeout=180s  || true
+        kubectl wait --for=jsonpath='{.status.phase}'=Succeeded pod/hello-spt-rumprun-block --timeout=180s || true
         kubectl logs hello-spt-rumprun-block | tee /tmp/logs.txt
         grep "Hello world" /tmp/logs.txt
         kubectl describe pod hello-spt-rumprun-block || true
@@ -406,7 +406,7 @@ jobs:
                     requests:
                       cpu: 10m
         EOF
-        kubectl wait --for=condition=Succeeded pod/hello-libcontainer --timeout=180s || true
+        kubectl wait --for=jsonpath='{.status.phase}'=Succeeded pod/hello-libcontainer --timeout=180s || true
         kubectl logs hello-libcontainer | tee /tmp/logs-libcontainer.txt
         if ! grep "Hello world" /tmp/logs-libcontainer.txt; then
           echo "=== LOGS (libcontainer) ==="
