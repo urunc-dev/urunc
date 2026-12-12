@@ -10,8 +10,8 @@ In this section we include some end-to-end guides on deploying
   pod.
 - [urunc with kind](Running-urunc-with-kind.md): set up `urunc` in a local
   kind cluster and deploy a test unikernel.
-- [urunc on Amazon EKS](eks-tutorial.md): provision an EKS cluster from
-  scratch and prepare its nodes for `urunc`.
+- [urunc on Amazon EKS](eks-tutorial.md): create an EKS cluster on nodes
+  with nested virtualization and run unikernels with `urunc`.
 - [urunc with Knative](knative.md): deploy Knative Serving with `urunc`
   support and run unikernels as serverless services.
 - [urunc with Agent Sandbox](agent-sandbox.md): use `urunc` as the runtime of

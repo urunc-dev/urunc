@@ -13,6 +13,3 @@ versions:
   knative: "1.17.0"
   agent_sandbox: "1.0.12"
   runc: "1.3.0"
-  kubectl: "1.30.0"
-  calico: "3.28.0"
-  kubernetes: "1.30"
