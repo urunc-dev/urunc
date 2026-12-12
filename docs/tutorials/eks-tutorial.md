@@ -9,7 +9,7 @@ on QEMU, Unikraft on Firecracker and Linux on Cloud Hypervisor.
 EC2 instances, which are VMs themselves. Recent Intel instance families
 support nested virtualization, so we do not need `.metal` instances for that.
 
-We tested every step on 2026-12-11 with EKS `[[ versions.kubernetes ]]`,
+We tested every step on 2026-12-11 with EKS 1.37,
 `urunc` v0.8.2, `eksctl` 0.234.0 and AWS CLI 2.35. The outputs below come
 from that run. The [Calico](#alternative-calico) and
 [Cilium](#alternative-cilium) sections come from a run on 2026-12-12 with
@@ -86,7 +86,7 @@ kind: ClusterConfig
 metadata:
   name: urunc-tutorial
   region: us-east-2
-  version: "[[ versions.kubernetes ]]"
+  version: "1.37"
 
 autoModeConfig:
   enabled: false
@@ -161,7 +161,10 @@ With proxy ARP enabled on that interface, the node answers with the MAC address
 of the veth. [Calico](https://docs.tigera.io/calico/latest/reference/faq)
 uses the same gateway address and answers it the same way. The
 following DaemonSet turns proxy ARP on for the veths of all pods. It sets the
-default for new interfaces and updates the existing VPC CNI veths (`eni*`):
+default for new interfaces and updates the existing VPC CNI veths (`eni*`).
+The default applies to every interface that the node creates later, not only
+to pod veths. Deleting the DaemonSet does not reset it; replacing the node
+does:
 
 ```yaml title="proxy-arp.yaml"
 apiVersion: apps/v1
@@ -236,7 +239,8 @@ When `urunc-deploy` is done, it labels the node with
 of the pods:
 
 ```console
-$ kubectl wait node --all --for=jsonpath='{.metadata.labels.urunc\.io/urunc-runtime}'=true
+$ kubectl wait node --all --timeout=300s \
+    --for=jsonpath='{.metadata.labels.urunc\.io/urunc-runtime}'=true
 $ kubectl logs -n kube-system -l name=urunc-deploy --tail=-1
 [...]
 copying urunc artifacts onto host
@@ -306,6 +310,15 @@ only need a different name and image. We ran two more:
 | `nginx-unikraft-fc` | `harbor.nbfc.io/nubificus/urunc/nginx-firecracker-unikraft-initrd:latest` | Unikraft on Firecracker     |
 | `nginx-linux-clh`   | `ghcr.io/urunc-dev/guest-images/nginx-linux-cloud-hypervisor-raw:latest`  | Linux on Cloud Hypervisor   |
 
+We create their files from the first one:
+
+```console
+$ sed 's/nginx-unikraft-qemu/nginx-unikraft-fc/; s/nginx-qemu-unikraft/nginx-firecracker-unikraft/' \
+    nginx-unikraft-qemu.yaml > nginx-unikraft-fc.yaml
+$ sed 's/nginx-unikraft-qemu/nginx-linux-clh/; s|harbor.nbfc.io/nubificus/urunc/nginx-qemu-unikraft-initrd|ghcr.io/urunc-dev/guest-images/nginx-linux-cloud-hypervisor-raw|' \
+    nginx-unikraft-qemu.yaml > nginx-linux-clh.yaml
+```
+
 ```console
 $ kubectl apply -f nginx-unikraft-qemu.yaml -f nginx-unikraft-fc.yaml -f nginx-linux-clh.yaml
 deployment.apps/nginx-unikraft-qemu created
@@ -363,18 +376,18 @@ $ kubectl run curl --rm -it --restart=Never --image=curlimages/curl:8.17.0 -- cu
 replaces the VPC CNI. Its pods also use `169.254.1.1` as the gateway, but
 Calico enables proxy ARP on the host side of every pod (`cali*`). The node
 answers the ARP request of the guest, so we do not need the DaemonSet. In our
-run, inside the network namespace of a `urunc` pod and on its node:
+run, the default route of a `urunc` pod was `default via 169.254.1.1 dev eth0`,
+and the host side of the pod had proxy ARP enabled:
 
-```text
-default via 169.254.1.1 dev eth0
-169.254.1.1 dev eth0 scope link
+```console
 $ cat /proc/sys/net/ipv4/conf/cali654716693ad/proxy_arp
 1
 ```
 
 The pods get their addresses from a Calico pool with VXLAN encapsulation,
-instead of VPC addresses. The EKS control plane cannot reach these addresses,
-so admission webhooks have to run with `hostNetwork: true`.
+instead of VPC addresses. As the Calico guide notes, the EKS control plane
+cannot reach these addresses, so admission webhooks have to run with
+`hostNetwork: true`.
 
 `eksctl` does not accept a node group for a cluster without the VPC CNI. We
 therefore create the control plane first, without the default add-ons, and add
@@ -388,7 +401,7 @@ kind: ClusterConfig
 metadata:
   name: urunc-calico
   region: us-east-2
-  version: "[[ versions.kubernetes ]]"
+  version: "1.37"
 
 autoModeConfig:
   enabled: false
@@ -435,8 +448,8 @@ $ kubectl create -f installation.yaml
 installation.operator.tigera.io/default created
 ```
 
-Now we add the node group to `cluster.yaml`, with the ID of the launch
-template:
+Now we add the node group to `cluster.yaml`. Replace the launch template ID
+with yours:
 
 ```yaml
 managedNodeGroups:
@@ -444,7 +457,7 @@ managedNodeGroups:
     amiFamily: AmazonLinux2023
     desiredCapacity: 2
     launchTemplate:
-      id: lt-0cff67be68e935005
+      id: lt-0119751f4ce0ac8a9
 ```
 
 ```console
@@ -463,7 +476,8 @@ csi-node-driver-zsxs4                      2/2     Running   0          81s   17
 
 From here, we continue with [Install urunc](#install-urunc) and
 [Run NGINX in a unikernel](#run-nginx-in-a-unikernel), without the proxy ARP
-DaemonSet. In our run, all three guests answered:
+DaemonSet. In our run, `curl -s -o /dev/null -w '%{http_code} %{time_total}s'`
+on each Service returned:
 
 ```text
 nginx-unikraft-qemu 200 0.002735s
@@ -486,8 +500,9 @@ resolves its gateway like this:
 ```
 
 As with Calico, we create the control plane without the default add-ons and
-add the node group after Cilium. The `cluster.yaml` is the one of the
-[Calico section](#alternative-calico), with `name: urunc-cilium`:
+add the node group after Cilium. The `cluster.yaml` is the first one of the
+[Calico section](#alternative-calico), without a node group, and with
+`name: urunc-cilium`:
 
 ```console
 $ eksctl create cluster -f cluster.yaml
@@ -520,7 +535,7 @@ managedNodeGroups:
     amiFamily: AmazonLinux2023
     desiredCapacity: 2
     launchTemplate:
-      id: lt-0cff67be68e935005
+      id: lt-0119751f4ce0ac8a9
     taints:
       - key: node.cilium.io/agent-not-ready
         value: "true"
@@ -552,7 +567,8 @@ kube-proxy-8qzmv                   1/1     Running   0          106s    192.168.
 
 Again, we continue with [Install urunc](#install-urunc) and
 [Run NGINX in a unikernel](#run-nginx-in-a-unikernel), without the proxy ARP
-DaemonSet. In our run, all three guests answered:
+DaemonSet. In our run, `curl -s -o /dev/null -w '%{http_code} %{time_total}s'`
+on each Service returned:
 
 ```text
 nginx-unikraft-qemu 200 0.002463s
@@ -562,11 +578,16 @@ nginx-linux-clh 200 0.004535s
 
 ## Clean up
 
-`eksctl` removes the node group, the cluster and the VPC, for each of the
-three setups. The launch template is ours to delete:
+`eksctl` removes the node group, the cluster and the VPC. We run it once for
+every cluster we created (`urunc-tutorial`, `urunc-calico` or `urunc-cilium`):
 
 ```console
-$ eksctl delete cluster -f cluster.yaml --wait
+$ eksctl delete cluster --name urunc-tutorial --region us-east-2 --wait
+```
+
+When no cluster is left, we delete the launch template:
+
+```console
 $ aws ec2 delete-launch-template --launch-template-name urunc-tutorial-nodes
 ```
 
@@ -574,10 +595,14 @@ $ aws ec2 delete-launch-template --launch-template-name urunc-tutorial-nodes
 
 ### Arm nodes
 
-The AWS Graviton (Arm) instances do not support nested virtualization, in
-any region. A `.metal` instance gives the node KVM directly, so to run `urunc`
-on Arm nodes, use a `.metal` type, such as `c7g.metal`, in a second node
-group.
+The AWS Graviton (Arm) instances do not support
+[nested virtualization](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/amazon-ec2-nested-virtualization.html).
+A `.metal` instance gives the node KVM directly, so to run `urunc` on Arm
+nodes, use a `.metal` type, such as `c7g.metal`, in a second node group.
+
+The Unikraft images of this tutorial are built for x86_64. With Arm nodes in
+the cluster, keep them on the x86 nodes with a `nodeSelector` on
+`kubernetes.io/arch: amd64`.
 
 ### Restricted IAM permissions
 
