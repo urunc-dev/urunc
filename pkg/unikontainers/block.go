@@ -198,10 +198,20 @@ func handleExplicitBlockImage(blockImg string, mountPoint string) (types.BlockDe
 // and find the ones that come from a block.
 func getBlockVolumes(mounts []specs.Mount, ukernel types.Unikernel) ([]types.BlockDevParams, error) {
 	blkImgs := []types.BlockDevParams{}
+	// Parse /proc/thread-self/mountinfo once and look up every bind mount in
+	// it. An unmount below changes the mount table, so it drops the parsed
+	// copy and the next lookup parses the file again.
+	var mountTable []*mountinfo.Info
 	for i, m := range mounts {
+		if mountTable == nil {
+			var err error
+			mountTable, err = mountinfo.GetMounts(nil)
+			if err != nil {
+				return nil, fmt.Errorf("failed to read mountinfo: %w", err)
+			}
+		}
 		// Get the information of the source path
-		// from /proc/thread-self/mountinfo
-		mInfo, err := getMountInfo(m.Source)
+		mInfo, err := findMountInfo(mountTable, m.Source)
 		if errors.Is(err, ErrMountpoint) {
 			// ErrMountpoint means we did not find any
 			// such mount and hence we can skip it.
@@ -234,6 +244,7 @@ func getBlockVolumes(mounts []specs.Mount, ukernel types.Unikernel) ([]types.Blo
 			if err != nil {
 				return nil, err
 			}
+			mountTable = nil
 			mInfo.ID = fmt.Sprintf("vol%d", i)
 			mInfo.HostMountPoint = mInfo.MountPoint
 			mInfo.MountPoint = m.Destination
