@@ -1321,6 +1321,23 @@ func (u *Unikontainer) ExecuteHooks(name string) error {
 	return nil
 }
 
+// ExecutePoststartHooks runs the poststart hooks of a started container. As
+// the OCI runtime spec requires, if one of them fails, the container is
+// stopped and the error is returned, so that a plain delete can follow.
+func (u *Unikontainer) ExecutePoststartHooks() error {
+	err := u.ExecuteHooks("Poststart")
+	if err == nil {
+		return nil
+	}
+
+	killErr := u.Kill()
+	if killErr != nil {
+		return errors.Join(err, fmt.Errorf("failed to stop the container: %w", killErr))
+	}
+
+	return err
+}
+
 // loadUnikontainerState returns a specs.State object containing the info
 // found in stateFilePath
 func loadUnikontainerState(stateFilePath string) (*specs.State, error) {

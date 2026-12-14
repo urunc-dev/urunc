@@ -16,11 +16,14 @@ package unikontainers
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/opencontainers/runtime-spec/specs-go"
 	"github.com/stretchr/testify/require"
+	"github.com/urunc-dev/urunc/pkg/unikontainers/types"
 	"golang.org/x/sys/unix"
 )
 
@@ -107,4 +110,52 @@ func TestDeleteKeepsStateWhenNetworkCleanupFails(t *testing.T) {
 	require.NoError(t, u.Delete(true))
 	_, err = os.Stat(u.BaseDir)
 	require.True(t, os.IsNotExist(err), "%s still exists after a forced delete", u.BaseDir)
+}
+
+// unikontainerWithMonitor returns a Unikontainer whose monitor is a sleep
+// process, and a channel that is closed once that process has exited.
+func unikontainerWithMonitor(t *testing.T, poststart specs.Hook) (*Unikontainer, <-chan struct{}) {
+	t.Helper()
+	monitor := exec.Command("sleep", "60")
+	require.NoError(t, monitor.Start())
+	exited := make(chan struct{})
+	go func() {
+		// Reap the process, so it does not linger as a zombie after a kill.
+		_ = monitor.Wait()
+		close(exited)
+	}()
+	t.Cleanup(func() {
+		_ = monitor.Process.Kill()
+		<-exited
+	})
+
+	u := unikontainerWithoutMonitor(t, monitor.Process.Pid)
+	// spt stops its monitor with a plain SIGKILL to the pid.
+	u.State.Annotations[annotHypervisor] = "spt"
+	u.UruncCfg.Monitors = map[string]types.MonitorConfig{"spt": {BinaryPath: "/bin/true"}}
+	u.Spec.Hooks = &specs.Hooks{Poststart: []specs.Hook{poststart}}
+	return u, exited
+}
+
+func TestExecutePoststartHooksStopsContainerOnFailure(t *testing.T) {
+	u, exited := unikontainerWithMonitor(t, specs.Hook{Path: "/bin/sh", Args: []string{"sh", "-c", "exit 1"}})
+
+	err := u.ExecutePoststartHooks()
+	require.ErrorContains(t, err, "failed to execute Poststart hook")
+	select {
+	case <-exited:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the monitor is still running after a failed poststart hook")
+	}
+}
+
+func TestExecutePoststartHooksKeepsContainerOnSuccess(t *testing.T) {
+	u, exited := unikontainerWithMonitor(t, specs.Hook{Path: "/bin/sh", Args: []string{"sh", "-c", "exit 0"}})
+
+	require.NoError(t, u.ExecutePoststartHooks())
+	select {
+	case <-exited:
+		t.Fatal("the monitor exited after a successful poststart hook")
+	case <-time.After(500 * time.Millisecond):
+	}
 }
