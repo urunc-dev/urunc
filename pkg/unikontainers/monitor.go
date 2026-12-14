@@ -114,6 +114,9 @@ func runMonitor(metrics m.Writer, ms monitorSpec) error {
 		return err
 	}
 
+	// Without a terminal, urunc hands its own stdin to the monitor, so the
+	// monitor checks for /dev/null here, as Exec does without libcontainer.
+	ms.GuestParams.ProcConf.NoStdin = isNullDevice(os.Stdin)
 	ms.ExecArgs.Command, err = buildUnikernelCommand(unikernel, ms.GuestParams)
 	if err != nil {
 		return err
