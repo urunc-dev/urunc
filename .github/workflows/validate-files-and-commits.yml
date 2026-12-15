@@ -117,7 +117,7 @@ jobs:
         shell: bash
 
       - name: Run license-eye
-        uses: apache/skywalking-eyes/header@de402d804643951e752b645b6e562c188470f68a # main
+        uses: apache/skywalking-eyes/header@efe45bd3b405b0cf90480d96a405f4c65902b264 # main
         with:
           config: .github/linters/licenserc.yml
           token: ${{ secrets.GITHUB_TOKEN }}
