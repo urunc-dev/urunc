@@ -15,7 +15,9 @@
 package unikontainers
 
 import (
+	"encoding/binary"
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"testing"
@@ -23,6 +25,7 @@ import (
 	"github.com/opencontainers/runtime-spec/specs-go"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"golang.org/x/sys/unix"
 
 	"github.com/urunc-dev/urunc/pkg/unikontainers/hypervisors"
 	"github.com/urunc-dev/urunc/pkg/unikontainers/types"
@@ -176,6 +179,28 @@ func TestExecuteHooksSequential(t *testing.T) {
 	out, err := os.ReadFile(trace)
 	require.NoError(t, err)
 	assert.Equal(t, "12", string(out))
+}
+
+func TestFormatNsenterInfo(t *testing.T) {
+	t.Parallel()
+
+	u := &Unikontainer{
+		Spec: &specs.Spec{Linux: &specs.Linux{}},
+	}
+
+	r, err := u.FormatNsenterInfo()
+	require.NoError(t, err)
+	require.NotNil(t, r)
+
+	data, err := io.ReadAll(r)
+	require.NoError(t, err)
+	require.Len(t, data, unix.SizeofNlMsghdr)
+
+	var header unix.NlMsghdr
+	_, err = binary.Decode(data, binary.NativeEndian, &header)
+	require.NoError(t, err)
+	assert.Equal(t, uint32(unix.SizeofNlMsghdr), header.Len)
+	assert.Equal(t, initMsg, header.Type)
 }
 
 // noTapVMM is a monitor that opens the guest's sockets itself, with no tap.
