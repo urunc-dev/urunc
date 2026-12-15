@@ -129,6 +129,40 @@ func TestVMMSignalStopRefuseInvalidPid(t *testing.T) {
 	}
 }
 
+func TestSolo5SignalTermIntKills(t *testing.T) {
+	vmms := map[string]interface {
+		Signal(int, unix.Signal) error
+	}{
+		"hvt": &HVT{},
+		"spt": &SPT{},
+	}
+	// Like stubSysKill, but the liveness probe (signal 0) reports the process
+	// as gone, so killProcess returns without waiting for its timeout.
+	stubDeadAfterKill := func() *[][2]int {
+		calls := stubSysKill(t)
+		sysKill = func(pid int, sig unix.Signal) error {
+			*calls = append(*calls, [2]int{pid, int(sig)})
+			if sig == 0 {
+				return unix.ESRCH
+			}
+			return nil
+		}
+		return calls
+	}
+	const pid = 4242
+	for name, vmm := range vmms {
+		for _, sig := range []unix.Signal{unix.SIGTERM, unix.SIGINT} {
+			calls := stubDeadAfterKill()
+			assert.NoError(t, vmm.Signal(pid, sig), "%s Signal(%v)", name, sig)
+			assert.Equal(t, [][2]int{{pid, int(unix.SIGKILL)}, {pid, 0}}, *calls, "%s Signal(%v)", name, sig)
+		}
+
+		calls := stubSysKill(t)
+		assert.NoError(t, vmm.Signal(pid, unix.SIGUSR1), "%s Signal(SIGUSR1)", name)
+		assert.Equal(t, [][2]int{{pid, int(unix.SIGUSR1)}}, *calls, "%s Signal(SIGUSR1)", name)
+	}
+}
+
 func TestSignalProcessReachesSysKill(t *testing.T) {
 	calls := stubSysKill(t)
 	pid := os.Getpid()

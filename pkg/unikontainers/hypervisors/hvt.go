@@ -32,6 +32,9 @@ type HVT struct {
 }
 
 func (h *HVT) Signal(pid int, signal unix.Signal) error {
+	if signal == unix.SIGTERM || signal == unix.SIGINT {
+		return h.Stop(pid)
+	}
 	return signalProcess(pid, signal)
 }
 
