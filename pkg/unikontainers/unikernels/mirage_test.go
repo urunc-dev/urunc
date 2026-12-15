@@ -124,4 +124,60 @@ func TestMirageBlkDevName(t *testing.T) {
 		assert.Len(t, args, 1)
 		assert.Equal(t, "storage", args[0].ID)
 	})
+
+	t.Run("returns block device for qemu with default name", func(t *testing.T) {
+		t.Parallel()
+		m := &Mirage{}
+		err := m.Init(types.UnikernelParams{
+			Monitor: "qemu",
+			Block:   []types.BlockDevParams{{ID: "rootfs", Source: "/cntrRootfs/disk.img"}},
+		})
+		assert.NoError(t, err)
+		args := m.MonitorBlockCli()
+		assert.Len(t, args, 1)
+		assert.Equal(t, "storage", args[0].ID)
+		assert.Equal(t, "/cntrRootfs/disk.img", args[0].Path)
+	})
+
+	t.Run("returns block device for qemu with custom annotation name", func(t *testing.T) {
+		t.Parallel()
+		m := &Mirage{}
+		err := m.Init(types.UnikernelParams{
+			Monitor:    "qemu",
+			BlkDevName: "database",
+			Block:      []types.BlockDevParams{{ID: "rootfs", Source: "/cntrRootfs/disk.img"}},
+		})
+		assert.NoError(t, err)
+		args := m.MonitorBlockCli()
+		assert.Len(t, args, 1)
+		assert.Equal(t, "database", args[0].ID)
+		assert.Equal(t, "/cntrRootfs/disk.img", args[0].Path)
+	})
+
+	t.Run("returns all block devices for qemu", func(t *testing.T) {
+		t.Parallel()
+		m := &Mirage{}
+		err := m.Init(types.UnikernelParams{
+			Monitor: "qemu",
+			Block: []types.BlockDevParams{
+				{ID: "rootfs", Source: "/cntrRootfs/root.img"},
+				{ID: "vol0", Source: "/dev/loop0"},
+				{Source: "/dev/loop1"},
+			},
+		})
+		assert.NoError(t, err)
+		args := m.MonitorBlockCli()
+		assert.Len(t, args, 3)
+		assert.Equal(t, types.MonitorBlockArgs{ID: "storage", Path: "/cntrRootfs/root.img"}, args[0])
+		assert.Equal(t, types.MonitorBlockArgs{ID: "vol0", Path: "/dev/loop0"}, args[1])
+		assert.Equal(t, types.MonitorBlockArgs{ID: "storage2", Path: "/dev/loop1"}, args[2])
+	})
+
+	t.Run("returns nil for qemu when no block devices are configured", func(t *testing.T) {
+		t.Parallel()
+		m := &Mirage{}
+		err := m.Init(types.UnikernelParams{Monitor: "qemu"})
+		assert.NoError(t, err)
+		assert.Nil(t, m.MonitorBlockCli())
+	})
 }
