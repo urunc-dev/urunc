@@ -105,6 +105,10 @@ type LogMetricsUruncConfig struct {
 	Timestamps UruncTimestamps `toml:"timestamps"`
 }
 
+// ParseLogMetricsConfig returns the log and timestamp sections of urunc's
+// configuration file. When the file can not be read or decoded, it returns
+// the defaults and the error. It does not log the error, because the caller
+// has not configured logrus yet.
 func ParseLogMetricsConfig(path string) (LogMetricsUruncConfig, error) {
 	var initialConf LogMetricsUruncConfig
 	_, err := toml.DecodeFile(path, &initialConf)
@@ -113,7 +117,6 @@ func ParseLogMetricsConfig(path string) (LogMetricsUruncConfig, error) {
 	}
 	// Only the logs and the timestamps use the defaults. urunc create still
 	// fails on a file that can not be read or decoded.
-	uniklog.Warnf("Failed to load urunc config from %s: %v. Using the default log and timestamp configuration.", path, err)
 	return defaultLogMetricsConfig(), err
 }
 
