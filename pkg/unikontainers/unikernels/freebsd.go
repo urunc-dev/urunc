@@ -139,12 +139,12 @@ func (f *FreeBSD) MonitorBlockCli() []types.MonitorBlockArgs {
 	case "qemu":
 		for _, aBlock := range f.Block {
 			blkArgs = append(blkArgs, types.MonitorBlockArgs{
-				ExactArgs: qemuMMIOBlock(aBlock.ID, aBlock.Source),
+				ExactArgs: qemuMMIOBlock(aBlock.ID, aBlock.Source, false),
 			})
 		}
 		if f.WithUrunit {
 			blkArgs = append(blkArgs, types.MonitorBlockArgs{
-				ExactArgs: qemuMMIOBlock("urunit", urunitConfPath),
+				ExactArgs: qemuMMIOBlock("urunit", urunitConfPath, true),
 			})
 		}
 	case "firecracker":
@@ -158,6 +158,7 @@ func (f *FreeBSD) MonitorBlockCli() []types.MonitorBlockArgs {
 			blkArgs = append(blkArgs, types.MonitorBlockArgs{
 				ID:   "FC_URUNIT_CONFIG",
 				Path: urunitConfPath,
+				IsRO: true,
 			})
 		}
 	default:
@@ -242,10 +243,14 @@ func usesUrunit(cmdLine []string) bool {
 	return len(cmdLine) > 0 && filepath.Base(cmdLine[0]) == "urunit"
 }
 
-func qemuMMIOBlock(id string, path string) []string {
+func qemuMMIOBlock(id string, path string, readOnly bool) []string {
+	drive := fmt.Sprintf("format=raw,if=none,id=%s,file=%s", id, path)
+	if readOnly {
+		drive += ",readonly=on"
+	}
 	return []string{
 		"-device", fmt.Sprintf("virtio-blk-device,serial=%s,drive=%s", id, id),
-		"-drive", fmt.Sprintf("format=raw,if=none,id=%s,file=%s", id, path),
+		"-drive", drive,
 	}
 }
 
