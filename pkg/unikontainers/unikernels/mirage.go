@@ -90,6 +90,21 @@ func (m *Mirage) MonitorBlockCli() []types.MonitorBlockArgs {
 				Path: m.Block[0].HostPath,
 			},
 		}
+	case "qemu":
+		blkArgs := make([]types.MonitorBlockArgs, 0, len(m.Block))
+		for i, blk := range m.Block {
+			id := blk.ID
+			if i == 0 {
+				id = m.blkDevName
+			} else if id == "" {
+				id = fmt.Sprintf("%s%d", m.blkDevName, i)
+			}
+			blkArgs = append(blkArgs, types.MonitorBlockArgs{
+				ID:   id,
+				Path: blk.HostPath,
+			})
+		}
+		return blkArgs
 	default:
 		return nil
 	}
