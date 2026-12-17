@@ -3,6 +3,9 @@
     <div class="md-copyright__highlight">
         {{ config.copyright }}.<br>For website terms of use, trademark policy and other project policies, please see 
         <a href="https://lfprojects.org/policies/">lfprojects.org/policies/</a>.
+        {% if config.extra.consent %}
+        <br><a href="#__consent">Change cookie settings</a>
+        {% endif %}
     </div>
     {% endif %}
     {% if not config.extra.generator == false %}

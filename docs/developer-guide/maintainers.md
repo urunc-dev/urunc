@@ -4,7 +4,7 @@ title: "Maintainers"
 description: "The list of urunc maintainers"
 ---
 
-# The current maintainers of `urunc`
+# Maintainers
 
 | Name | GitHub Username | Email |          Responsibility           |
 | ---------- | --------------- | ------- | --------------------------------- |

@@ -4,6 +4,8 @@ title: "LLM policy"
 description: "LLM usage policy in urunc"
 ---
 
+# LLM policy
+
 As a CNCF Sandbox project, `urunc` adheres to the [Linux Foundation Generative
 AI Policy](https://www.linuxfoundation.org/legal/generative-ai). All members of
 the `urunc` community are therefore expected to read and comply with the above
@@ -24,9 +26,9 @@ regarding the use of LLMs in its development process:
 - All LLM-generated content must be reviewed by the contributor before opening
   issues or PRs, ensuring correctness, quality, and relevance.
 - The use of LLMs to respond to comments in issues or PRs is not permitted.
-  Contributors are expected to express their own thoughts and ideas.  Acting as
+  Contributors are expected to express their own thoughts and ideas. Acting as
   a mediator between another user and an LLM is not helpful.
-- LLMs may assist in code review but can not replace human reviews. Human
+- LLMs may assist in code review but cannot replace human reviews. Human
   reviewer guidance takes precedence over any LLM comments.
 
 The maintainers and admins of the `urunc` project reserve the right to
@@ -45,10 +47,10 @@ and tested. Responsibility for the correctness and quality of LLM-generated
 output lies solely with the contributor who uses the tool.
 
 Do not forget that behind the `urunc` project there are humans who aim to
-provide meaningful feedback and genuine assistance to the community.  However,
+provide meaningful feedback and genuine assistance to the community. However,
 an influx of low-quality contributions and bug reports significantly reduces
 their time and energy to properly review and assist other meaningful
-contributions.  Nevertheless, `urunc` is a unique and novel project with
+contributions. Nevertheless, `urunc` is a unique and novel project with
 specific design choices and constraints that often require deeper explanation
 and discussion. As a result, LLMs may not produce helpful or accurate
 output for many `urunc`-specific use cases.
@@ -56,5 +58,5 @@ output for many `urunc`-specific use cases.
 With this in mind, it would be way more beneficial to engage in discussions
 with other people sharing genuine ideas, thoughts and concerns over an issue, PR
 or in the Slack channel. There is no need to consult LLMs for every
-interaction, on the contrary do not hesitate to ask other members. Let's help
+interaction. On the contrary, do not hesitate to ask other members. Let's help
 each other learn and share ideas to improve the project.

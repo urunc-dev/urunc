@@ -10,7 +10,6 @@ on:
 
 permissions:
   contents: read
-  pull-requests: read
 
 jobs:
   unit-test:
@@ -34,6 +33,7 @@ jobs:
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: ${{ inputs.ref }}
 
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
@@ -41,6 +41,9 @@ jobs:
           go-version-file: go.mod
           cache: false
 
-      - name: Run unikontainers pkg unit tests
-        run: make unittest
+      - name: Run the unit tests that need no root
+        run: make unittest_nonroot
+
+      - name: Run the unit tests that need root
+        run: sudo -E env "PATH=$PATH" "GOROOT=$GOROOT" make unittest_root
 

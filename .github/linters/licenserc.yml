@@ -23,6 +23,7 @@ header:
     - '**/.*'
     - '**/*.md'
     - '**/*.txt'
+    - '**/requirements*.in'
     - '**/*.build'
     - '**/*.options'
     - '**/*.cmake'

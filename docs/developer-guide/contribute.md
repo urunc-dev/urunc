@@ -4,31 +4,37 @@ title: "Contributing"
 description: "Contributing guidelines"
 ---
 
+# Contributing
+
 Urunc is an open-source project licensed under the [Apache License
 2.0](https://github.com/urunc-dev/urunc/blob/main/LICENSE). We welcome anyone
 who would be interested in contributing to `urunc`. As a first step, please
 take a look at the following document and the [LLM
-policy](../developer-guide/llm-policy.md).
+policy](llm-policy.md).
 
-## Table of contents:
+## Table of contents { #table-of-contents }
 
 1. [Code organization](#code-organization)
 2. [How to contribute](#how-to-contribute)
 3. [Opening an issue](#opening-an-issue)
 4. [Requesting new features](#requesting-new-features)
 5. [Submitting a PR](#submitting-a-pr)
-6. [Style guide](#style-guide)
-7. [Contact](#contact)
+6. [Labels for the CI](#labels-for-the-ci)
+7. [Style guide](#style-guide)
+8. [Contact](#contact)
 
 ## Code organization
 
 Urunc is written in Go and we structure the code and other files as follows:
 
-- `/`: The root directory contains the Makefile to build `urunc`, along with other non-code files, such as the licence, readme and more.
+- `/`: The root directory contains the Makefile to build `urunc`, along with other non-code files, such as the license, readme and more.
 - `/docs`: This directory contains all the documentation related to `urunc`, such as the installation guide, timestamping and more.
-- `/cmd`: This directory contains handlers for the various command line options of `urunc` and the implementation of containerd-shim.
+- `/cmd`: This directory contains handlers for the various command line options of `urunc` and the entry point of the containerd shim.
 - `/internal/metrics`: This directory contains the implementation of the metrics logger, which is used for the internal measuring of `urunc`'s setup steps.
-- `/pkg`: This directory contains the majority of the code for `urunc`. In particular, the subdirectory `/pkg/network/` contains network related code as expected, while the `/pkg/unikontainers/` subdirectory contains the main logic of `urunc`, along with the VMM/unikernel related logic.
+- `/pkg`: This directory contains the majority of the code for `urunc`. In particular, the subdirectory `/pkg/network/` contains network related code as expected, the `/pkg/containerd-shim/` subdirectory contains the implementation of the containerd shim, while the `/pkg/unikontainers/` subdirectory contains the main logic of `urunc`, along with the monitor/guest related logic.
+- `/deployment`: This directory contains `urunc-deploy`, which installs `urunc` in a Kubernetes cluster.
+- `/script`: This directory contains helper scripts, such as the ones for devmapper and for the performance measurements.
+- `/tests`: This directory contains the end-to-end tests.
 
 Therefore, we expect any new documentation related files to be placed under `/docs` and any changes or new files in code to be either in the `/cmd/` or `/pkg/` directory.
 
@@ -57,7 +63,7 @@ project is very welcome to contribute in one of the following ways:
 We use GitHub issues to track bugs and requests for new features. Anyone is
 welcome to open a new issue, which is either related to a bug or a request for
 a new feature. Please make sure to read the [LLM
-policy](../developer-guide/llm-policy.md) in cases where an LLM has been used.
+policy](llm-policy.md) in cases where an LLM has been used.
 
 Please keep in mind that `urunc` is a community-led open-source project, not
 backed by a specific company. Maintainers review issues on a best-effort basis.
@@ -84,7 +90,7 @@ In that context, when opening a new issue regarding a bug, we kindly ask you to:
     1. A short description of the bug.
     2. The respective logs both from the output and containerd.
     3. Urunc's version (either the commit's hash or the version).
-    4. The CPU architecture, VMM and the Unikernel framework used.
+    4. The CPU architecture, sandbox monitor and guest used.
     5. Any particular steps to reproduce the issue.
 - Keep an eye on the issue for possible questions from the maintainers.
 
@@ -96,9 +102,10 @@ executing it and without the respective output, will stay unlabeled and will
 be closed if the missing information is not provided.
 
 A template for an issue could be the following one:
-```
+
+```markdown
 ## Description
-An explanation of the issue 
+An explanation of the issue
 
 ## System info
 
@@ -136,7 +143,7 @@ Before creating a new PR, please follow the rules below:
   [`.github/contributors.yaml`](https://github.com/urunc-dev/urunc/blob/main/.github/contributors.yaml).
   We use that file to add the proper git trailers in the commits of a PR.
 - In case LLMs have been used, please read the [LLM
-  policy](../developer-guide/llm-policy.md).
+  policy](llm-policy.md).
 - Avoid changes unrelated to the PR/issue.
 - Test the changes locally.
 - Make sure that the changes do not break the building process of `urunc`.
@@ -155,27 +162,27 @@ banned from the project.
 
 A new (draft) PR triggers the following process:
 
-  1. A maintainer will check the PR and apply the `ok-to-test` label. This will
-     trigger our CI to make sure the PR changes do not break existing
-     functionality.
-  2. The PR owner makes sure the CI tests pass, and marks the PR as ready to review.
-  3. The reviewers submit their comments & reviews (if any).
-  4. The PR owner should address comments (if any).
-  5. If the PR is external (forked repo), a maintainer adds the `takeover`
-     label, that triggers the change of the base branch to `main-pr<PRID>`. If
-     the PR is internal (local branch) there is no need for the `takeover` label.
-  6. As soon as a reviewer approves the PR, an action will be triggered to add
-     the appropriate trailers in the PR's commits and merge the PR with the
-     main branch. If the PR is external, the maintainer should rebase & merge for
-     the action to be triggered. If the PR is internal, the action will be triggered
-     automatically.
+1. A maintainer will check the PR and apply the `ok-to-test` label. This will
+    trigger our CI to make sure the PR changes do not break existing
+    functionality.
+2. The PR owner makes sure the CI tests pass, and marks the PR as ready to review.
+3. The reviewers submit their comments & reviews (if any).
+4. The PR owner should address comments (if any).
+5. If the PR is external (forked repo), a maintainer adds the `takeover`
+    label, that triggers the change of the base branch to `main-pr<PRID>`. If
+    the PR is internal (local branch) there is no need for the `takeover` label.
+6. As soon as a reviewer with write access approves the latest commit of the
+    PR, an action will be triggered to add the appropriate trailers in the PR's
+    commits and merge the PR with the main branch. If the PR is external, the
+    maintainer should rebase & merge for the action to be triggered. If the PR
+    is internal, the action will be triggered automatically.
 
 ### A note on mentorship programs
 
 We are always happy to see new contributors, including people who get involved
 through a mentorship program (eg. LFX). If this is your case, please go through
 the [LFX Standards of
-Excellence](https://docs.linuxfoundation.org/lfx/mentorship/standards-of-excellence)
+Excellence](https://mentorship.linuxfoundation.org/docs/getting-started/standards-of-excellence)
 first.
 
 In case `urunc` takes part in a mentorship term, the relevant issues will be
@@ -194,16 +201,17 @@ In particular, we perform the following workflow tests:
 - Building artifacts for amd64 and aarch64.
 - Unit tests
 - End-to-end tests
+- Kubernetes tests with `kind`
 
-For a better control over the tests and workflows that run in a PR, we define
-three labels which can be used:
+For better control over the tests and workflows that run in a PR, we define
+four labels which can be used:
 
 - `ok-to-test`: Runs a full CI workflow, meaning all lint tests (commit
   message, spellcheck, license), Go's linting, building for x86 and aarch64,
-  unit tests and at last end-to-end tests.
-- `skip-build`: Skips the building workflows along with unit and end-to-end tests
-  running all the linting tests. This is useful when
-  the PR is related to docs and it can help for catching spelling errors etc. In
+  unit tests and at last end-to-end and Kubernetes tests.
+- `skip-build`: Skips the building workflows along with the unit, end-to-end and
+  Kubernetes tests, running all the linting tests. This is useful when the PR is
+  related to docs and it can help for catching spelling errors etc. In
   addition, if the changes are not related to the codebase, running the
   end-to-end tests is not required and saves some time.
 - `skip-lint`: Skips the linting phase. This is particularly useful on draft
@@ -214,8 +222,9 @@ three labels which can be used:
   This is to facilitate adding git trailers on the commit messages, to mention
   `Reviewers` and link to the original GitHub PR for reference.
 
-**Note**: Both `skip-build` and `skip-lint` assume that the `ok-to-test` label
-is added.
+!!! note
+    Both `skip-build` and `skip-lint` assume that the `ok-to-test` label is
+    added. Also, the CI does not run on a PR with the `takeover` label.
 
 ## Style guide
 
@@ -227,25 +236,28 @@ Please follow the below guidelines for your commit messages:
 - Limit all the other lines to 80 characters
 - Follow the [Conventional Commits](https://www.conventionalcommits.org/)
   specification and, specifically, format the header as `<type>[optional scope]:
-  <description>`, where `description` must not end with a fullstop and `type`
+  <description>`, where `description` must not end with a full stop and `type`
   can be one of:
 
-  - *feat*: A new feature
-  - *fix*: A bug fix
-  - *docs*: Documentation only changes
-  - *style*: Changes that do not affect the meaning of the code (white-space,
-    formatting, missing semi-colons, etc)
-  - *refactor*: A code change that neither fixes a bug nor adds a feature
-  - *perf*: A code change that improves performance
-  - *test*: Adding missing tests
-  - *build*: Changes that affect the build system or external dependencies
-    (example scopes: gulp, broccoli, npm)
-  - *ci*: Changes to our CI configuration files and scripts (example scopes:
-    Travis, Circle, BrowserStack, SauceLabs)
-  - *chore*: Other changes that don't modify src or test files
-  - *revert*: Reverts a previous commit
+    - *feat*: A new feature
+    - *fix*: A bug fix
+    - *docs*: Documentation only changes
+    - *style*: Changes that do not affect the meaning of the code (white-space,
+      formatting, missing semi-colons, etc)
+    - *refactor*: A code change that neither fixes a bug nor adds a feature
+    - *perf*: A code change that improves performance
+    - *test*: Adding missing tests
+    - *build*: Changes that affect the build system or external dependencies
+      (example scopes: gulp, broccoli, npm)
+    - *ci*: Changes to our CI configuration files and scripts (example scopes:
+      Travis, Circle, BrowserStack, SauceLabs)
+    - *chore*: Other changes that don't modify src or test files
+    - *revert*: Reverts a previous commit
+
 - In case the PR is associated with an issue, please refer to it, using the git trailer `Fixes: #Nr_issue`
 - Always sign-off your commit message
+- Check the spelling of your commit message. The CI checks it, using the words of
+  [`urunc-dict.txt`](https://github.com/urunc-dev/urunc/blob/main/.github/linters/urunc-dict.txt) too.
 
 ### Golang code style
 
@@ -257,4 +269,4 @@ Go provides the `gofmt` tool, which can be used for formatting your code.
 We kindly invite everyone interested in `urunc` to join our
 [Slack channel](https://cloud-native.slack.com/archives/C08V201G35J).
 To directly communicate with the maintainers, feel free to drop an email at
-[`urunc`'s maintainers' mailing list](cncf-urunc-maintainers@lists.cncf.io )
+[`urunc`'s maintainers' mailing list](mailto:cncf-urunc-maintainers@lists.cncf.io).

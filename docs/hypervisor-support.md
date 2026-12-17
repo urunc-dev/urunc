@@ -1,79 +1,103 @@
-# Supported VMMs and software-based monitors
+# Monitors
 
 One of the main goals of `urunc` is to be a generic OCI unikernel runtime for
 various unikernel frameworks and similar technologies. In order to achieve
-that, we want to support as many Virtual Machine Monitors (VMMs) and other
+that, we want to support as many virtual machine monitors and other
 types of sandboxing mechanisms as possible, such as user-space monitors based on
 [seccomp](https://en.wikipedia.org/wiki/Seccomp).
 
 In this document, we will go through the current state of `urunc`'s support for
-VMMs and monitors that utilize software-based isolation technologies. We will
-provide a brief description about them, along with installation instructions
-and a few comments regarding their integration with `urunc`.
+virtual machine monitors and monitors that utilize software-based isolation
+technologies. We will provide a brief description about them, along with
+installation instructions and a few comments regarding their integration with
+`urunc`.
 
-> Note: In general, `urunc` expects all supported VM/Sandbox monitors to be available
-somewhere in the `$PATH`.
+!!! note
+
+    In general, `urunc` expects all supported sandbox monitors to be available
+    somewhere in the `$PATH`. Otherwise, their path can be set in the `path` field
+    of [`urunc`'s configuration](configuration.md#monitor-fields).
+
+`urunc` creates a minimal execution environment for each monitor, which by
+default contains no host libraries. Therefore, we strongly recommend the
+use of statically linked monitors. See the [monitors-build
+releases](https://github.com/urunc-dev/monitors-build/releases) for how to
+build and obtain statically linked binaries. Alternatively, each monitor can be
+installed following its respective guide below.
 
 ## Virtual Machine Monitors (VMMs)
 
 VMMs use hardware-assisted virtualization technologies in order to create a
 Virtual Machine (VM) where a guest OS will execute. It is one of the most
 widely used technologies for providing strong isolation in multi-tenant
-environments. For the time being `urunc` supports 4 types of such VMMs: 1)
-[Qemu](https://www.qemu.org/), 2)
+environments. For the time being `urunc` supports 5 types of such VMMs: 1)
+[QEMU](https://www.qemu.org/), 2)
 [Firecracker](https://firecracker-microvm.github.io/), 3)
-[Cloud Hypervisor](https://www.cloudhypervisor.org/) and 4) [Solo5-hvt](https://github.com/Solo5/solo5).
+[Cloud Hypervisor](https://www.cloudhypervisor.org/), 4)
+[Solo5-hvt](https://github.com/Solo5/solo5) and 5)
+[Hyperlight](https://github.com/hyperlight-dev/hyperlight).
 
-### Qemu
+### QEMU
 
-[Qemu](https://www.qemu.org/) (Quick Emulator) is an open-source virtualization
+[QEMU](https://www.qemu.org/) (Quick Emulator) is an open-source virtualization
 platform that enables the emulation of various hardware architectures. By
-leveraging Linux's KVM, [Qemu](https://www.qemu.org/) is able to create VMs and
+leveraging Linux's KVM, [QEMU](https://www.qemu.org/) is able to create VMs and
 manage their execution.  Some of the biggest advantages of
-[Qemu](https://www.qemu.org/) are the mature and stable interface and codebase.
-In addition, [Qemu](https://www.qemu.org/) supports various paravirtual
+[QEMU](https://www.qemu.org/) are the mature and stable interface and codebase.
+In addition, [QEMU](https://www.qemu.org/) supports various paravirtual
 devices, mostly based on
 [VirtIO](https://docs.oasis-open.org/virtio/virtio/v1.2/virtio-v1.2.html) and
 allows the direct use of the host's devices with passthrough.
 
-#### Installing Qemu
+#### Installing QEMU
 
-We can easily install [Qemu](https://www.qemu.org/) through almost all package
-managers. For more details check [Qemu's download
+We can easily install [QEMU](https://www.qemu.org/) through almost all package
+managers. For more details check [QEMU's download
 page](https://www.qemu.org/download#linux). For instance, in the case of
 Ubuntu, we can simply run the following command:
+
 ```bash
 sudo apt-get install qemu-system
 ```
 
-#### Qemu and `urunc`
+With the above installation process, the QEMU binary is dynamically linked, so
+its shared libraries need to be listed in the `host_libs` field of [`urunc`'s
+configuration](configuration.md#monitor-fields). Moreover, regardless of how it
+was built, QEMU needs its data files (e.g. BIOS), listed one by one or as the
+single directory with all of them, in the `data_files` field.
 
-In the case of [Qemu](https://www.qemu.org/), `urunc` makes use of its
+#### QEMU and `urunc`
+
+In the case of [QEMU](https://www.qemu.org/), `urunc` makes use of its
 `virtio-net` device to provide network support for the unikernel through a tap
-device. In addition, `urunc` can leverage [Qemu](https://www.qemu.org/)'s
+device. In addition, `urunc` can leverage [QEMU](https://www.qemu.org/)'s
 initrd option in order to provide the Unikernel with an initial RamFS
-(initramfs). However, [Qemu](https://www.qemu.org/) supports various ways to
+(initramfs). However, [QEMU](https://www.qemu.org/) supports various ways to
 provide storage in VMs such as block devices through virtio-blk,
 shared-fs through 9pfs, virtiofs and initramfs.
 
-We plan to add support for all the above options, but as previously mentioned
-only Initramfs is supported for the time being.
+`urunc` supports all the above options, but the available ones depend on the
+guest. Block devices can be used with Linux and FreeBSD, 9pfs
+with Unikraft, Linux and FreeBSD, and virtiofs only with Linux. The initramfs
+can be used with Unikraft, Linux and Hermit.
 
-Supported unikernel frameworks with `urunc`:
+Supported guests with `urunc`:
 
-- [Unikraft](../unikernel-support#unikraft)
-- [MirageOS](../unikernel-support#mirage)
-- [Mewz](../unikernel-support#mewz)
-- [Linux](../unikernel-support#linux)
-- [Hermit](../unikernel-support#hermit)
+- [Unikraft](unikernel-support.md#unikraft)
+- [MirageOS](unikernel-support.md#mirage)
+- [Mewz](unikernel-support.md#mewz)
+- [Linux](unikernel-support.md#linux)
+- [Hermit](unikernel-support.md#hermit)
+- [FreeBSD](unikernel-support.md#freebsd)
 
 An example unikernel:
 
 ```bash
-sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/nginx-qemu-unikraft-initrd:latest
+sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 \
+    harbor.nbfc.io/nubificus/urunc/nginx-qemu-unikraft-initrd:latest
 ```
 
-### AWS Firecracker
+### Firecracker { #aws-firecracker }
 
 AWS [Firecracker](https://firecracker-microvm.github.io/) is an open-source
 virtualization technology developed by Amazon Web Services (AWS) that is
@@ -81,7 +105,7 @@ designed to run serverless workloads efficiently.
 [Firecracker](https://firecracker-microvm.github.io/) provides a minimalist
 VMM, allowing the creation of lightweight virtual machines, called microVMs,
 that are faster and more resource-efficient than traditional VMs. In contrast
-with [Qemu](https://www.qemu.org/),
+with [QEMU](https://www.qemu.org/),
 [Firecracker](https://firecracker-microvm.github.io/) aims to provide a smaller
 set of devices for the VMs. The main benefit of Firecracker comes from its fast
 VM instantiation and guest OS boot.
@@ -98,7 +122,7 @@ we can fetch a
 commands:
 
 ```bash
-ARCH="$(uname -m)" 
+ARCH="$(uname -m)"
 VERSION="v[[ versions.firecracker ]]"
 release_url="https://github.com/firecracker-microvm/firecracker/releases"
 curl -L ${release_url}/download/${VERSION}/firecracker-${VERSION}-${ARCH}.tgz | tar -xz
@@ -110,63 +134,78 @@ rm -fr release-${VERSION}-$(uname -m)
 It is important to note that `urunc` expects to find the `firecracker` binary
 located in the `$PATH` and named `firecracker`.
 
-> Note: Since only Unikraft can boot on top of Firecracker (from the supported
-unikernels in `urunc`) we use the v[[ versions.firecracker ]] version of
-[Firecracker](https://firecracker-microvm.github.io/), due to some [booting
-issues](https://github.com/unikraft/unikraft/issues/1410) of Unikraft in newer
-versions.
+!!! note
+
+    We use the v[[ versions.firecracker ]] version of
+    [Firecracker](https://firecracker-microvm.github.io/), due to some [booting
+    issues](https://github.com/unikraft/unikraft/issues/1410) of Unikraft in newer
+    versions. However, FreeBSD requires version 1.12 or newer.
 
 #### Firecracker and `urunc`
 
 In the case of [Firecracker](https://firecracker-microvm.github.io/), `urunc`
 makes use of its `virtio-net` device to provide network support for the
-unikernel through a tap device. In addition, `urunc` can leverage
+guest through a tap device. In addition, `urunc` can leverage
 [Firecracker](https://firecracker-microvm.github.io/)'s initrd option in order
-to provide the Unikernel with an initial RamFS (initramfs).
+to provide the guest with an initial RamFS (initramfs).
 [Firecracker](https://firecracker-microvm.github.io/) does not support
 shared-fs between the host and the guest. However, it does provide support for
 virtio-block.
 
-We plan to add support for virtio-block, but as previously mentioned only
-Initramfs is supported for the time being.
+`urunc` supports both options, depending on the guest. The
+initramfs can be used with Unikraft and Linux, and virtio-block with Linux and
+FreeBSD.
 
-Supported unikernel frameworks with `urunc`:
+Supported guests with `urunc`:
 
-- [Unikraft](../unikernel-support#unikraft)
-- [Linux](../unikernel-support#linux)
-- [FreeBSD](../unikernel-support#freebsd)
+- [Unikraft](unikernel-support.md#unikraft)
+- [Linux](unikernel-support.md#linux)
+- [FreeBSD](unikernel-support.md#freebsd)
 
 An example unikernel:
 
 ```bash
-sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/nginx-firecracker-unikraft-initrd:latest
+sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 \
+    harbor.nbfc.io/nubificus/urunc/nginx-firecracker-unikraft-initrd:latest
 ```
 
 ### Cloud Hypervisor
 
-[Cloud Hypervisor](https://www.cloudhypervisor.org/) is an open-source Virtual
-Machine Monitor (VMM) that runs on top of the KVM hypervisor. It is based on the
+[Cloud Hypervisor](https://www.cloudhypervisor.org/) is an open-source virtual
+machine monitor that runs on top of the KVM hypervisor. It is based on the
 rust-vmm project and works in a similar way to Firecracker. Cloud Hypervisor
-provides a modern, secure, and efficient VMM with a focus on cloud workloads.
-It supports virtio devices and offers fast boot times with minimal overhead.
+provides a modern, secure, and efficient virtual machine monitor with a focus on
+cloud workloads. It supports virtio devices and offers fast boot times with
+minimal overhead.
 
 #### Installing Cloud Hypervisor
 
 Cloud Hypervisor can be installed by downloading a pre-built binary from the
 [releases page](https://github.com/cloud-hypervisor/cloud-hypervisor/releases).
 
+/// tab | x86_64
+
 ```bash
-ARCH="$(uname -m)"
-VERSION="v50.0"
+VERSION="v[[ versions.clh ]]"
 release_url="https://github.com/cloud-hypervisor/cloud-hypervisor/releases"
-if [ "$ARCH" = "x86_64" ]; then
-  curl -L ${release_url}/download/${VERSION}/cloud-hypervisor-static -o cloud-hypervisor
-else
-  curl -L ${release_url}/download/${VERSION}/cloud-hypervisor-static-${ARCH} -o cloud-hypervisor
-fi
+curl -L ${release_url}/download/${VERSION}/cloud-hypervisor-static -o cloud-hypervisor
 chmod +x cloud-hypervisor
 sudo mv cloud-hypervisor /usr/local/bin/
 ```
+
+///
+
+/// tab | aarch64
+
+```bash
+VERSION="v[[ versions.clh ]]"
+release_url="https://github.com/cloud-hypervisor/cloud-hypervisor/releases"
+curl -L ${release_url}/download/${VERSION}/cloud-hypervisor-static-aarch64 -o cloud-hypervisor
+chmod +x cloud-hypervisor
+sudo mv cloud-hypervisor /usr/local/bin/
+```
+
+///
 
 #### Cloud Hypervisor and `urunc`
 
@@ -179,26 +218,28 @@ filesystems between the host and guest.
 
 Supported guests with `urunc`:
 
-- [Linux](../unikernel-support#linux)
+- [Linux](unikernel-support.md#linux)
 
 An example guest:
 
 ```bash
-sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/nginx-cloud-hypervisor-linux-raw:latest
+sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 \
+    ghcr.io/urunc-dev/guest-images/nginx-linux-cloud-hypervisor-raw:latest
 ```
 
 ### Solo5-hvt
 
 [Solo5-hvt](https://github.com/Solo5/solo5) is a lightweight, high-performance
-VMM designed to run unikernels in a virtualized environment. As a part of the
-broader Solo5 project, [Solo5-hvt](https://github.com/Solo5/solo5) provides a
-minimal, efficient abstraction layer for running unikernels on modern hardware,
-leveraging hardware virtualization technologies. Some of the key benefits of
+virtual machine monitor designed to run unikernels in a virtualized environment.
+As a part of the broader Solo5 project,
+[Solo5-hvt](https://github.com/Solo5/solo5) provides a minimal, efficient
+abstraction layer for running unikernels on modern hardware, leveraging hardware
+virtualization technologies. Some of the key benefits of
 [Solo5-hvt](https://github.com/Solo5/solo5) are its simplicity and extremely
-fast boot times of unikernels. In contrast to the other VMMs,
-[Solo5-hvt](https://github.com/Solo5/solo5) does not provide support for virtIO
-devices. Instead, it defines its own interface, which can be used for network
-and block I/O.
+fast boot times of unikernels. In contrast to the other virtual machine
+monitors, [Solo5-hvt](https://github.com/Solo5/solo5) does not provide support
+for virtIO devices. Instead, it defines its own interface, which can be used for
+network and block I/O.
 
 #### Installing Solo5-hvt
 
@@ -215,14 +256,17 @@ Next, we can clone and build `solo5-hvt`.
 git clone -b v[[ versions.solo5 ]] https://github.com/Solo5/solo5.git
 cd solo5
 ./configure.sh && make -j$(nproc)
+sudo cp tenders/hvt/solo5-hvt /usr/local/bin
 ```
 
 It is important to note that `urunc` expects to find the `solo5-hvt` binary
-located in the `$PATH` and named as `solo5-hvt`. Therefore, to install it:
+located in the `$PATH` and named as `solo5-hvt`. Otherwise its full path must be
+specified in the `path` field of [`urunc`'s
+configuration](configuration.md#monitor-fields).
 
-```bash
-sudo cp tenders/hvt/solo5-hvt /usr/local/bin
-```
+The `solo5-hvt` built this way is dynamically linked, so its shared libraries
+need to be listed in the `host_libs` field of [`urunc`'s
+configuration](configuration.md#monitor-fields).
 
 #### Solo5-hvt and `urunc`
 
@@ -240,17 +284,19 @@ In the second case, we copy directly all the files we want the unikernel to
 access inside the container's image. Using devmapper `urunc` will use the
 container's image snapshot as a block image for the unikernel. It is important
 to note that the unikernel framework must support the respective filesystem
-type (e.g. ext2/3/4). This is the case for Rumprun unikernels.
+type (e.g. ext2/3/4). This is the case for Rumprun unikernels, which support
+ext2.
 
 Supported unikernel frameworks with `urunc`:
 
-- [Rumprun](../unikernel-support#rumprun)
-- [MirageOS](../unikernel-support#mirage)
+- [Rumprun](unikernel-support.md#rumprun)
+- [MirageOS](unikernel-support.md#mirage)
 
 An example unikernel with a block image inside the container's rootfs:
 
 ```bash
-sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/redis-hvt-rumprun-block:latest
+sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 \
+    harbor.nbfc.io/nubificus/urunc/redis-hvt-rumprun-block:latest
 ```
 
 ### Hyperlight
@@ -259,12 +305,12 @@ sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubifi
 lightweight Virtual Machine Monitor (VMM) designed to be embedded directly
 within applications, rather than run as a standalone process. It is a [Cloud
 Native Computing Foundation](https://cncf.io/) sandbox project and creates
-micro-VMs with a minimal device model and no in-VM kernel of its own, which
+microVMs with a minimal device model and no in-VM kernel of its own, which
 allows it to reach very low instantiation latencies. Specifically in the case
 of Unikraft, there is
 [hyperlight-unikraft](https://github.com/hyperlight-dev/hyperlight-unikraft),
-which makes Hyperlight a host-level VMM, able to boot Unikraft unikernels.  In
-contrast with [Qemu](https://www.qemu.org/) and
+which makes Hyperlight a host-level VMM, able to boot Unikraft unikernels. In
+contrast with [QEMU](https://www.qemu.org/) and
 [Firecracker](https://firecracker-microvm.github.io/), Hyperlight does not
 provide any VirtIO devices. Both network and file I/O cross the VM boundary as
 typed host function calls, rather than through paravirtual devices.
@@ -274,14 +320,17 @@ typed host function calls, rather than through paravirtual devices.
 The host binary that `urunc` invokes is `hluk`, the CLI of the
 [hyperlight-unikraft](https://github.com/hyperlight-dev/hyperlight-unikraft)
 project. It embeds the Unikraft kernel it boots, so there is nothing else to
-install. Every release provides a prebuilt, statically linked `hluk` for
-x86_64 Linux:
+install. The release provides a prebuilt, statically linked `hluk` for
+x86_64 and aarch64 Linux:
 
 ```bash
+ARCH="$(uname -m)"
 VERSION="v[[ versions["hyperlight-unikraft"] ]]"
 release_url="https://github.com/hyperlight-dev/hyperlight-unikraft/releases"
-curl -fsSL "${release_url}/download/${VERSION}/hluk-${VERSION}-x86_64-unknown-linux-musl.tar.gz" | tar -xz
+curl -fsSL "${release_url}/download/${VERSION}/hluk-${VERSION}-${ARCH}-unknown-linux-musl.tar.gz" | tar -xz
 ```
+
+We recommend this static (musl) build of `hluk` for use with `urunc`.
 
 Alternatively, `hluk` can be installed from
 [crates.io](https://crates.io/crates/hyperlight-unikraft) with
@@ -291,14 +340,14 @@ Alternatively, `hluk` can be installed from
 
 It is important to note that `urunc` expects to find the `hluk` binary located
 in the `$PATH` and named `hluk`. Otherwise, the path should be declared in the
-[urunc configuration](../configuration#monitor-configuration). Therefore, to
+[urunc configuration](configuration.md#monitor-configuration). Therefore, to
 install it:
 
 ```bash
 sudo install -m0755 hluk /usr/local/bin/hluk
 ```
 
-On Kubernetes, [`urunc-deploy`](../tutorials/How-to-urunc-on-k8s#urunc-deploy)
+On Kubernetes, [`urunc-deploy`](tutorials/How-to-urunc-on-k8s.md#urunc-deploy)
 ships `hluk` and, with `hluk` in its `HYPERVISORS` list as it is by default,
 installs it on every node under `/opt/urunc/bin` and points the configuration
 it writes at it, so there is nothing to install by hand.
@@ -307,7 +356,7 @@ it writes at it, so there is nothing to install by hand.
 
 In the case of [Hyperlight](https://github.com/hyperlight-dev/hyperlight),
 `urunc` boots the guest with `hluk run`. The `initrd` annotation keeps the
-same meaning as with the rest of the supported VMMs: it is the rootfs CPIO
+same meaning as with the rest of the supported monitors: it is the rootfs CPIO
 that `hluk` maps into the guest as its initial RamFS (initramfs). The `binary`
 annotation, on the other hand, is optional for this monitor, since `hluk`
 embeds the Unikraft kernel it boots. When an image sets it, `urunc` passes the
@@ -335,7 +384,7 @@ guest (`--env`).
 
 A memory limit of the container becomes the scratch memory of the guest
 (`--scratch-mb`). Without a limit, `urunc` does not apply the
-`default_memory_mb` of the monitor, as it does for the rest of the VMMs, and
+`default_memory_mb` of the monitor, as it does for the rest of the monitors, and
 leaves the size to `hluk`, which gives each guest runtime the memory it is
 tested with (e.g. 256 MiB for Python, 1536 MiB for the agent image).
 
@@ -377,7 +426,7 @@ OCI image for `urunc`.
 
 Supported unikernel frameworks with `urunc`:
 
-- [Unikraft](../unikernel-support#unikraft)
+- [Unikraft](unikernel-support.md#unikraft)
 
 An example unikernel:
 
@@ -415,7 +464,7 @@ fast instantiation times, very small overhead, along with performant execution.
 #### Installing Solo5-spt
 
 The installation process of [Solo5-spt](https://github.com/Solo5/solo5) is
-similar with the [Solo5-hvt](https://github.com/Solo5/solo5) one. In fact, both
+similar to the [Solo5-hvt](https://github.com/Solo5/solo5) one. In fact, both
 projects share the same repository. Hence we can follow the same steps as in
 Solo5-hvt. At first, make sure to install the necessary packages.
 
@@ -429,14 +478,17 @@ Next, we can clone and build `solo5-spt`.
 git clone -b v[[ versions.solo5 ]] https://github.com/Solo5/solo5.git
 cd solo5
 ./configure.sh && make -j$(nproc)
+sudo cp tenders/spt/solo5-spt /usr/local/bin
 ```
 
 It is important to note that `urunc` expects to find the `solo5-spt` binary
-located in the `$PATH` and named `solo5-spt`. Therefore, to install it:
+located in the `$PATH` and named `solo5-spt`. Otherwise its full path must be
+specified in the `path` field of [`urunc`'s
+configuration](configuration.md#monitor-fields).
 
-```bash
-sudo cp tenders/spt/solo5-spt /usr/local/bin
-```
+The `solo5-spt` built this way is dynamically linked, so its shared libraries
+need to be listed in the `host_libs` field of [`urunc`'s
+configuration](configuration.md#monitor-fields).
 
 #### Solo5-spt and `urunc`
 
@@ -447,11 +499,12 @@ section](#solo5-hvt-and-urunc).
 
 Supported unikernel frameworks with `urunc`:
 
-- [Rumprun](../unikernel-support#rumprun)
-- [MirageOS](../unikernel-support#mirage)
+- [Rumprun](unikernel-support.md#rumprun)
+- [MirageOS](unikernel-support.md#mirage)
 
 An example unikernel which utilizes devmapper for block storage:
 
 ```bash
-sudo nerdctl run --rm -ti --snapshotter devmapper --runtime io.containerd.urunc.v2 harbor.nbfc.io/nubificus/urunc/redis-spt-rumprun-raw:latest
+sudo nerdctl run --rm -ti --snapshotter devmapper --runtime io.containerd.urunc.v2 \
+    harbor.nbfc.io/nubificus/urunc/redis-spt-rumprun-raw:latest
 ```

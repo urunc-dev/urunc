@@ -76,6 +76,24 @@ func (u *Unikontainer) BuildContainerConfig(systemdCgroup bool) (*configs.Config
 	delete(config.Hooks, configs.Poststart)
 	delete(config.Hooks, configs.Poststop)
 
+	// urunc places the staged mounts as the first createContainer hook.
+	// The other createContainer hooks see the final mounts. Prestart and
+	// createRuntime hooks run earlier and see the staged mounts.
+	if len(monRes.StagedMounts) > 0 {
+		if config.Hooks == nil {
+			config.Hooks = configs.Hooks{}
+		}
+		// runc runs the hook with the rootfs as its working directory.
+		// specconv makes config.Rootfs absolute.
+		args := append([]string{"urunc", PlaceMountsArgv}, placeMountsArgs(config.Rootfs, monRes.StagedMounts)...)
+		hook := configs.NewCommandHook(&configs.Command{
+			Path: "/proc/self/exe",
+			Args: args,
+			Env:  []string{"PATH=/usr/sbin:/usr/bin:/sbin:/bin"},
+		})
+		config.Hooks[configs.CreateContainer] = append(configs.HookList{hook}, config.Hooks[configs.CreateContainer]...)
+	}
+
 	return config, nil
 }
 

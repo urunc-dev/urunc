@@ -17,14 +17,47 @@ package unikontainers
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/opencontainers/runtime-spec/specs-go"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"github.com/urunc-dev/urunc/pkg/unikontainers/internal/confinedfd"
+	"golang.org/x/sys/unix"
 )
+
+// Only ENOENT gets the hint, which keeps the error for errors.Is.
+func TestHintHostLibs(t *testing.T) {
+	t.Parallel()
+
+	err := hintHostLibs(fmt.Errorf("failed to execute /usr/bin/qemu-system-x86_64: %w", unix.ENOENT))
+	assert.ErrorIs(t, err, unix.ENOENT)
+	assert.ErrorContains(t, err, "needs its libraries in host_libs")
+
+	err = hintHostLibs(fmt.Errorf("failed to execute /usr/bin/qemu-system-x86_64: %w", unix.EACCES))
+	assert.EqualError(t, err, "failed to execute /usr/bin/qemu-system-x86_64: permission denied")
+}
+
+// The binary exists, but its interpreter does not, as for a dynamically linked
+// binary without its libraries. The test is not parallel, since a fork of
+// another test could keep the binary open for writing and make the exec fail
+// with ETXTBSY.
+func TestSpawnProcessMissingInterpreter(t *testing.T) {
+	bin := filepath.Join(t.TempDir(), "virtiofsd")
+	err := os.WriteFile(bin, []byte("#!/nonexistent/ld.so\n"), 0o600)
+	require.NoError(t, err)
+	err = os.Chmod(bin, 0o700)
+	require.NoError(t, err)
+
+	err = spawnProcess([]string{bin})
+	assert.ErrorIs(t, err, unix.ENOENT)
+	assert.ErrorContains(t, err, "needs its libraries in host_libs")
+}
 
 func TestWritePidFile(t *testing.T) {
 	tmpDir := t.TempDir() // Create a temporary directory for the test
@@ -48,189 +81,182 @@ func TestWritePidFile(t *testing.T) {
 	os.Remove(pidFilePath)
 }
 
+// skipAsRoot skips a test that expects a permission error. Root passes every
+// permission check, so the error never comes. make unittest_nonroot runs the
+// test.
+func skipAsRoot(t *testing.T) {
+	t.Helper()
+
+	if os.Geteuid() == 0 {
+		t.Skip("expects a permission error, see make unittest_nonroot")
+	}
+}
+
 func TestCopyFile(t *testing.T) {
 	t.Run("copy file success", func(t *testing.T) {
 		t.Parallel()
-		// Create a temporary source file
-		tmpDir := t.TempDir()
-		srcFile, err := os.CreateTemp(tmpDir, "src*.txt")
-
-		assert.NoError(t, err)
-
-		// Write some content to the source file
 		content := "Hello, world!"
-		_, err = srcFile.WriteString(content)
-		assert.NoError(t, err)
-		srcFile.Close()
+		copiedFilePath := filepath.Join(t.TempDir(), "dir", "copy.txt")
 
-		// Create a temporary target directory
-		targetDir := t.TempDir()
-		_, filename := filepath.Split(srcFile.Name())
-		copiedFilePath := filepath.Join(targetDir, filename)
-
-		// Call the function
-		err = copyFile(srcFile.Name(), copiedFilePath)
+		err := copyFile(strings.NewReader(content), copiedFilePath)
 		assert.NoError(t, err, "Expected no error in copying file")
 
-		// Verify the file was copied
 		copiedContent, err := os.ReadFile(copiedFilePath)
 		assert.NoError(t, err, "Expected no error in reading copied file")
 		assert.Equal(t, content, string(copiedContent), "Expected copied content to match original")
 	})
 
-	t.Run("copy file no source found", func(t *testing.T) {
-		t.Parallel()
-		// Create a temporary target directory
-		targetDir := t.TempDir()
-
-		// Call the function with a non-existent source file
-		err := copyFile("nonexistent.txt", targetDir)
-		assert.Error(t, err, "Expected an error for non-existent source file")
-	})
-
 	t.Run("copy file target dir creation failed", func(t *testing.T) {
 		t.Parallel()
-		// Create a temporary source file
-		tmpDir := t.TempDir()
-		srcFile, err := os.CreateTemp(tmpDir, "src*.txt")
-		assert.NoError(t, err)
+		skipAsRoot(t)
+		// Use a target path whose parent directory cannot be created
+		targetPath := filepath.Join(string(filepath.Separator), "invalid", "path", "file.txt")
 
-		// Write some content to the source file
-		content := "Hello, world!"
-		_, err = srcFile.WriteString(content)
-		assert.NoError(t, err)
-		srcFile.Close()
-
-		// Use a target directory path that cannot be created
-		targetDir := filepath.Join(string(filepath.Separator), "invalid", "path")
-
-		// Call the function
-		err = copyFile(srcFile.Name(), targetDir)
+		err := copyFile(strings.NewReader("Hello, world!"), targetPath)
 		assert.Error(t, err, "Expected an error for invalid target directory path")
 	})
 
 	t.Run("copy file target file creation failed", func(t *testing.T) {
 		t.Parallel()
-		// Create a temporary source file
-		tmpDir := t.TempDir()
-		srcFile, err := os.CreateTemp(tmpDir, "src*.txt")
-		assert.NoError(t, err)
-
-		// Write some content to the source file
-		content := "Hello, world!"
-		_, err = srcFile.WriteString(content)
-		assert.NoError(t, err)
-		srcFile.Close()
-
-		// Create a temporary target directory and a read-only file with the same name as the source file
-		targetDir := t.TempDir()
-		_, filename := filepath.Split(srcFile.Name())
-		targetFilePath := filepath.Join(targetDir, filename)
+		skipAsRoot(t)
+		// Create a read-only target file
+		targetFilePath := filepath.Join(t.TempDir(), "copy.txt")
 		targetFile, err := os.OpenFile(targetFilePath, os.O_RDONLY|os.O_CREATE, 0444)
 		assert.NoError(t, err)
 		targetFile.Close()
 
-		// Call the function
-		err = copyFile(srcFile.Name(), targetFilePath)
+		err = copyFile(strings.NewReader("Hello, world!"), targetFilePath)
 		assert.Error(t, err, "Expected an error for read-only target file")
 	})
 }
 
 func TestMoveFile(t *testing.T) {
+	// newRootfs returns a rootfs that holds src.txt.
+	newRootfs := func(t *testing.T) (string, string) {
+		t.Helper()
+		rootfs := t.TempDir()
+		content := "Hello, world!"
+		err := os.WriteFile(filepath.Join(rootfs, "src.txt"), []byte(content), 0o600)
+		require.NoError(t, err)
+		return rootfs, content
+	}
+
 	t.Run("move file success", func(t *testing.T) {
 		t.Parallel()
-		// Create a temporary source file
-		tmpDir := t.TempDir()
-		srcFile, err := os.CreateTemp(tmpDir, "src*.txt")
-		assert.NoError(t, err)
+		rootfs, content := newRootfs(t)
+		movedFilePath := filepath.Join(t.TempDir(), "src.txt")
 
-		// Write some content to the source file
-		content := "Hello, world!"
-		_, err = srcFile.WriteString(content)
-		assert.NoError(t, err)
-		srcFile.Close()
-
-		// Create a temporary target directory
-		targetDir := t.TempDir()
-		_, filename := filepath.Split(srcFile.Name())
-		movedFilePath := filepath.Join(targetDir, filename)
-
-		// Call the function
-		err = moveFile(srcFile.Name(), movedFilePath)
+		err := moveFile(rootfs, "src.txt", movedFilePath)
 		assert.NoError(t, err, "Expected no error in moving file")
 
-		// Verify the file was moved
 		movedContent, err := os.ReadFile(movedFilePath)
 		assert.NoError(t, err, "Expected no error in reading moved file")
 		assert.Equal(t, content, string(movedContent), "Expected moved content to match original")
 
-		// Verify the source file was removed
-		_, err = os.Stat(srcFile.Name())
+		_, err = os.Stat(filepath.Join(rootfs, "src.txt"))
 		assert.True(t, os.IsNotExist(err), "Expected source file to be removed")
 	})
 
 	t.Run("move file source not found", func(t *testing.T) {
 		t.Parallel()
-		// Create a temporary target directory
-		targetDir := t.TempDir()
+		err := moveFile(t.TempDir(), "nonexistent.txt", filepath.Join(t.TempDir(), "out.txt"))
+		assert.ErrorIs(t, err, os.ErrNotExist)
+	})
 
-		// Call the function with a non-existent source file
-		err := moveFile("nonexistent.txt", filepath.Join(targetDir, "out.txt"))
-		assert.Error(t, err, "Expected an error for non-existent source file")
+	// The image controls the source. A FIFO must fail at once instead of
+	// blocking, and the source must stay.
+	t.Run("move file source not regular", func(t *testing.T) {
+		t.Parallel()
+		rootfs := t.TempDir()
+		fifo := filepath.Join(rootfs, "fifo")
+		require.NoError(t, unix.Mkfifo(fifo, 0o600))
+		targetPath := filepath.Join(t.TempDir(), "out")
+
+		err := moveFile(rootfs, "fifo", targetPath)
+		assert.ErrorIs(t, err, confinedfd.ErrNotRegular)
+		_, err = os.Lstat(fifo)
+		assert.NoError(t, err, "Expected the FIFO to stay")
+		_, err = os.Lstat(targetPath)
+		assert.ErrorIs(t, err, os.ErrNotExist, "Expected no target")
+	})
+
+	// A symlink at the source path resolves inside the rootfs.
+	t.Run("move file source stays inside rootfs", func(t *testing.T) {
+		t.Parallel()
+		tmp := t.TempDir()
+		rootfs := filepath.Join(tmp, "rootfs")
+		require.NoError(t, os.Mkdir(rootfs, 0o755))
+		outside := filepath.Join(tmp, "outside")
+		require.NoError(t, os.WriteFile(outside, []byte("outside"), 0o600))
+		require.NoError(t, os.Symlink("../outside", filepath.Join(rootfs, "link")))
+
+		err := moveFile(rootfs, "link", filepath.Join(t.TempDir(), "out"))
+		assert.ErrorIs(t, err, os.ErrNotExist)
+		_, err = os.Stat(outside)
+		assert.NoError(t, err, "Expected the file outside the rootfs to stay")
+	})
+
+	// The copy and the removal act on the same file: the file behind a
+	// symlink moves, and the symlink stays.
+	t.Run("move file through a symlink", func(t *testing.T) {
+		t.Parallel()
+		rootfs := t.TempDir()
+		require.NoError(t, os.Mkdir(filepath.Join(rootfs, "boot"), 0o755))
+		require.NoError(t, os.Mkdir(filepath.Join(rootfs, "unikernel"), 0o755))
+		require.NoError(t, os.WriteFile(filepath.Join(rootfs, "boot/vmlinuz"), []byte("kernel"), 0o600))
+		require.NoError(t, os.Symlink("/boot/vmlinuz", filepath.Join(rootfs, "unikernel/kernel")))
+		targetPath := filepath.Join(t.TempDir(), "kernel")
+
+		require.NoError(t, moveFile(rootfs, "/unikernel/kernel", targetPath))
+
+		content, err := os.ReadFile(targetPath)
+		require.NoError(t, err)
+		assert.Equal(t, "kernel", string(content))
+		assert.NoFileExists(t, filepath.Join(rootfs, "boot/vmlinuz"))
+		_, err = os.Lstat(filepath.Join(rootfs, "unikernel/kernel"))
+		assert.NoError(t, err, "Expected the symlink to stay")
+	})
+
+	// A path that resolves to the rootfs itself fails before any removal.
+	t.Run("move file of the rootfs itself", func(t *testing.T) {
+		t.Parallel()
+		rootfs, _ := newRootfs(t)
+
+		for _, path := range []string{"/", ".", "../.."} {
+			err := moveFile(rootfs, path, filepath.Join(t.TempDir(), "out"))
+			assert.ErrorIs(t, err, confinedfd.ErrNotRegular, path)
+		}
+		assert.FileExists(t, filepath.Join(rootfs, "src.txt"))
 	})
 
 	t.Run("move file target dir creation failed", func(t *testing.T) {
 		t.Parallel()
-		// Create a temporary source file
-		tmpDir := t.TempDir()
-		srcFile, err := os.CreateTemp(tmpDir, "src*.txt")
-		assert.NoError(t, err)
-
-		// Write some content to the source file
-		content := "Hello, world!"
-		_, err = srcFile.WriteString(content)
-		assert.NoError(t, err)
-		srcFile.Close()
-
+		skipAsRoot(t)
+		rootfs, _ := newRootfs(t)
 		// Use a target path whose parent directory cannot be created
 		targetPath := filepath.Join(string(filepath.Separator), "invalid", "path", "file.txt")
 
-		// Call the function
-		err = moveFile(srcFile.Name(), targetPath)
+		err := moveFile(rootfs, "src.txt", targetPath)
 		assert.Error(t, err, "Expected an error for invalid target directory path")
 
-		// Verify the source file still exists
-		_, err = os.Stat(srcFile.Name())
+		_, err = os.Stat(filepath.Join(rootfs, "src.txt"))
 		assert.False(t, os.IsNotExist(err), "Expected source file to still exist")
 	})
 
 	t.Run("move file target file creation failed", func(t *testing.T) {
 		t.Parallel()
-		// Create a temporary source file
-		tmpDir := t.TempDir()
-		srcFile, err := os.CreateTemp(tmpDir, "src*.txt")
-		assert.NoError(t, err)
-
-		// Write some content to the source file
-		content := "Hello, world!"
-		_, err = srcFile.WriteString(content)
-		assert.NoError(t, err)
-		srcFile.Close()
-
-		// Create a temporary target directory and a read-only file with the same name as the source file
-		targetDir := t.TempDir()
-		_, filename := filepath.Split(srcFile.Name())
-		targetFilePath := filepath.Join(targetDir, filename)
+		skipAsRoot(t)
+		rootfs, _ := newRootfs(t)
+		// Create a read-only target file
+		targetFilePath := filepath.Join(t.TempDir(), "src.txt")
 		targetFile, err := os.OpenFile(targetFilePath, os.O_RDONLY|os.O_CREATE, 0444)
 		assert.NoError(t, err)
 		targetFile.Close()
 
-		// Call the function
-		err = moveFile(srcFile.Name(), targetFilePath)
+		err = moveFile(rootfs, "src.txt", targetFilePath)
 		assert.Error(t, err, "Expected an error for read-only target file")
 
-		// Verify the source file still exists
-		_, err = os.Stat(srcFile.Name())
+		_, err = os.Stat(filepath.Join(rootfs, "src.txt"))
 		assert.False(t, os.IsNotExist(err), "Expected source file to still exist")
 	})
 }
@@ -416,6 +442,63 @@ func TestGetDNSServer(t *testing.T) {
 
 		assert.Equal(t, "", getDNSServer(mounts))
 	})
+
+	// The spec picks the source of the mount. A FIFO there must not block
+	// the open.
+	t.Run("FIFO resolv.conf", func(t *testing.T) {
+		t.Parallel()
+		fifo := filepath.Join(t.TempDir(), "resolv.conf")
+		require.NoError(t, unix.Mkfifo(fifo, 0o600))
+		mounts := []specs.Mount{{Destination: "/etc/resolv.conf", Source: fifo}}
+
+		assert.Equal(t, "", getDNSServer(mounts))
+	})
+
+	t.Run("nameserver past the size limit", func(t *testing.T) {
+		t.Parallel()
+		resolvConf := filepath.Join(t.TempDir(), "resolv.conf")
+		content := strings.Repeat("#", maxResolvConfSize) + "\nnameserver 1.1.1.1\n"
+		require.NoError(t, os.WriteFile(resolvConf, []byte(content), 0o600))
+		mounts := []specs.Mount{{Destination: "/etc/resolv.conf", Source: resolvConf}}
+
+		assert.Equal(t, "", getDNSServer(mounts))
+	})
+}
+
+// readHostFile follows a symlink as os.Open does, and cuts the content at the
+// limit.
+func TestReadHostFile(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	file := filepath.Join(dir, "file")
+	require.NoError(t, os.WriteFile(file, []byte("nameserver 10.0.0.1\n"), 0o600))
+	link := filepath.Join(dir, "link")
+	require.NoError(t, os.Symlink(file, link))
+
+	data, err := readHostFile(link, maxResolvConfSize)
+	require.NoError(t, err)
+	assert.Equal(t, "nameserver 10.0.0.1\n", string(data))
+
+	data, err = readHostFile(file, int64(len("nameserver")))
+	require.NoError(t, err)
+	assert.Equal(t, "nameserver", string(data))
+}
+
+// A FIFO, a device node or a directory fails before the open, so a FIFO does
+// not block. Every host has the device node /dev/null, so the test needs no
+// root.
+func TestReadHostFileRefusesNonRegularFile(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	fifo := filepath.Join(dir, "fifo")
+	require.NoError(t, unix.Mkfifo(fifo, 0o600))
+
+	for _, path := range []string{fifo, "/dev/null", dir} {
+		_, err := readHostFile(path, maxResolvConfSize)
+		assert.ErrorIs(t, err, confinedfd.ErrNotRegular, path)
+	}
 }
 
 // OCI mounts apply in order, so the last /etc/resolv.conf mount is the file

@@ -4,5 +4,6 @@ title: "Code of Conduct"
 description: "Code of Conduct"
 ---
 
-All maintainers and community members of `urunc` must abide the [CNCF Code of Conduct](https://github.com/cncf/foundation/blob/main/code-of-conduct.md).
+# Code of Conduct
 
+All maintainers and community members of `urunc` must abide by the [CNCF Code of Conduct](https://github.com/cncf/foundation/blob/main/code-of-conduct.md).

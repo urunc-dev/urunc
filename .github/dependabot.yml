@@ -26,3 +26,24 @@ updates:
       codeql-action:
         patterns:
           - "github/codeql-action/*"
+
+  # The requirements*.txt files are pip-compile lockfiles with hashes.
+  - package-ecosystem: "pip"
+    directories:
+      - "/"
+      - "/deployment/urunc-deploy"
+    schedule:
+      interval: "monthly"
+    groups:
+      docs:
+        patterns:
+          - "*"
+
+  - package-ecosystem: "npm"
+    directory: "/.github/linters"
+    schedule:
+      interval: "monthly"
+    groups:
+      linters:
+        patterns:
+          - "*"

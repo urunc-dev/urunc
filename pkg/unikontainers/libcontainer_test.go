@@ -17,6 +17,7 @@
 package unikontainers
 
 import (
+	"os"
 	"path/filepath"
 	"testing"
 
@@ -311,4 +312,76 @@ func TestMonitorCapabilities(t *testing.T) {
 		assert.NotContains(t, caps.Ambient, monCaps[0])
 		assert.Contains(t, caps.Bounding, "CAP_CHOWN")
 	})
+}
+
+// With staged mounts, urunc is the first createContainer hook. The hook gets
+// the absolute monitor rootfs, and the propagation options and the destination
+// of each staged mount. The hooks of the spec follow in their order.
+func TestBuildContainerConfigPlaceMountsHook(t *testing.T) {
+	t.Parallel()
+
+	specHooks := []specs.Hook{{Path: "/usr/bin/hook-a"}, {Path: "/usr/bin/hook-b"}}
+	staged := []StagedMount{
+		{Destination: "/data", Propagation: []string{"rshared"}},
+		{Destination: "/data/sub"},
+	}
+	tests := []struct {
+		name           string
+		staged         []StagedMount
+		specHooks      []specs.Hook
+		relativeRootfs bool
+	}{
+		{name: "no staged mounts", specHooks: specHooks},
+		{name: "staged mounts", staged: staged},
+		{name: "staged mounts and hooks of the spec", staged: staged, specHooks: specHooks},
+		{name: "relative monitor rootfs", staged: staged, relativeRootfs: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			spec := testSpec()
+			spec.Hooks = &specs.Hooks{CreateContainer: tc.specHooks}
+			u, rootfsParams := newTestUnikontainer(t, spec, monitorResources{StagedMounts: tc.staged})
+			if tc.relativeRootfs {
+				// The bundle path of urunc create can be relative.
+				monRes, err := loadMonitorResources(u.BaseDir)
+				require.NoError(t, err)
+				cwd, err := os.Getwd()
+				require.NoError(t, err)
+				monRes.Rootfs.MonRootfs, err = filepath.Rel(cwd, rootfsParams.MonRootfs)
+				require.NoError(t, err)
+				err = saveMonitorResources(u.BaseDir, monRes)
+				require.NoError(t, err)
+			}
+
+			config, err := u.BuildContainerConfig(false)
+			require.NoError(t, err)
+
+			var paths []string
+			var placeHook configs.CommandHook
+			for i, h := range config.Hooks[configs.CreateContainer] {
+				ch, ok := h.(configs.CommandHook)
+				require.True(t, ok)
+				paths = append(paths, ch.Path)
+				if i == 0 {
+					placeHook = ch
+				}
+			}
+			var want []string
+			if tc.staged != nil {
+				want = append(want, "/proc/self/exe")
+			}
+			for _, h := range tc.specHooks {
+				want = append(want, h.Path)
+			}
+			require.Equal(t, want, paths)
+			if tc.staged == nil {
+				return
+			}
+
+			wantArgs := []string{"urunc", PlaceMountsArgv, rootfsParams.MonRootfs, "rshared", "/data", "", "/data/sub"}
+			assert.Equal(t, wantArgs, placeHook.Args)
+		})
+	}
 }

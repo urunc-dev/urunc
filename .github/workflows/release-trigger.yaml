@@ -7,6 +7,10 @@ on:
     paths:
       - VERSION
   workflow_dispatch:
+
+permissions:
+  contents: read
+
 env:
   ARTIFACTS_PATH: 'dist/'
 
@@ -26,6 +30,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0
 
       - name: Parse version manifest
@@ -54,8 +59,9 @@ jobs:
         id: generate-token
         uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
         with:
-          app-id: ${{ vars.URUNC_BOT_APP_ID }}
+          client-id: ${{ vars.URUNC_BOT_CLIENT_ID }}
           private-key: ${{ secrets.URUNC_BOT_PRIVATE_KEY }}
+          permission-contents: write
 
       - name: Tag Parent Repository
         uses: gntouts/tag-remote-repo-action@b3c9868dbb01f9ea3875289e783d1a2478b7ea88 # v1.0.0
@@ -63,6 +69,8 @@ jobs:
         with:
           repository: ${{ github.repository }}
           tag: ${{ needs.parse-version-manifest.outputs.version }}
+          # Without a commit, the action tags the newest commit on main.
+          commit: ${{ github.sha }}
           token: ${{ steps.generate-token.outputs.token }}
           skip_update: true
       - name: Log outputs
@@ -85,14 +93,10 @@ jobs:
     needs: [parse-version-manifest,tag-parent]
     permissions:
       contents: read
-      packages: write
-      id-token: write
-      attestations: write
       pull-requests: read
     uses: ./.github/workflows/ci.yml
     with:
       ref: ${{ needs.parse-version-manifest.outputs.version }}
-    secrets: inherit
 
   release:
     name: Create Release
@@ -108,6 +112,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0
 
       - name: Download urunc amd64 build artifact 
@@ -141,8 +146,9 @@ jobs:
         id: generate-token
         uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
         with:
-          app-id: ${{ vars.URUNC_BOT_APP_ID }}
+          client-id: ${{ vars.URUNC_BOT_CLIENT_ID }}
           private-key: ${{ secrets.URUNC_BOT_PRIVATE_KEY }}
+          permission-contents: write
 
 
       - name: Extract release notes for ${{ needs.parse-version-manifest.outputs.version }}
@@ -173,5 +179,4 @@ jobs:
           prerelease: false
           generate_release_notes: false
           tag_name: ${{needs.parse-version-manifest.outputs.version}}
-        env:
-          GITHUB_TOKEN: ${{ steps.generate-token.outputs.token }}
+          token: ${{ steps.generate-token.outputs.token }}

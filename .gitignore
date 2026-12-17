@@ -31,3 +31,6 @@ bundles/
 
 # python-related directories
 __pycache__/
+
+# downloads of the privacy plugin of the docs build
+.cache/

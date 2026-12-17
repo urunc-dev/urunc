@@ -15,11 +15,13 @@
 package unikontainers
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"github.com/urunc-dev/urunc/pkg/unikontainers/types"
 )
 
@@ -30,7 +32,6 @@ const (
 	testQemuMemoryKey    = "urunc_config.monitors.qemu.default_memory_mb"
 	testQemuVCPUsKey     = "urunc_config.monitors.qemu.default_vcpus"
 	testQemuBinaryKey    = "urunc_config.monitors.qemu.binary_path"
-	testQemuDataKey      = "urunc_config.monitors.qemu.data_path"
 	testQemuVhostKey     = "urunc_config.monitors.qemu.vhost"
 	testHvtMemoryKey     = "urunc_config.monitors.hvt.default_memory_mb"
 	testVirtiofsdPathKey = "urunc_config.extra_binaries.virtiofsd.path"
@@ -38,7 +39,6 @@ const (
 	testVirtiofsdDefOpts = "--cache always --sandbox none"
 	testBinOpts          = "opt1 opt2"
 	testQemuBinaryPath   = "/usr/bin/qemu"
-	testQemuDataPath     = "/usr/local/share/qemu"
 	testTimestampsPath   = "/var/log/urunc/timestamps.log"
 )
 
@@ -60,7 +60,6 @@ func TestUruncConfigFromMap(t *testing.T) {
 			testQemuMemoryKey: "512",
 			testQemuVCPUsKey:  "2",
 			testQemuBinaryKey: testQemuBinaryPath,
-			testQemuDataKey:   testQemuDataPath,
 			testQemuVhostKey:  "true",
 		}
 
@@ -72,7 +71,6 @@ func TestUruncConfigFromMap(t *testing.T) {
 		assert.Equal(t, uint(512), qemuConfig.DefaultMemoryMB)
 		assert.Equal(t, uint(2), qemuConfig.DefaultVCPUs)
 		assert.Equal(t, testQemuBinaryPath, qemuConfig.BinaryPath)
-		assert.Equal(t, testQemuDataPath, qemuConfig.DataPath)
 		assert.True(t, qemuConfig.Vhost)
 	})
 
@@ -122,7 +120,6 @@ func TestUruncConfigFromMap(t *testing.T) {
 			testQemuMemoryKey: "invalid",
 			testQemuVCPUsKey:  "-5",
 			testQemuBinaryKey: testQemuBinaryPath,
-			testQemuDataKey:   testQemuDataPath,
 			"urunc_config.monitors.qemu.field.extra.parts": "invalid",
 			testHvtMemoryKey: "512",
 		}
@@ -135,7 +132,6 @@ func TestUruncConfigFromMap(t *testing.T) {
 		assert.Equal(t, uint(256), qemuConfig.DefaultMemoryMB) // Default value for invalid input
 		assert.Equal(t, uint(1), qemuConfig.DefaultVCPUs)      // Default value for negative input
 		assert.Equal(t, testQemuBinaryPath, qemuConfig.BinaryPath)
-		assert.Equal(t, testQemuDataPath, qemuConfig.DataPath)
 		assert.Contains(t, config.Monitors, "hvt")
 		hvtConfig := config.Monitors["hvt"]
 		assert.Equal(t, uint(512), hvtConfig.DefaultMemoryMB)
@@ -561,7 +557,7 @@ func TestLoadUruncConfig(t *testing.T) {
 		path := writeTestConfig(t, `
 [monitors.qemu]
 path = "/opt/urunc/bin/qemu-system-x86_64"
-data_path = "/opt/urunc"
+data_files = ["/opt/urunc/share/qemu"]
 `)
 		config, err := LoadUruncConfig(path)
 		assert.NoError(t, err)
@@ -570,7 +566,7 @@ data_path = "/opt/urunc"
 		assert.Equal(t, defaultMonitorMemoryMB, qemu.DefaultMemoryMB)
 		assert.Equal(t, defaultMonitorVCPUs, qemu.DefaultVCPUs)
 		assert.Equal(t, "/opt/urunc/bin/qemu-system-x86_64", qemu.BinaryPath)
-		assert.Equal(t, "/opt/urunc", qemu.DataPath)
+		assert.Equal(t, []string{"/opt/urunc/share/qemu"}, qemu.DataFiles)
 	})
 
 	t.Run("explicit values are honored", func(t *testing.T) {
@@ -616,11 +612,114 @@ path = "/usr/bin/mon"
 		assert.Equal(t, defaultMonitorVCPUs, mon.DefaultVCPUs)
 	})
 
+	t.Run("paths must be absolute and clean", func(t *testing.T) {
+		t.Parallel()
+		// Every path field must hold absolute and clean paths.
+		path := writeTestConfig(t, `
+[monitors.qemu]
+path = "/usr/local/bin/qemu-system-x86_64"
+socket_path = "/run/urunc/qmp.sock"
+
+[extra_binaries.virtiofsd]
+path = "/usr/libexec/virtiofsd"
+host_libs = ["/usr/lib"]
+`)
+		config, err := LoadUruncConfig(path)
+		require.NoError(t, err)
+		assert.Equal(t, "/usr/local/bin/qemu-system-x86_64", config.Monitors["qemu"].BinaryPath)
+		assert.Equal(t, "/run/urunc/qmp.sock", config.Monitors["qemu"].SocketPath)
+		assert.Equal(t, "/usr/libexec/virtiofsd", config.ExtraBins["virtiofsd"].Path)
+		// An unset path is valid.
+		assert.Empty(t, config.Monitors["hvt"].BinaryPath)
+
+		invalid := map[string]string{
+			"relative monitor path":   "[monitors.qemu]\npath = \"usr/bin/qemu-system-x86_64\"\n",
+			"unclean monitor path":    "[monitors.qemu]\npath = \"/usr/local/bin/../bin/qemu-system-x86_64\"\n",
+			"relative socket_path":    "[monitors.firecracker]\nsocket_path = \"api.sock\"\n",
+			"unclean socket_path":     "[monitors.firecracker]\nsocket_path = \"/run/urunc//api.sock\"\n",
+			"virtiofsd path with a /": "[extra_binaries.virtiofsd]\npath = \"/usr/libexec/virtiofsd/\"\n",
+			"relative virtiofsd path": "[extra_binaries.virtiofsd]\npath = \"virtiofsd\"\n",
+			"relative host library":   "[monitors.qemu]\nhost_libs = [\"usr/lib\"]\n",
+			"host library with a /":   "[monitors.qemu]\nhost_libs = [\"/usr/lib/\"]\n",
+			"empty host library":      "[monitors.qemu]\nhost_libs = [\"\"]\n",
+			"virtiofsd host library":  "[extra_binaries.virtiofsd]\nhost_libs = [\"/usr//lib\"]\n",
+			"relative data file":      "[monitors.qemu]\ndata_files = [\"bios-256k.bin\"]\n",
+			"unclean data file":       "[monitors.qemu]\ndata_files = [\"/usr/share/qemu/../qemu\"]\n",
+			// A monitor that no container uses is checked too.
+			"unused monitor": "[monitors.spt]\npath = \"solo5-spt\"\n",
+		}
+		for name, content := range invalid {
+			_, err := LoadUruncConfig(writeTestConfig(t, content))
+			assert.ErrorContains(t, err, "is not an absolute and clean path", name)
+		}
+	})
+
+	t.Run("every invalid path is reported", func(t *testing.T) {
+		t.Parallel()
+		path := writeTestConfig(t, `
+[monitors.spt]
+path = "solo5-spt"
+
+[monitors.qemu]
+path = "qemu-system-x86_64"
+
+[monitors.firecracker]
+path = "/usr/bin/firecracker"
+
+[extra_binaries.virtiofsd]
+path = "virtiofsd"
+host_libs = ["/usr//lib"]
+`)
+		config, err := LoadUruncConfig(path)
+		assert.Nil(t, config)
+		assert.ErrorContains(t, err, `invalid monitor spt: path "solo5-spt" is not an absolute and clean path`)
+		assert.ErrorContains(t, err, `invalid monitor qemu: path "qemu-system-x86_64" is not an absolute and clean path`)
+		assert.ErrorContains(t, err, `invalid extra binary virtiofsd: path "virtiofsd" is not an absolute and clean path`)
+		assert.ErrorContains(t, err, `invalid extra binary virtiofsd: host_libs "/usr//lib" is not an absolute and clean path`)
+		assert.NotContains(t, err.Error(), "firecracker")
+	})
+
 	t.Run("missing file returns defaults", func(t *testing.T) {
 		t.Parallel()
 		config, err := LoadUruncConfig(filepath.Join(t.TempDir(), "does-not-exist.toml"))
-		assert.Error(t, err)
+		assert.NoError(t, err)
 		assert.Equal(t, defaultMonitorsConfig(), config.Monitors)
+	})
+
+	t.Run("a file that can not be decoded fails", func(t *testing.T) {
+		t.Parallel()
+		// The defaults would silently replace every field of the file.
+		invalid := map[string]string{
+			"a table defined twice":     "[monitors.qemu]\npath = \"/usr/bin/qemu\"\n[monitors.qemu]\ndefault_vcpus = 2\n",
+			"a field of the wrong type": "[monitors.qemu]\ndefault_vcpus = \"two\"\n",
+		}
+		for name, content := range invalid {
+			config, err := LoadUruncConfig(writeTestConfig(t, content))
+			assert.Error(t, err, name)
+			assert.Nil(t, config, name)
+		}
+	})
+
+	t.Run("data_path fails", func(t *testing.T) {
+		t.Parallel()
+		// The decoder would skip data_path and silently leave the monitor
+		// without data files. Every monitor with data_path is reported.
+		path := writeTestConfig(t, `
+[monitors.qemu]
+path = "/usr/bin/qemu-system-x86_64"
+data_path = "/usr/share"
+
+[monitors.mon]
+data_path = ""
+
+[monitors.firecracker]
+path = "/usr/bin/firecracker"
+`)
+		config, err := LoadUruncConfig(path)
+		assert.Nil(t, config)
+		assert.ErrorContains(t, err, "invalid monitor qemu: data_path is replaced by data_files")
+		assert.ErrorContains(t, err, "invalid monitor mon: data_path is replaced by data_files")
+		assert.NotContains(t, err.Error(), "firecracker")
 	})
 
 	t.Run("vaccel stays disabled when the file does not mention it", func(t *testing.T) {
@@ -657,6 +756,116 @@ path = "/opt/urunc/bin/virtiofsd"
 		virtiofsd := config.ExtraBins["virtiofsd"]
 		assert.Equal(t, "/opt/urunc/bin/virtiofsd", virtiofsd.Path)
 		assert.Equal(t, defaultExtraBinConfig()["virtiofsd"].Options, virtiofsd.Options)
+	})
+	t.Run("host libraries are loaded but not stored", func(t *testing.T) {
+		t.Parallel()
+		path := writeTestConfig(t, `
+[monitors.qemu]
+host_libs = ["/lib", "/lib64", "/usr/lib"]
+
+[extra_binaries.virtiofsd]
+host_libs = ["/usr/lib"]
+`)
+		config, err := LoadUruncConfig(path)
+		assert.NoError(t, err)
+		assert.Equal(t, []string{"/lib", "/lib64", "/usr/lib"}, config.Monitors["qemu"].HostLibs)
+		assert.Equal(t, []string{"/usr/lib"}, config.ExtraBins["virtiofsd"].HostLibs)
+		assert.Nil(t, config.Monitors["hvt"].HostLibs)
+
+		// Only create uses them, with the configuration from the file. So
+		// neither state.json nor the monitor spec holds them.
+		for key := range config.Map() {
+			assert.NotContains(t, key, "host_libs")
+		}
+		monJSON, err := json.Marshal(config.Monitors["qemu"])
+		require.NoError(t, err)
+		assert.NotContains(t, string(monJSON), "HostLibs")
+		binJSON, err := json.Marshal(config.ExtraBins["virtiofsd"])
+		require.NoError(t, err)
+		assert.NotContains(t, string(binJSON), "HostLibs")
+	})
+	t.Run("qemu data files are loaded but not stored", func(t *testing.T) {
+		t.Parallel()
+		path := writeTestConfig(t, `
+[monitors.qemu]
+data_files = ["/usr/share/qemu/bios-256k.bin", "/usr/share/qemu/kvmvapic.bin"]
+`)
+		config, err := LoadUruncConfig(path)
+		assert.NoError(t, err)
+		assert.Equal(t, []string{"/usr/share/qemu/bios-256k.bin", "/usr/share/qemu/kvmvapic.bin"}, config.Monitors["qemu"].DataFiles)
+		assert.Nil(t, config.Monitors["hvt"].DataFiles)
+
+		// Only create uses them, like the host libraries.
+		for key := range config.Map() {
+			assert.NotContains(t, key, "data_files")
+		}
+		monJSON, err := json.Marshal(config.Monitors["qemu"])
+		require.NoError(t, err)
+		assert.NotContains(t, string(monJSON), "DataFiles")
+	})
+}
+
+func TestCheckConfigPath(t *testing.T) {
+	t.Parallel()
+	valid := []string{
+		"/",
+		"/usr/bin/qemu-system-x86_64",
+		"/run/urunc/qmp.sock",
+	}
+	for _, path := range valid {
+		assert.NoError(t, checkConfigPath("path", path), path)
+	}
+
+	invalid := map[string]string{
+		"empty":            "",
+		"relative":         "usr/bin/qemu-system-x86_64",
+		"dot relative":     "./qemu-system-x86_64",
+		"with ..":          "/usr/local/bin/../bin/qemu-system-x86_64",
+		"with .":           "/usr/./bin/qemu-system-x86_64",
+		"with //":          "/usr//bin/qemu-system-x86_64",
+		"trailing /":       "/usr/bin/qemu-system-x86_64/",
+		"only a file name": "qemu-system-x86_64",
+	}
+	for name, path := range invalid {
+		err := checkConfigPath("socket_path", path)
+		assert.ErrorContains(t, err, "socket_path", name)
+		assert.ErrorContains(t, err, "is not an absolute and clean path", name)
+	}
+}
+
+func TestCheckMonitorPaths(t *testing.T) {
+	t.Parallel()
+	t.Run("unset paths are valid", func(t *testing.T) {
+		t.Parallel()
+		assert.NoError(t, checkMonitorPaths(types.MonitorConfig{}))
+	})
+
+	t.Run("absolute and clean paths are valid", func(t *testing.T) {
+		t.Parallel()
+		mon := types.MonitorConfig{
+			BinaryPath: "/usr/bin/qemu-system-x86_64",
+			SocketPath: "/run/urunc/qmp.sock",
+			HostLibs:   []string{"/lib", "/usr/lib"},
+		}
+		assert.NoError(t, checkMonitorPaths(mon))
+	})
+
+	t.Run("the error names the invalid field", func(t *testing.T) {
+		t.Parallel()
+		err := checkMonitorPaths(types.MonitorConfig{BinaryPath: "qemu-system-x86_64"})
+		assert.EqualError(t, err, `path "qemu-system-x86_64" is not an absolute and clean path`)
+
+		mon := types.MonitorConfig{
+			BinaryPath: "/usr/bin/qemu-system-x86_64",
+			SocketPath: "qmp.sock",
+		}
+		err = checkMonitorPaths(mon)
+		assert.EqualError(t, err, `socket_path "qmp.sock" is not an absolute and clean path`)
+
+		mon.SocketPath = "/run/urunc/qmp.sock"
+		mon.HostLibs = []string{"/lib", "/usr/lib/"}
+		err = checkMonitorPaths(mon)
+		assert.EqualError(t, err, `host_libs "/usr/lib/" is not an absolute and clean path`)
 	})
 }
 

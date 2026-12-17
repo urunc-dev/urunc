@@ -1,0 +1,213 @@
+/*
+ * The menus of the tabs
+ */
+
+/* The tab bar does not clip the menus */
+.md-tabs,
+.md-tabs__list {
+  overflow: visible;
+}
+
+.md-tabs__list {
+  contain: none;
+}
+
+.md-tabs__item--menu {
+  position: relative;
+}
+
+/* A small arrow marks a tab with a menu */
+.md-tabs__item--menu > .md-tabs__link::after {
+  align-self: center;
+  border: 0.2rem solid transparent;
+  border-top-color: currentColor;
+  content: "";
+  margin: 0.2rem 0 0 0.3rem;
+}
+
+/* On focus the arrow of a tab with a menu turns orange and stands on a
+ * short rule, as a hint to press the down arrow key */
+.md-tabs__item--menu > .md-tabs__link:focus-visible::after {
+  background: linear-gradient(var(--md-accent-fg-color), var(--md-accent-fg-color))
+    50% 100% / 100% 0.1rem no-repeat border-box;
+  border-top-color: var(--md-accent-fg-color);
+}
+
+/* The menu continues the header, so the menu takes the header colors. A
+ * line and a clear shadow lift the menu off the sidebar below it. */
+.urunc-menu {
+  background-color: var(--md-primary-fg-color);
+  border: 0.05rem solid var(--urunc-line);
+  border-top: 0;
+  box-shadow: 0 0.6rem 1.6rem #0000004d, 0 0.1rem 0.2rem #00000026;
+  color: var(--md-primary-bg-color);
+  font-size: 0.7rem;
+  left: 0;
+  list-style: none;
+  margin: 0;
+  min-width: 11rem;
+  opacity: 0;
+  padding: 0.3rem 0 0.4rem;
+  position: absolute;
+  top: 100%;
+  /* A closed menu sits above the window, so a closed menu is never under
+   * the pointer */
+  transform: translateY(-100vh);
+  /* The menu stays for a moment after the pointer leaves, so a pointer
+   * that cuts the corner on its way into the menu does not close it */
+  transition: opacity 0.15s 0.1s, visibility 0s 0.25s, transform 0s 0.25s;
+  visibility: hidden;
+  white-space: normal;
+  z-index: 1;
+}
+
+/* The default shadow does not show on the dark page, so the menu takes a
+ * deeper shadow */
+@media screen {
+  [data-md-color-scheme="slate"] .urunc-menu {
+    box-shadow: 0 0.6rem 1.6rem #000000a6, 0 0.1rem 0.3rem #00000073;
+  }
+}
+
+/* The menu opens when the pointer rests on the label of the tab, not on
+ * the empty part of the tab around the label. The delay keeps the menu
+ * closed when the pointer only crosses the label. Only a device that
+ * hovers opens the menu this way. A touch screen would count a tap as a
+ * hover, so on a touch screen the script opens the menu. */
+@media (hover: hover) {
+  .md-tabs__item--menu > .md-tabs__link:hover ~ .urunc-menu,
+  .urunc-menu:hover {
+    opacity: 1;
+    transform: none;
+    transition-delay: 0.2s;
+    visibility: visible;
+  }
+}
+
+/* The script sets the open class for touch and for the keyboard. The class
+ * opens the menu at once, even while the pointer rests on the label, so
+ * the rule matches the weight of the hover rule above. */
+.md-tabs__item--menu.urunc-menu-open > .md-tabs__link ~ .urunc-menu {
+  opacity: 1;
+  transform: none;
+  transition-delay: 0s;
+  visibility: visible;
+}
+
+/* An open menu reaches up to the label of its tab, so the pointer can move
+ * from the label into the menu */
+.urunc-menu::before {
+  bottom: 100%;
+  content: "";
+  height: 0.75rem;
+  left: 0;
+  position: absolute;
+  right: 0;
+}
+
+/* The script closes the menu after a click on one of its links */
+[data-urunc-menu="closed"]
+  .md-tabs__item--menu:hover:not(.urunc-menu-open) > .urunc-menu {
+  opacity: 0;
+  transform: translateY(-100vh);
+  transition: none;
+  visibility: hidden;
+}
+
+.urunc-menu ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.urunc-menu :is(.urunc-menu__link, .urunc-menu__title) {
+  color: inherit;
+  display: block;
+  padding: 0.3rem 0.6rem;
+}
+
+/* A group title is small and mono, so the title reads as a label and
+ * not as one more page */
+.urunc-menu .urunc-menu__title {
+  color: var(--urunc-kicker);
+  font-family: var(--md-code-font-family);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+/* A group title that opens a page ends in the arrow of the claims, so the
+ * title reads as a link */
+.urunc-menu a.urunc-menu__title::after {
+  content: "\2192";
+  margin-left: 0.4rem;
+}
+
+/* The first entry opens the page of the section, so a line sets it apart
+ * from the pages below it */
+.urunc-menu > li:first-child > .urunc-menu__link {
+  border-bottom: 0.05rem solid var(--urunc-line);
+  font-weight: 700;
+  margin-bottom: 0.3rem;
+}
+
+.urunc-menu a:is(:hover, :focus-visible) {
+  background-color: var(--md-accent-fg-color--transparent);
+  color: var(--md-accent-fg-color);
+}
+
+/* The ring sits a little inside the link, so the ring of an entry in the
+ * right column does not touch the edge of the panel */
+.urunc-menu a:focus-visible {
+  outline: 0.1rem solid var(--md-accent-fg-color);
+  outline-offset: -0.15rem;
+}
+
+/* The current page takes the orange rule of the sidebar and keeps the
+ * color of the text, so the mark differs from the color of a hover */
+.urunc-menu .urunc-menu__link--active {
+  box-shadow: inset 0.1rem 0 var(--urunc-orange);
+}
+
+/* The groups of a section fill two columns: the first group on the left
+ * and the other groups on the right. The last row takes the spare height
+ * of the left column, so the groups on the right stay together. */
+.urunc-menu--groups {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: auto auto 1fr;
+  width: 24rem;
+}
+
+/* The page of the section spans both columns, so the line below it runs
+ * across the menu and both columns start below it */
+.urunc-menu--groups > li:first-child:not(.urunc-menu__group) {
+  grid-column: 1 / -1;
+}
+
+.urunc-menu--groups > .urunc-menu__group {
+  grid-column: 2;
+}
+
+.urunc-menu--groups > li:first-child:not(.urunc-menu__group) + .urunc-menu__group {
+  grid-column: 1;
+  grid-row: 2 / -1;
+}
+
+/* A margin separates a group from the links above it. The group at the top
+ * of each column drops the margin, so the two columns start on one line. */
+.urunc-menu__group {
+  margin-top: 0.3rem;
+}
+
+.urunc-menu--groups > li:first-child:not(.urunc-menu__group) + .urunc-menu__group,
+.urunc-menu--groups > li:first-child:not(.urunc-menu__group) + .urunc-menu__group
+  + .urunc-menu__group {
+  margin-top: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .urunc-menu {
+    transition: none;
+  }
+}

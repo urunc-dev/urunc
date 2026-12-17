@@ -17,7 +17,7 @@ explains how the project is run.
 
 `urunc` and its leadership embrace the following values:
 
-* Openness: Communication and decision-making happens in the open and is
+* Openness: Communication and decision-making happen in the open and are
   discoverable for future reference. As much as possible, all discussions and
   work take place in public forums and open repositories.
 
@@ -25,7 +25,7 @@ explains how the project is run.
   submit contributions, which will be considered on their merits.
 
 * Community over Product or Company: Sustaining and growing our community takes
-  priority over shipping code or sponsors' organizational goals.  Each
+  priority over shipping code or sponsors' organizational goals. Each
   contributor participates in the project as an individual.
 
 * Inclusivity: We innovate through different perspectives and skill sets, which
@@ -42,7 +42,7 @@ There are several roles relevant to `urunc`'s governance:
 ### Contributor
 
 A Contributor to `urunc` is someone who has contributed to the project (e.g. code,
-docs, CI) within the last 12 months. Contributors have read only access to the
+docs, CI) within the last 12 months. Contributors have read-only access to the
 urunc repositories on GitHub.
 
 ### Maintainer
@@ -74,16 +74,16 @@ is the governing body for the project.
 
 To become a Maintainer you need to demonstrate the following:
 
-  * commitment to the project:
+* commitment to the project:
     * actively participate in meetings, discussions, contributions, code and
       documentation reviews for at least 6 months,
     * perform reviews for at least 3 non-trivial pull requests,
     * contribute 3 non-trivial pull requests and have them merged,
-  * ability to write quality code and/or documentation,
-  * ability to collaborate with the team,
-  * understanding of how the team works (policies, processes for testing and
+* ability to write quality code and/or documentation,
+* ability to collaborate with the team,
+* understanding of how the team works (policies, processes for testing and
     code review, etc),
-  * understanding of the project's code base and coding / documentation
+* understanding of the project's code base and coding / documentation
     style.
 
 A new Maintainer must be proposed by an established Contributor and/or an
@@ -118,10 +118,11 @@ and can be rapidly returned to Maintainer status if their availability changes.
 team](https://github.com/orgs/urunc-dev/teams/admins)) have admin access to the
 `urunc` repo, allowing them to do actions like changing the branch protection
 rules for repositories, deleting a repository and managing the access of others.
-The Admin group is intentionally kept small, however, individuals can
+The Admin group is intentionally kept small. However, individuals can
 be granted temporary admin access to carry out tasks, like creating a secret
 that is used in a particular CI infrastructure.
 The Admin list is reviewed and updated twice a year and typically contains:
+
 - A subset of the maintainer team
 - Optionally, some specific people that the Maintainers agree on adding for a
   specific purpose (e.g. to manage the CI)
@@ -142,7 +143,7 @@ accused of a CoC violation.
 ## CNCF Resources
 
 Any Maintainer may suggest a request for CNCF resources, either in the [mailing
-list](mailto:cncf-urunc-maintainers@lists.cncf.io), or during a meeting.  A
+list](mailto:cncf-urunc-maintainers@lists.cncf.io), or during a meeting. A
 simple majority of Maintainers approves the request.  The Maintainers may also
 choose to delegate working with the CNCF to non-Maintainer community members,
 who will then be added to the [CNCF's Maintainer
@@ -160,7 +161,7 @@ Maintainers to work with the CNCF Code of Conduct Committee in resolving it.
 
 The Maintainers will appoint a Security Response Team to handle security reports.
 This committee may simply consist of the Maintainer Council themselves.  If this
-responsibility is delegated, the Maintainers will appoint a team of at least two 
+responsibility is delegated, the Maintainers will appoint a team of at least two
 contributors to handle it. The Maintainers will review who is assigned to this
 at least once a year.
 
@@ -169,15 +170,15 @@ holes and breaches according to the [security policy](./security.md).
 
 ## Voting
 
-While most business in `urunc` is conducted by "[lazy consensus](https://community.apache.org/committers/lazyConsensus.html)", 
+While most business in `urunc` is conducted by "[lazy consensus](https://community.apache.org/committers/lazyConsensus.html)",
 periodically the Maintainers may need to vote on specific actions or changes.
 A vote can be taken on [the developer mailing list](mailto:dev@urunc.io) or
-[the private Maintainer mailing list](mailto:dev-priv@urunc.io) for security or conduct matters.  
-Votes may also be taken at [the developer meeting](./meetings.md). Any Maintainer may
+[the private Maintainer mailing list](mailto:dev-priv@urunc.io) for security or conduct matters.
+Votes may also be taken at [the developer meeting](../community.md#community-and-meetings). Any Maintainer may
 demand a vote be taken.
 
 Most votes require a simple majority of all Maintainers to succeed, except where
-otherwise noted. Two-thirds majority votes mean at least two-thirds of all 
+otherwise noted. Two-thirds majority votes mean at least two-thirds of all
 existing maintainers.
 
 ## Modifying this Charter

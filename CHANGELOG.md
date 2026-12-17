@@ -1,3 +1,73 @@
+# v0.8.2
+
+## What's Changed
+
+### Security
+
+This release includes fixes for the following security issues (both pending
+identification numbers):
+* [GHSA-8x6f-qjp4-6xpq](https://github.com/urunc-dev/urunc/security/advisories/GHSA-8x6f-qjp4-6xpq)
+  Host file tampering and code execution as the monitor process through symlinks in nested volumes
+* [GHSA-8pv3-p668-qqw8](https://github.com/urunc-dev/urunc/security/advisories/GHSA-8pv3-p668-qqw8)
+  Host block device corruption through device nodes in the container image
+
+### New features
+
+* Proper support for [hyperlight-unikraft](https://github.com/hyperlight-dev/hyperlight-unikraft) through its `hluk` CLI
+* Resume a `hluk` snapshot instead of booting the guest, through the new `com.urunc.unikernel.snapshot` annotation
+* Networking for `hluk` guests
+* Ship and install `hluk` through `urunc-deploy`
+* Pass the container's host name in Linux's kernel boot parameters
+
+### Breaking changes
+
+* The new `host_libs` field lists the host libraries that `urunc` mounts in the monitor's execution environment, for every monitor and extra binary. Nothing is mounted by default
+* The `data_files` field replaces the `data_path` field of a monitor and lists the host paths of Qemu's data files. Nothing is mounted by default
+* Fail on invalid urunc configuration files
+* Pass the application command to `urunit` through its config in Linux guests
+
+### Internals
+
+* Migrate the urunc shim to containerd v2 and task API v3 with backwards compatibility
+* Check the monitor's resources at `urunc create`, before changing the host
+* Do not mount host kernel filesystems to the container's shared rootfs, copy only regular files from bind mounts into the guest rootfs
+* Proper recognition of bind mounts through the spec's options
+* Set the gateway in Hermit's boot arguments
+* Run the hooks sequentially, in the listed order
+* Perform the network cleanup in `urunc delete`
+* Rely on the seccomp filter of Solo5-hvt and drop the extra filter of `urunc`
+* Fix linting issues
+* Bound the cleanup `kubectl` calls of `urunc-deploy` with a timeout
+* Share the Solo5 command line between hvt and spt
+* Update Go to v1.27.3 and the Go dependencies
+
+### CI/CD
+
+* Add fuzz targets for `urunc.json`, `patchConfigJSON` and `fetchUruncAnnotations`, and a `make fuzz` target
+* Fuzz nightly with ClusterFuzzLite, prune the corpus and upload the results to code scanning
+* Keep the versions of the end-to-end environment in one place, take the Go version from `go.mod` and run every job on Ubuntu 24.04
+* Build the `urunc-deploy` image from the checked-out source
+* Add a Makefile target to build the `urunc-deploy` image locally
+* Install the monitors from monitors-build releases
+* Fix the build and the signatures of the `urunc-deploy` images, rebuild them on `go.mod` and `go.sum` changes, and test that `hluk` boots a guest
+* Harden the workflows: drop unused permissions and persisted checkout credentials, expand inputs through the environment, lint every commit of a pull request, stop test checks from ignoring errors, merge only on approvals from writers and push with the `urunc-bot` token
+* Update golangci-lint to v2.15 and the GitHub actions
+
+### Documentation
+
+* Update the Knative tutorial and deployment manifests
+* Update the installation page with the instructions for the monitors-build repository
+* Add an `ADOPTERS.md` file with the first entries
+* Update the kind tutorial
+* Rework the site: new theme, pages grouped in tabs with an overview, a landing page, new figures and recorded examples
+* Add a page of benchmarks and tutorials for AI agents
+* Correct the content of the pages against the code and fix broken links and anchors
+* Update and shorten the README
+
+**Full Changelog**: https://github.com/urunc-dev/urunc/compare/v0.8.1...v0.8.2
+
+# Previous Releases:
+
 # v0.8.1
 
 ## What's Changed

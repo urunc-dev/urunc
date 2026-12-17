@@ -22,20 +22,24 @@ package unikontainers
 import (
 	"errors"
 	"fmt"
+	"io"
 	"math"
 	"os"
 	"path/filepath"
 	"slices"
 
 	"github.com/containerd/containerd/v2/core/mount"
-	securejoin "github.com/cyphar/filepath-securejoin"
 	"github.com/moby/sys/userns"
 	"golang.org/x/sys/unix"
 
 	"github.com/opencontainers/runtime-spec/specs-go"
+	"github.com/urunc-dev/urunc/pkg/unikontainers/internal/confinedfd"
 )
 
-var ErrNotRegularFile = errors.New("not a regular file")
+// errSourceNotRegular reports a bind mount source with no content to copy.
+// copyMountfiles skips such a source. A target that is not a regular file is
+// confinedfd.ErrNotRegular instead, and it aborts the copy.
+var errSourceNotRegular = errors.New("the bind mount source is not a regular file")
 
 // setupDevices creates every device from the list inside monitor's rootfs
 func setupDevices(monRootfs string, devices []specs.LinuxDevice, needsTAP bool) error {
@@ -133,27 +137,40 @@ func setupDev(monRootfs string, dev specs.LinuxDevice) error {
 	return nil
 }
 
-// fileFromHost copies a file from the host's rootfs into monRootfs, preserving
-// the original file's permissions and ownership. If target is empty, the file
-// is placed at the same path it has on the host.
-// A copy is preferred for monitor binaries: none of the monitor processes share
-// memory with other processes of the same monitor, at the cost of being slower
-// and consuming more space. Only regular files can be copied; for anything
-// else (a directory, socket, FIFO or device node) it returns ErrNotRegularFile.
-func fileFromHost(monRootfs string, hostPath string, target string) error {
-	// Get the info of the original file
-	var fileInfo unix.Stat_t
-	err := unix.Stat(hostPath, &fileInfo)
+// fileFromHost copies a regular file of the host into the container rootfs,
+// with the permissions and the ownership of the original file.
+//
+// The source and the target fail in different ways. A source that is not a
+// regular file, such as a directory, socket, FIFO or device node, has no
+// content to copy, and fileFromHost skips it with errSourceNotRegular. The
+// image controls the target instead. An existing target that is not a regular
+// file is an error that wraps confinedfd.ErrNotRegular, so the caller does not
+// skip it.
+//
+// Arguments:
+//   - rootfs: the container rootfs.
+//   - hostPath: the file to copy, on the host.
+//   - target: the path of the copy inside rootfs. If target is empty, the copy
+//     is placed at hostPath inside rootfs.
+//
+// Returns:
+//   - errSourceNotRegular when hostPath is not a regular file.
+//   - another error when hostPath can not be read, or when the target can not
+//     be opened, created or written.
+func fileFromHost(rootfs string, hostPath string, target string) error {
+	// Only a regular file has content to copy: a directory would need a
+	// recursive copy, opening a FIFO blocks, opening a socket fails with ENXIO
+	// and reading a device like /dev/urandom never ends. OpenHostWithStat
+	// checks the opened inode. The mode, the owner and the size also come
+	// from that inode.
+	source, fileInfo, err := confinedfd.OpenHostWithStat(hostPath)
+	if errors.Is(err, confinedfd.ErrNotRegular) {
+		return errSourceNotRegular
+	}
 	if err != nil {
 		return err
 	}
-
-	// Only a regular file has content to copy: a directory would need a
-	// recursive copy, opening a FIFO blocks, opening a socket fails with ENXIO
-	// and reading a device like /dev/urandom never ends.
-	if (fileInfo.Mode & unix.S_IFMT) != unix.S_IFREG {
-		return ErrNotRegularFile
-	}
+	defer source.Close()
 
 	if target == "" {
 		// Set the correct path
@@ -162,28 +179,67 @@ func fileFromHost(monRootfs string, hostPath string, target string) error {
 			return fmt.Errorf("failed to get relative path of %s to /: %w", hostPath, err)
 		}
 	}
-	dstPath, err := securejoin.SecureJoin(monRootfs, target)
-	if err != nil {
-		return fmt.Errorf("failed to resolve target %s: %w", target, err)
-	}
 
-	err = copyFile(hostPath, dstPath)
+	dst, err := openCopyTarget(rootfs, target)
+	if err != nil {
+		return fmt.Errorf("failed to open target %s: %w", target, err)
+	}
+	defer dst.Close()
+
+	// The copy stops at the size from the stat, even if the file grows.
+	_, err = io.CopyN(dst, source, fileInfo.Size)
 	if err != nil {
 		return fmt.Errorf("failed to copy file %s: %w", hostPath, err)
 	}
 
 	// Set up the permissions and ownership to match the original file.
-	err = unix.Chmod(dstPath, fileInfo.Mode)
+	err = unix.Fchmod(int(dst.Fd()), fileInfo.Mode)
 	if err != nil {
-		return fmt.Errorf("failed to chmod %s: %w", dstPath, err)
+		return fmt.Errorf("failed to chmod %s: %w", target, err)
 	}
 
-	err = os.Chown(dstPath, int(fileInfo.Uid), int(fileInfo.Gid))
+	err = dst.Chown(int(fileInfo.Uid), int(fileInfo.Gid))
 	if err != nil {
-		return fmt.Errorf("failed to chown %s: %w", dstPath, err)
+		return fmt.Errorf("failed to chown %s: %w", target, err)
 	}
 
 	return nil
+}
+
+// openCopyTarget opens the target of a copy inside the container rootfs for
+// writing.
+//
+// Arguments:
+//   - rootfs: the container rootfs.
+//   - target: the target inside rootfs. A symlink at target resolves inside
+//     rootfs, as the guest resolves it. An existing target is truncated, and
+//     a missing target is created with its parent directories.
+//
+// Returns:
+//   - the target, open for writing.
+//   - an error when the target exists and is not a regular file, or when the
+//     target can not be opened or created.
+func openCopyTarget(rootfs string, target string) (*os.File, error) {
+	// Images link files like /etc/resolv.conf to a missing file.
+	// resolveInRootfs finds the missing file, which Create can not do through
+	// the symlink. The fd-based calls below keep the lookup inside rootfs.
+	resolved, err := resolveInRootfs(rootfs, target)
+	if err != nil {
+		return nil, err
+	}
+
+	root, err := confinedfd.OpenRoot(rootfs)
+	if err != nil {
+		return nil, err
+	}
+	defer root.Close()
+
+	dst, err := confinedfd.OpenAt(root, resolved, os.O_WRONLY|os.O_TRUNC)
+	if !errors.Is(err, os.ErrNotExist) {
+		return dst, err
+	}
+
+	return confinedfd.Create(root, resolved, os.O_WRONLY, 0o644)
 }
 
 // mapRootfsPropagationFlag retrieves the propagation flags of the rootfs
@@ -380,12 +436,13 @@ func applyMounts(rootfsPath string, mounts []specs.Mount) error {
 
 // applyMount mounts a single entry under rootfsPath.
 func applyMount(rootfsPath string, m specs.Mount) error {
-	target, err := securejoin.SecureJoin(rootfsPath, m.Destination)
+	dest, err := resolveInRootfs(rootfsPath, m.Destination)
 	if err != nil {
 		return fmt.Errorf("failed to resolve mount target %s: %w", m.Destination, err)
 	}
+	target := filepath.Join(rootfsPath, dest)
 
-	err = createMountPoint(target, m)
+	err = createMountPoint(rootfsPath, dest, m)
 	if err != nil {
 		return fmt.Errorf("failed to create mount target %s: %w", target, err)
 	}
@@ -533,39 +590,43 @@ func onlyBindMounts(mounts []specs.Mount) ([]specs.Mount, error) {
 	return result, nil
 }
 
-// createMountPoint creates the mountpoint of a mount.
-func createMountPoint(target string, m specs.Mount) error {
+// createMountPoint creates the mount point of a mount inside rootfsPath and
+// keeps an existing one. The mount point can be a path of the image.
+// openMountpoint looks the path up on an O_PATH fd, so a FIFO or a device node
+// at the path is never opened for I/O.
+//
+// Arguments:
+//   - rootfsPath: the path of the rootfs that holds the mount point.
+//   - dest: the mount point inside rootfsPath. dest is absolute and clean.
+//   - m: the mount. A bind mount of anything but a directory gets an empty
+//     file as mount point. Every other mount gets a directory.
+//
+// Returns:
+//   - an error when stat fails on the source of a bind mount, or when the
+//     mount point can not be looked up or created.
+func createMountPoint(rootfsPath string, dest string, m specs.Mount) error {
+	isDir := true
 	if isBindMount(m) {
 		var st unix.Stat_t
 		err := unix.Stat(m.Source, &st)
 		if err != nil {
 			return fmt.Errorf("failed to stat mount source %s: %w", m.Source, err)
 		}
-		if st.Mode&unix.S_IFMT != unix.S_IFDIR {
-			dstDir := filepath.Dir(target)
-			err := os.MkdirAll(dstDir, 0755)
-			if err != nil {
-				return fmt.Errorf("failed to create directory %s: %w", dstDir, err)
-			}
-			fd, err := unix.Open(target, unix.O_CREAT, 0644)
-			if err != nil {
-				return fmt.Errorf("failed to create file %s: %w", target, err)
-			}
-			err = unix.Close(fd)
-			if err != nil {
-				return fmt.Errorf("failed to close file %s: %w", target, err)
-			}
-
-			return nil
-		}
+		isDir = st.Mode&unix.S_IFMT == unix.S_IFDIR
 	}
 
-	err := os.MkdirAll(target, 0755)
+	root, err := confinedfd.OpenRoot(rootfsPath)
 	if err != nil {
-		return fmt.Errorf("failed to create directory %s: %w", target, err)
+		return err
+	}
+	defer root.Close()
+
+	mountpoint, err := openMountpoint(root, dest, isDir)
+	if err != nil {
+		return err
 	}
 
-	return nil
+	return mountpoint.Close()
 }
 
 // splitMountOptions splits a mount's options into three groups: the options

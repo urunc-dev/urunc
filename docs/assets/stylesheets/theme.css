@@ -1,197 +1,491 @@
 /*
- * urunc Custom Theme Styling for MkDocs Material
+ * Main theme
+ *
+ * Palette, as in the logo: navy #001524, teal #15616d, orange #ff7d00 and
+ * off-white #fafaff.
  */
 
-/* =======================
-   Light Theme: urunc
-   ======================= */
-[data-md-color-scheme="urunc"] {
-  --md-primary-fg-color: #fafaff;
-  --md-primary-fg-color--light: #001524;
-  --md-primary-fg-color--dark: #001524;
-  --md-primary-bg-color: #001524;
-  --md-primary-bg-color--light: #001524;
-  --md-primary-bg-color--dark: #001524;
+:root {
+  --urunc-navy: #001524;
+  --urunc-teal: #15616d;
+  --urunc-orange: #ff7d00;
+  --urunc-paper: #fafaff;
 
-  --md-accent-fg-color: #ff7d00;
-  --md-accent-fg-color--transparent: hsla(32, 100%, 55%, 0.1);
+  /* Orange for the text of hovered links. The logo orange has a contrast of
+   * 2.6:1 on white, so text takes a darker orange (4.8:1) in the light scheme.
+   * The lighter orange is for orange text in the dark scheme. */
+  --urunc-orange-dark: #b35900;
+  --urunc-orange-light: #ffb066;
+
+  /* Links in the dark scheme: the light teal of the figure titles (10:1 on
+   * the paper). A link of the text turns a paler teal under the pointer. */
+  --urunc-link-dark: #8fd0c4;
+  --urunc-link-dark-hover: #d6f0eb;
+
+  /* Corners are slightly rounded, as the frames of the drawings */
+  --urunc-radius: 6px;
+  --urunc-radius-lg: 10px;
+}
+
+/* The primary color is the deep teal of the hero. The header does not
+ * take the primary color: see the rules of the header below. The root
+ * holds the light colors too, so print falls back to the light scheme of
+ * the theme, also from the dark scheme. */
+:root,
+[data-md-color-scheme="urunc"] {
+  --md-primary-fg-color: #125762;
+  --md-primary-fg-color--light: var(--urunc-teal);
+  --md-primary-fg-color--dark: #0e4650;
+  --md-primary-bg-color: var(--urunc-paper);
+  --md-primary-bg-color--light: #fafaffb3;
+  --md-primary-bg-color--dark: var(--urunc-paper);
+
+  --md-accent-fg-color: var(--urunc-orange-dark);
+  --md-accent-fg-color--transparent: hsla(29, 100%, 50%, 0.1);
+
+  --md-typeset-a-color: var(--urunc-teal);
 
   --md-footer-logo-dark-mode: none;
   --md-footer-logo-light-mode: block;
 }
 
-/* =======================
-   Dark Theme: Slate
-   ======================= */
+/* The highlight of a search term takes the orange of the palette. The dark
+ * scheme keeps the same strength, since a stronger orange on the dark paper
+ * lowers the contrast of links and code below 4.5:1. */
+:root,
+[data-md-color-scheme="urunc"],
 [data-md-color-scheme="slate"] {
-  --md-primary-fg-color: #001524;
-  --md-primary-fg-color--light: #841a6b;
-  --md-primary-fg-color--dark: #001524;
-  --md-primary-bg-color: #fff3f0;
-
-  --md-accent-fg-color: #ff7d00;
-  --md-accent-fg-color--transparent: hsla(32, 100%, 55%, 0.1);
-
-  --md-footer-logo-dark-mode: block;
-  --md-footer-logo-light-mode: none;
+  --md-typeset-mark-color: rgb(255 125 0 / 28%);
 }
 
-/* =======================
-   Logo Sizing
-   ======================= */
-.md-nav__title .md-nav__button.md-logo img {
-  height: 2rem;
-}
+/* The dark scheme is one material: the teal-black paper of the home page.
+ * The surfaces, the code and the gray text take their tint from the paper. */
+@media screen {
+  [data-md-color-scheme="slate"] {
+    --md-hue: 190;
+    --md-default-bg-color: #10272c;
+    --md-default-bg-color--light: #10272c8a;
+    --md-default-bg-color--lighter: #10272c42;
+    --md-default-bg-color--lightest: #10272c12;
+    --md-code-bg-color: #17343a;
+    --md-code-bg-color--light: #17343ae6;
+    --md-code-bg-color--lighter: #17343a8a;
+    --md-code-hl-color: #4fa3b0;
+    --md-code-hl-color--light: #4fa3b021;
+    --md-typeset-kbd-border-color: #10272c;
 
-#logo_light_mode {
-  display: var(--md-footer-logo-light-mode);
-}
+    --urunc-line: #2f4f56;
+    --urunc-surface: #152f35;
+    --urunc-track: #1c3d43;
+    --md-primary-fg-color: #0a353d;
+    --md-primary-fg-color--light: var(--urunc-teal);
+    --md-primary-fg-color--dark: #072a31;
+    --md-primary-bg-color: var(--urunc-paper);
+    --md-primary-bg-color--light: #fafaffb3;
 
-#logo_dark_mode {
-  display: var(--md-footer-logo-dark-mode);
-}
+    /* Links are teal, so orange keeps one meaning: urunc and its change */
+    --md-accent-fg-color: var(--urunc-link-dark);
+    --md-accent-fg-color--transparent: #8fd0c41a;
+    --md-accent-bg-color: var(--urunc-navy);
 
-/* =======================
-   Breadcrumb Styling
-   ======================= */
-:root {
-  --md-path-icon: url('data:image/svg+xml;charset=utf-8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M8.59 16.58 13.17 12 8.59 7.41 10 6l6 6-6 6z"/></svg>');
-}
+    --md-typeset-a-color: var(--urunc-link-dark);
 
-.md-path {
-  font-size: 0.75rem;
-  margin: 0 0.8rem;
-  overflow: auto;
-  padding-top: 1.2rem;
-}
-
-.md-path:not([hidden]) {
-  display: block;
-}
-
-@media screen and (min-width: 76.25em) {
-  .md-path {
-    margin: 0 1.2rem;
+    --md-footer-logo-dark-mode: block;
+    --md-footer-logo-light-mode: none;
   }
 }
 
-.md-path__list {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-  list-style: none;
-  margin: 0;
-  padding: 0;
+/* The teal of the accent is the teal of the links, so a link of the text
+ * takes a paler teal under the pointer */
+@media screen {
+  [data-md-color-scheme="slate"] .md-typeset a:is(:focus, :hover) {
+    color: var(--urunc-link-dark-hover);
+  }
 }
 
-.md-path__item:not(:first-child) {
-  display: inline-flex;
-  gap: 0.25rem;
-  white-space: nowrap;
+/* The footer is a teal-black, the sheet below the teal bands of the page.
+ * The faint text of the footer is lighter, for contrast. */
+.md-footer {
+  --md-footer-bg-color: #072a30;
+  --md-footer-bg-color--dark: #052126;
+  --md-footer-fg-color--lighter: #fafaffa6;
 }
 
-.md-path__item:not(:first-child)::before {
-  content: "";
-  width: 0.8rem;
-  height: 0.8rem;
-  display: inline;
-  background-color: var(--md-default-fg-color--lighter);
-  mask-image: var(--md-path-icon);
-  -webkit-mask-image: var(--md-path-icon);
+@media screen {
+  [data-md-color-scheme="slate"] .md-footer {
+    --md-footer-bg-color: #041a1e;
+    --md-footer-bg-color--dark: #031518;
+  }
 }
 
-.md-path__link {
-  display: flex;
-  align-items: center;
-  color: var(--md-default-fg-color--light);
+/* The mark of the logo is teal, so the logo needs a header that is not
+ * teal. The header, its menus and the top of the drawer are the paper of
+ * the page in the light scheme and a teal-black in the dark scheme. */
+[data-md-color-scheme="urunc"] .md-header,
+[data-md-color-scheme="urunc"] .md-nav__title[for="__drawer"],
+[data-md-color-scheme="urunc"] .md-nav__source {
+  --md-primary-fg-color: var(--md-default-bg-color);
+  --md-primary-fg-color--dark: var(--urunc-track);
+  --md-primary-bg-color: var(--urunc-navy);
+  --md-primary-bg-color--light: #001524b3;
 }
 
-.md-path__link:hover,
-.md-path__link:focus {
-  color: var(--md-accent-fg-color);
+@media screen {
+  [data-md-color-scheme="slate"] .md-header,
+  [data-md-color-scheme="slate"] .md-nav__title[for="__drawer"],
+  [data-md-color-scheme="slate"] .md-nav__source {
+    --md-primary-fg-color: #06191d;
+    --md-primary-fg-color--dark: #041316;
+  }
 }
 
-/* =======================
-   Permalink Anchor Styling
-   ======================= */
-.md-typeset .headerlink {
-  font-size: 1rem;
-  display: inline-block;
-  vertical-align: middle;
+/* Links, kickers and lines in the header and its menus take the colors of
+ * the text of the page in the light scheme */
+.md-header {
+  --md-accent-fg-color: var(--urunc-orange-dark);
+  --md-accent-fg-color--transparent: #15616d14;
+  --md-typeset-a-color: var(--urunc-orange-dark);
+  --urunc-kicker: var(--urunc-teal);
 }
 
-/* =======================
-   Code Block Styling
-   ======================= */
-.language-console span.gp {
-  user-select: none;
-  -webkit-user-select: none;
-  pointer-events: none;
+/* The dark header takes light colors, for contrast on the teal-black */
+@media screen {
+  [data-md-color-scheme="slate"] .md-header {
+    --md-accent-fg-color: var(--urunc-orange-light);
+    --md-accent-fg-color--transparent: #fafaff14;
+    --md-typeset-a-color: var(--urunc-orange-light);
+    --urunc-kicker: #b8dde2;
+    --urunc-line: #fafaff2e;
+  }
 }
 
-/* =======================
-   General Typography (Optional)
-   ======================= */
+/* A line ends the header, as the header has the color of the page */
+.md-header {
+  box-shadow: 0 0.05rem var(--urunc-line);
+}
+
+.md-header--shadow {
+  box-shadow: 0 0.05rem var(--urunc-line), 0 0.2rem 0.4rem #0000001a;
+}
+
+/* Material draws the progress bar of instant navigation in the text color
+ * of the primary color. The light header is paper, so the bar is orange. */
+.md-progress {
+  background: var(--urunc-orange);
+}
+
+/* The search box is a tinted field with a line, on the light header */
+@media screen and (min-width: 60em) {
+  [data-md-color-scheme="urunc"] .md-search__form {
+    background-color: var(--urunc-track);
+    box-shadow: inset 0 0 0 0.05rem var(--urunc-line);
+  }
+
+  [data-md-color-scheme="urunc"] .md-search__form:hover {
+    background-color: #e3eaed;
+  }
+}
+
+/* The hint above the search results sits on a tinted bar, so the light
+ * gray of the theme has too little contrast */
+.md-search-result__meta {
+  color: var(--md-default-fg-color);
+}
+
+/* The arrow keys move the focus through the results. A ring marks the
+ * result that Enter opens, as on the other controls of the site. */
+.md-search-result .md-search-result__link:focus-visible {
+  outline: 0.1rem solid var(--md-accent-fg-color);
+  outline-offset: -0.1rem;
+}
+
+/* The logo holds the name of the project, so the header does not repeat
+ * the name next to the logo. The title of the page still takes the place
+ * when the page scrolls. The logo shows at every width, next to the menu
+ * button on small screens, so the header looks the same at every width. */
+.md-header__title > .md-header__ellipsis > .md-header__topic:first-child {
+  visibility: hidden;
+}
+
+/* On phones the 44px buttons leave little room, so a page title would be
+ * cut. The header keeps the logo alone, and the page shows its title. The
+ * hidden title keeps a small margin, so the header fits a 320px screen. */
+@media screen and (max-width: 29.984375em) {
+  .md-header .md-header__title {
+    margin-left: 0.4rem;
+    visibility: hidden;
+  }
+}
+
+.md-header__button.md-logo {
+  display: block;
+}
+
+.md-header__button[for="__drawer"] {
+  order: -1;
+}
+
+/* On phones the buttons of the header are 44px targets. The header keeps
+ * its height. */
+@media screen and (max-width: 37.484375em) {
+  .md-header__button {
+    margin-block: 0.1rem;
+    padding: 0.5rem;
+  }
+}
+
+/*
+ * Logo
+ */
+
+/* The logo is the horizontal color logo of the CNCF artwork. The file has
+ * a margin around the logo, so the image fills the height of the header. */
+.md-header__button.md-logo {
+  margin-block: 0;
+  padding-block: 0.1rem;
+}
+
+.md-header__button.md-logo img {
+  height: 2.2rem;
+}
+
+.md-nav__title .md-nav__button.md-logo img {
+  height: 2.6rem;
+}
+
+/* The logo partial holds one logo per scheme. The scope beats the display
+ * rule of the theme for logo images. */
+:is(.md-header, .md-nav) .md-logo img.logo-light-mode {
+  display: var(--md-footer-logo-light-mode);
+}
+
+:is(.md-header, .md-nav) .md-logo img.logo-dark-mode {
+  display: var(--md-footer-logo-dark-mode);
+}
+
+/* A recording is a terminal on the teal sheet of the hero, with its grid.
+ * The recording has a navy ground, so the image blends in the lighter
+ * colors only: the ground takes the teal and the text keeps its colors. */
+:root {
+  --urunc-term: #062a30;
+  --urunc-term-grid: #fafaff14;
+}
+
+/* The right edge of a wide code block or table fades out, so the block
+ * looks cut and invites a scroll. The fade goes away at the end of the
+ * block. */
+@keyframes urunc-scroll-fade {
+  from {
+    mask-position: 100% 0;
+  }
+
+  to {
+    mask-position: 0 0;
+  }
+}
+
+/*
+ * Layout
+ */
+
+/* The page ends with the space of a section above the footer */
+.md-content__inner {
+  margin-bottom: 2.4rem;
+}
+
+/* The text column keeps its desktop width when the sidebars are hidden.
+ * The home page hides the table of contents and keeps the full width. */
+@media screen and (min-width: 45em) {
+  .md-sidebar--secondary:not([hidden]) ~ .md-content > .md-content__inner {
+    margin-left: auto;
+    margin-right: auto;
+    max-width: 34.4rem;
+  }
+}
+
+/* The sticky header covers the top of the window. A control of the page
+ * keeps a scroll margin, so a focus by keyboard stops below the header and
+ * the tabs. The margin also clears the back-to-top button, which shows
+ * below the header and the tabs while the page scrolls up. A code block
+ * that scrolls sideways takes the focus as well, without a tabindex. The
+ * header and the sidebars stay in place and take no margin, since a margin
+ * there scrolls the page on each focus or click. */
+:root {
+  --urunc-focus-margin: 5.6rem;
+}
+
+@media screen and (min-width: 60em) {
+  :root {
+    --urunc-focus-margin: 8.2rem;
+  }
+}
+
+.md-content :is(a, button, input, select, summary, textarea, [tabindex]),
+.md-content pre > code {
+  scroll-margin-top: var(--urunc-focus-margin);
+}
+
+/* The small parts of the theme share the corner radius: inline code, keys,
+ * the search box and its results, tooltips, dialogs and the buttons. Tab
+ * labels stay square, since they sit on the rule of their strip. The code
+ * of a block takes the corners of its block. */
+.md-typeset :is(:not(pre) > code, kbd, .tabbed-set, .tabbed-button),
+.md-typeset :is(.admonition, details) > :is(.admonition-title, summary),
+.md-search__form,
+.md-search__output,
+.md-search__suggest,
+.md-code__nav,
+.md-code__button,
+.md-tooltip,
+.md-tooltip2__inner,
+.md-dialog,
+.md-skip,
+.md-top {
+  border-radius: var(--urunc-radius) !important;
+}
+
+/*
+ * Text
+ */
+
+/* Avoid a single word on the last line */
+.md-typeset :is(h1, h2, h3) {
+  text-wrap: balance;
+}
+
+.md-typeset :is(p, li) {
+  text-wrap: pretty;
+}
+
+/* Headings get heavier and larger with their level. Only the loaded
+ * weights 300, 400 and 700 are used. */
 .md-typeset h1 {
-  font-size: 2rem;
-  border-bottom: 2px solid var(--md-accent-fg-color--transparent);
-  padding-bottom: 0.25em;
+  color: var(--md-default-fg-color);
+  /* The minifier keeps the spaces of the sum only inside calc() */
+  font-size: clamp(1.6rem, calc(1.1rem + 2.4vw), 2rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  margin-bottom: 1.2rem;
+}
+
+/* In the dark scheme, the headings are brighter than the body text, so the
+ * levels of the text stay apart */
+@media screen {
+  [data-md-color-scheme="slate"] .md-typeset h1,
+  [data-md-color-scheme="slate"] .md-typeset h2,
+  [data-md-color-scheme="slate"] .md-typeset h3 {
+    color: hsla(var(--md-hue), 15%, 90%, 0.94);
+  }
 }
 
 .md-typeset h2 {
-  font-size: 1.5rem;
-  margin-top: 2em;
+  font-size: 1.4rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  margin-top: 2.4rem;
 }
 
-.md-typeset code,
-.md-typeset pre {
-  font-family: "JetBrains Mono", "Fira Code", monospace;
+/* On phones, the second level stays clearly smaller than the page title */
+@media screen and (max-width: 44.984375em) {
+  .md-typeset h2 {
+    font-size: 1.25rem;
+  }
 }
 
-/* Fix active link color in dark mode sidebar */
-[data-md-color-scheme="slate"] .md-nav__link--active {
-  color: var(--md-primary-bg-color) !important;
-  font-weight: bold;
+.md-typeset h3 {
+  font-size: 1.05rem;
+  font-weight: 700;
+  margin-top: 1.8rem;
 }
 
-[data-md-color-scheme="slate"] .md-nav__link:hover,
-[data-md-color-scheme="slate"] .md-nav__link:focus {
-  color: var(--md-primary-bg-color);
+/* Fourth-level headings are smaller than the third level, but larger than
+ * the body text. They sit closer to the block below them. */
+.md-typeset h4 {
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  margin: 1.4rem 0 0.4rem;
 }
 
-/* Improve contrast for all links in dark mode */
-[data-md-color-scheme="slate"] a {
-  color: var(--md-primary-bg-color);
+/* A fourth-level heading right after a third-level one stays close to it */
+.md-typeset h3 + h4 {
+  margin-top: 0.8rem;
 }
 
-/* Optional: Slight hover effect for links */
-[data-md-color-scheme="slate"] a:hover {
+/* Links in running text, in table cells and in the footer are underlined,
+ * so that they differ from the text by more than their color. Cards,
+ * pills, buttons and anchors keep their own look. The first column of a
+ * table is bold, so its links stand out already. */
+.md-typeset :is(p, li, dd, td:not(:first-child)) a:not(
+    .md-button, .pill, .headerlink, .footnote-ref, .footnote-backref,
+    .grid a, .home-community a, .home-run__steps a,
+    .home-run__alt a
+  ),
+.md-copyright a {
   text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  text-decoration-thickness: 0.05em;
+  text-underline-offset: 0.18em;
 }
 
-[data-md-color-scheme="urunc"] img[src$="#only-dark"],
-[data-md-color-scheme="urunc"] img[src$="#gh-dark-mode-only"] {
-  display: none; /* Hide dark images in light mode */
+/* A link with an image or an icon has no underline. The rule stands apart,
+ * so a browser without :has() keeps the rule above. The :not() outweighs
+ * the rule above. */
+.md-typeset :is(p, li, dd, td:not(:first-child)) a:not(.md-button):has(img, .twemoji) {
+  text-decoration: none;
 }
 
-[data-md-color-scheme="slate"] img[src$="#only-light"],
-[data-md-color-scheme="slate"] img[src$="#gh-light-mode-only"] {
-  display: none; /* Hide light images in dark mode */
+/* On hover the underline takes the full color of the link. The :not()
+ * outweighs the list of exceptions of the first rule. */
+.md-typeset :is(p, li, dd, td:not(:first-child)) a:not(.md-button):is(:hover, :focus-visible),
+.md-copyright a:is(:hover, :focus-visible) {
+  text-decoration-color: currentColor;
 }
 
-.md-clipboard {
-  opacity: 1 !important;
+/*
+ * Permalink anchor
+ */
+
+.md-typeset .headerlink {
+  /* Do not let the link wrap to a line of its own */
+  position: absolute;
 }
 
-.md-clipboard:hover {
-  background-color: var(--md-accent-fg-color--transparent);
+/* A link after a full line of a heading must not widen the page. The
+ * heading holds the link, so that the content can clip the link. */
+.md-typeset :is(h1, h2, h3, h4, h5, h6) {
+  position: relative;
 }
 
-[data-md-color-scheme="slate"] .md-clipboard:not(:hover) {
-  color: var(--md-default-fg-color--light);
+.md-content {
+  overflow-x: clip;
 }
 
-/* Hide copy button for console blocks (commands with output) */
-.language-console .md-code__nav {
-  display: none;
+/* Blueprint: the hero and the closing band are a drawing sheet in a deep
+ * teal, from the teal of the logo. White line work, one orange part. */
+:root {
+  --bp-field: #125762;
+  --bp-ink: var(--urunc-paper);
+  --bp-ink-muted: #b8dde2;
+  --bp-grid-major: #fafaff1f;
+  --bp-grid-minor: #fafaff0d;
+  --bp-bg: var(--urunc-paper);
+  --bp-band: var(--bp-field);
+  --bp-frame: #00152459;
+  --bp-label: #4a5b66;
+}
+
+@media screen {
+  [data-md-color-scheme="slate"] {
+    --bp-field: #0a353d;
+    --bp-ink-muted: #a9d0d5;
+    --bp-grid-major: #fafaff17;
+    --bp-grid-minor: #fafaff0a;
+    --bp-bg: #10272c;
+    --bp-band: #0c3b43;
+    --bp-frame: #fafaff3d;
+    --bp-label: #a3b8bc;
+  }
 }

@@ -1,0 +1,56 @@
+nav:
+  - Overview:
+      - overview.md
+      - similar-projects.md
+      - benchmarks.md
+      - How it works:
+          - design/index.md
+          - design/*
+  - Get started:
+      - getting-started/index.md
+      - quickstart.md
+      - installation.md
+      - configuration.md
+      - Sample images: Sample-images.md
+  - Guides:
+      - tutorials/index.md
+      - Kubernetes:
+          - urunc on Kubernetes: tutorials/How-to-urunc-on-k8s.md
+          - kind: tutorials/Running-urunc-with-kind.md
+          - Amazon EKS: tutorials/eks-tutorial.md
+          - Knative: tutorials/knative.md
+          - Agent Sandbox: tutorials/agent-sandbox.md
+      - Workloads:
+          - Existing containers over Linux: tutorials/existing-container-linux.md
+          - AI agents: tutorials/ai-agent.md
+          - FreeBSD: tutorials/freebsd-workloads.md
+          - vAccel: tutorials/Running-vaccel-with-urunc.md
+      - Security:
+          - Non-root monitor: tutorials/Non-root-monitor-execution.md
+      - glob: tutorials/*
+        ignore_no_matches: true
+  - Packaging:
+      - Annotations and tools: package/index.md
+      - Pre-built unikernels: package/pre-built.md
+      - Existing OCI images: package/reuse.md
+      - Root filesystem: package/rootfs.md
+  - Platforms:
+      - supported-platforms.md
+      - Monitors: hypervisor-support.md
+      - Unikernels and other guests: unikernel-support.md
+  - Community:
+      - community.md
+      - Developer guide:
+          - developer-guide/index.md
+          - developer-guide/contribute.md
+          - developer-guide/development.md
+          - developer-guide/debugging.md
+          - developer-guide/timestamps.md
+          - API reference: https://pkg.go.dev/github.com/urunc-dev/urunc/pkg/unikontainers
+      # A title keeps the first page a link of its own, not the section page
+      - Project:
+          - Code of Conduct: developer-guide/Code-of-Conduct.md
+          - developer-guide/governance.md
+          - developer-guide/llm-policy.md
+          - developer-guide/maintainers.md
+          - developer-guide/security.md

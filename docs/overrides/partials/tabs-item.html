@@ -1,0 +1,103 @@
+{#-
+  A copy of the tabs-item.html of the theme. A tab of a section also gets a
+  menu with the pages of the section.
+-#}
+{% macro render_content(nav_item, ref) %}
+  {% set ref = ref or nav_item %}
+  {% if nav_item == ref or "navigation.indexes" in features %}
+    {% if nav_item.is_index and nav_item.meta.icon %}
+      {% include ".icons/" ~ nav_item.meta.icon ~ ".svg" %}
+    {% endif %}
+  {% endif %}
+  {{ ref.title }}
+{% endmacro %}
+
+{#-
+  A link to a page. A section without a page links to its first page, which
+  may sit a few levels down.
+-#}
+{% macro render_menu_link(nav_item, class) %}
+  {% set target = namespace(item=nav_item) %}
+  {% for _ in range(4) %}
+    {% if not target.item.url and target.item.children %}
+      {% set target.item = target.item.children | first %}
+    {% endif %}
+  {% endfor %}
+  {% set current = nav_item.active and (not nav_item.children or nav_item == page) %}
+  {% if current %}
+    {% set class = class ~ " urunc-menu__link--active" %}
+  {% endif %}
+  <a href="{{ target.item.url | url }}" class="{{ class }}"
+    {%- if current %} aria-current="page"{% endif %}>
+    {{- nav_item.title -}}
+  </a>
+{% endmacro %}
+
+{#-
+  The menu lists the pages of a section. The index page of the section comes
+  first, under the title of the section. A child section is a group. A menu
+  with two or more groups fills two columns. A single group stays in one
+  column, under the links above it.
+-#}
+{% macro render_menu(ref) %}
+  {% set has = namespace(groups=0) %}
+  {% for child in ref.children %}
+    {% if child.children %}
+      {% set has.groups = has.groups + 1 %}
+    {% endif %}
+  {% endfor %}
+  <ul class="urunc-menu{% if has.groups > 1 %} urunc-menu--groups{% endif %}" tabindex="-1">
+    {% if ref.url %}
+      <li>{{ render_menu_link(ref, "urunc-menu__link") }}</li>
+    {% endif %}
+    {% for child in ref.children %}
+      {% if child.children %}
+        <li class="urunc-menu__group">
+          {% if child.url %}
+            {{ render_menu_link(child, "urunc-menu__title") }}
+          {% else %}
+            <span class="urunc-menu__title">{{ child.title }}</span>
+          {% endif %}
+          <ul class="urunc-menu__list">
+            {% for item in child.children %}
+              <li>{{ render_menu_link(item, "urunc-menu__link") }}</li>
+            {% endfor %}
+          </ul>
+        </li>
+      {% else %}
+        <li>{{ render_menu_link(child, "urunc-menu__link") }}</li>
+      {% endif %}
+    {% endfor %}
+  </ul>
+{% endmacro %}
+
+{#-
+  The section-index plugin gives a section with an index page the URL of that
+  page. The tab of such a section links to the section itself.
+-#}
+{% macro render(nav_item, ref) %}
+  {% set ref = ref or nav_item %}
+  {% set class = "md-tabs__item" %}
+  {% if ref.active %}
+    {% set class = class ~ " md-tabs__item--active" %}
+  {% endif %}
+  {% if ref.children %}
+    {% set class = class ~ " md-tabs__item--menu" %}
+  {% endif %}
+  {% set target = nav_item %}
+  {% if nav_item.children and not nav_item.url %}
+    {% set target = nav_item.children | first %}
+  {% endif %}
+  {% if target != nav_item and target.children and not target.url %}
+    {{ render(target, ref) }}
+  {% else %}
+    <li class="{{ class }}">
+      <a href="{{ target.url | url }}" class="md-tabs__link">
+        {{ render_content(target, ref) }}
+      </a>
+      {% if ref.children %}
+        {{ render_menu(ref) }}
+      {% endif %}
+    </li>
+  {% endif %}
+{% endmacro %}

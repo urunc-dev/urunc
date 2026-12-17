@@ -1,60 +1,111 @@
-# Sample Unikernel OCI images
+# Sample images
 
-In this document, you can find the images used to perform `urunc`'s end-to-end tests.
-This might be helpful for anyone looking to spawn some example unikernels using `urunc`.
+In this document, you can find sample images of guests,
+most of which are used in `urunc`'s end-to-end tests. This might be helpful for
+anyone looking to spawn some example guests using `urunc`.
 
-The naming convention used for these images is $APPLICATION-$HYPERVISOR-$UNIKERNEL-$ADDITIONAL_INFO:tag
-We plan to create and maintain multi-platform images soon, as well as enrich this list with new images.
+Some of the images need extra options, which are listed along with the image. For
+instance:
 
-- harbor.nbfc.io/nubificus/urunc/hello-hvt-rumprun-nonet:latest
-- harbor.nbfc.io/nubificus/urunc/hello-hvt-rumprun:latest
-- harbor.nbfc.io/nubificus/urunc/hello-hvt-mirage:latest
-- harbor.nbfc.io/nubificus/urunc/hello-spt-mirage:latest
-- harbor.nbfc.io/nubificus/urunc/hello-spt-rumprun-nonet:latest
-- harbor.nbfc.io/nubificus/urunc/hello-spt-rumprun:latest
-- harbor.nbfc.io/nubificus/urunc/hello-qemu-mewz:latest
-- harbor.nbfc.io/nubificus/urunc/hello-qemu-unikraft:latest
-- harbor.nbfc.io/nubificus/urunc/hello-world-qemu-linux-initrd:latest
-- harbor.nbfc.io/nubificus/urunc/hello-firecracker-unikraft:latest
-- harbor.nbfc.io/nubificus/urunc/hello-world-firecracker-linux-initrd:latest
-- harbor.nbfc.io/nubificus/urunc/hello-env-qemu-unikraft-initrd:latest
-- harbor.nbfc.io/nubificus/urunc/hello-exec-env-qemu-linux-initrd:latest
-- harbor.nbfc.io/nubificus/urunc/hello-exec-env-qemu-linux-raw:latest
-- harbor.nbfc.io/nubificus/urunc/hello-env-firecracker-unikraft-initrd:latest
-- harbor.nbfc.io/nubificus/urunc/hello-exec-env-firecracker-linux-initrd:latest
-- harbor.nbfc.io/nubificus/urunc/hello-world-qemu-hermit-initrd:latest
-- docker.io/urunc/hello-hyperlight-unikraft:v0.18.0
-- harbor.nbfc.io/nubificus/urunc/nginx-qemu-unikraft-initrd:latest
-- harbor.nbfc.io/nubificus/urunc/nginx-qemu-linux-raw:latest
-- harbor.nbfc.io/nubificus/urunc/nginx-qemu-linux-block:latest
-- harbor.nbfc.io/nubificus/urunc/nginx-hvt-rumprun-block:latest
-- harbor.nbfc.io/nubificus/urunc/nginx-spt-rumprun-block:latest
-- harbor.nbfc.io/nubificus/urunc/nginx-firecracker-unikraft-initrd:latest
-- harbor.nbfc.io/nubificus/urunc/nginx-firecracker-linux-raw:latest
-- harbor.nbfc.io/nubificus/urunc/nginx-firecracker-linux-block:latest
-- harbor.nbfc.io/nubificus/urunc/nginx-cloud-hypervisor-linux-raw:latest
-- harbor.nbfc.io/nubificus/urunc/hello-server-qemu-mewz:latest
-- harbor.nbfc.io/nubificus/urunc/httpreply-firecracker-unikraft:latest
-- harbor.nbfc.io/nubificus/urunc/redis-hvt-rumprun-raw:latest
-- harbor.nbfc.io/nubificus/urunc/redis-spt-rumprun-raw:latest
-- harbor.nbfc.io/nubificus/urunc/redis-hvt-rumprun-block:latest
-- harbor.nbfc.io/nubificus/urunc/redis-spt-rumprun-block:latest
-- harbor.nbfc.io/nubificus/urunc/redis-qemu-linux-raw:latest
-- harbor.nbfc.io/nubificus/urunc/redis-qemu-unikraft-initrd:latest
-- harbor.nbfc.io/nubificus/urunc/redis-qemu-linux-block:latest
-- harbor.nbfc.io/nubificus/urunc/redis-firecracker-linux-raw:latest
-- harbor.nbfc.io/nubificus/urunc/redis-firecracker-linux-block:latest
-- harbor.nbfc.io/nubificus/urunc/net-hvt-mirage:latest
-- harbor.nbfc.io/nubificus/urunc/net-spt-mirage:latest
-- harbor.nbfc.io/nubificus/urunc/net-qemu-mirage:latest
-- harbor.nbfc.io/nubificus/urunc/block-test-hvt-mirage:latest
-- harbor.nbfc.io/nubificus/urunc/block-test-spt-mirage:latest
-- harbor.nbfc.io/nubificus/urunc/whoami-qemu-linux-initrd:latest
-- harbor.nbfc.io/nubificus/urunc/whoami-firecracker-linux-initrd:latest
-- harbor.nbfc.io/nubificus/urunc/busybox-qemu-linux-raw:latest
-- harbor.nbfc.io/nubificus/urunc/busybox-firecracker-linux-raw:latest
-- harbor.nbfc.io/nubificus/urunc/busybox-cloud-hypervisor-linux-raw:latest
-- harbor.nbfc.io/nubificus/urunc/caddy-qemu-freebsd-raw:latest
-- harbor.nbfc.io/nubificus/urunc/caddy-qemu-freebsd-block:latest
-- harbor.nbfc.io/nubificus/urunc/caddy-firecracker-freebsd-raw:latest
-- harbor.nbfc.io/nubificus/urunc/caddy-firecracker-freebsd-block:latest
+```bash
+sudo nerdctl run --rm -ti --network none --runtime io.containerd.urunc.v2 \
+    harbor.nbfc.io/nubificus/urunc/hello-hvt-mirage:latest
+```
+
+We are gradually moving to multi-platform images, as well as enriching this
+list with new images.
+
+## Linux
+
+The Linux images are multi-platform and are built in the
+[guest-images](https://github.com/urunc-dev/guest-images) repository. They are
+available under `ghcr.io/urunc-dev/guest-images/`, e.g.
+`ghcr.io/urunc-dev/guest-images/nginx-linux-qemu-raw:latest`. The naming
+convention used for these images is `$APPLICATION-$GUEST-$MONITOR-$ROOTFS:tag`.
+
+| Image | Architectures | Options |
+|-------|---------------|---------|
+| `busybox-linux-cloud-hypervisor-raw` | x86_64,&nbsp;aarch64 |  |
+| `busybox-linux-firecracker-raw` | x86_64,&nbsp;aarch64 | `--snapshotter devmapper` |
+| `busybox-linux-qemu-raw` | x86_64,&nbsp;aarch64 | `--snapshotter devmapper` |
+| `hello-exec-env-linux-firecracker-initrd` | x86_64,&nbsp;aarch64 |  |
+| `hello-exec-env-linux-qemu-raw` | x86_64,&nbsp;aarch64 | `--snapshotter devmapper` |
+| `hello-world-linux-firecracker-initrd` | x86_64,&nbsp;aarch64 |  |
+| `hello-world-linux-qemu-initrd` | x86_64,&nbsp;aarch64 |  |
+| `nginx-linux-cloud-hypervisor-raw` | x86_64,&nbsp;aarch64 |  |
+| `nginx-linux-firecracker-raw` | x86_64,&nbsp;aarch64 | `--snapshotter devmapper` |
+| `nginx-linux-qemu-raw` | x86_64,&nbsp;aarch64 | `--snapshotter devmapper` |
+| `readfile-linux-qemu-raw` | x86_64,&nbsp;aarch64 | `--snapshotter devmapper` |
+| `redis-linux-firecracker-block` | x86_64,&nbsp;aarch64 |  |
+| `redis-linux-qemu-block` | x86_64,&nbsp;aarch64 |  |
+
+The rest of the images in this document are available under
+`harbor.nbfc.io/nubificus/urunc/`, unless the table lists the full name, e.g.
+`harbor.nbfc.io/nubificus/urunc/nginx-qemu-unikraft-initrd:latest`. The naming
+convention used for these images is
+`$APPLICATION-$MONITOR-$GUEST-$ADDITIONAL_INFO:tag`.
+
+## Unikraft
+
+| Image | Architectures | Options |
+|-------|---------------|---------|
+| `docker.io/urunc/hello-hyperlight-unikraft:v[[ versions["hyperlight-unikraft"] ]]` | x86_64 |  |
+| `hello-env-firecracker-unikraft-initrd` | x86_64 |  |
+| `hello-env-qemu-unikraft-initrd` | x86_64 |  |
+| `hello-firecracker-unikraft` | x86_64 |  |
+| `hello-qemu-unikraft` | x86_64 |  |
+| `httpreply-firecracker-unikraft` | x86_64 |  |
+| `nginx-firecracker-unikraft-initrd` | x86_64 |  |
+| `nginx-qemu-unikraft-initrd` | x86_64 |  |
+| `redis-qemu-unikraft-initrd` | x86_64 |  |
+
+## Rumprun
+
+| Image | Architectures | Options |
+|-------|---------------|---------|
+| `hello-hvt-rumprun-nonet` | x86_64 | `--snapshotter devmapper` `--network none` |
+| `hello-hvt-rumprun` | x86_64 | `--snapshotter devmapper` |
+| `hello-spt-rumprun-nonet` | x86_64,&nbsp;aarch64 | `--snapshotter devmapper` `--network none` |
+| `hello-spt-rumprun` | x86_64,&nbsp;aarch64 | `--snapshotter devmapper` |
+| `nginx-hvt-rumprun-block` | x86_64 |  |
+| `nginx-spt-rumprun-block` | x86_64,&nbsp;aarch64 |  |
+| `redis-hvt-rumprun-block` | x86_64 |  |
+| `redis-hvt-rumprun-raw` | x86_64 | `--snapshotter devmapper` |
+| `redis-spt-rumprun-block` | x86_64,&nbsp;aarch64 |  |
+| `redis-spt-rumprun-raw` | x86_64,&nbsp;aarch64 | `--snapshotter devmapper` |
+
+## MirageOS
+
+| Image | Architectures | Options |
+|-------|---------------|---------|
+| `block-test-hvt-mirage` | x86_64 | `--network none` |
+| `block-test-spt-mirage` | x86_64,&nbsp;aarch64 | `--network none` |
+| `hello-hvt-mirage` | x86_64 | `--network none` |
+| `hello-spt-mirage` | x86_64,&nbsp;aarch64 | `--network none` |
+| `net-hvt-mirage` | x86_64 |  |
+| `net-qemu-mirage` | x86_64 |  |
+| `net-spt-mirage` | x86_64,&nbsp;aarch64 |  |
+
+## Mewz
+
+| Image | Architectures | Options |
+|-------|---------------|---------|
+| `hello-qemu-mewz` | x86_64 | `-m 512M` |
+| `hello-server-qemu-mewz` | x86_64 | `-m 512M` |
+
+## Hermit
+
+| Image | Architectures | Options |
+|-------|---------------|---------|
+| `hello-world-qemu-hermit-initrd` | x86_64 |  |
+
+## FreeBSD
+
+| Image | Architectures | Options |
+|-------|---------------|---------|
+| `caddy-firecracker-freebsd-block` | x86_64 |  |
+| `caddy-firecracker-freebsd-raw` | x86_64 | `--snapshotter devmapper` |
+| `caddy-qemu-freebsd-block` | x86_64 |  |
+| `caddy-qemu-freebsd-raw` | x86_64 | `--snapshotter devmapper` |
+
+The images for Firecracker require version 1.12 or newer.
