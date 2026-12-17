@@ -74,9 +74,22 @@ The following figure shows the components of a `urunc` container:
 ## Networking
 
 `urunc` expects every container to run in a separate network namespace from
-the host's. At start, it creates a tap device in that namespace and connects it to
-the container's interface, so the sandbox's virtio-net device gets the
-container's network.
+the host's. At start, it creates a tap device in that namespace and gives the
+sandbox a private address on it (`172.16.1.2/30`). The container keeps its own
+address, and the traffic between the two goes through NAT:
+
+- the connections of the sandbox leave with the address of the container,
+- a new connection to the address of the container goes to the sandbox, unless
+  another container of the pod listens on its port, as in a pod without a
+  sandbox,
+- the replies to the connections of the other containers of the pod stay with
+  them.
+
+The application in the sandbox therefore sees `172.16.1.2` as its address, and
+reaches the other containers of the pod at `172.16.1.1`. If the NAT rules
+cannot be added, for example because `iptables` is not available, the sandbox
+gets the address of the container and all its traffic, and the other
+containers of the pod lose their network while it runs.
 
 Host networking is therefore not supported: `nerdctl run --net=host`,
 `docker run --network host`, and Kubernetes pods with `hostNetwork: true`

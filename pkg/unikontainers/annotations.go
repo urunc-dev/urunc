@@ -61,7 +61,6 @@ const (
 const (
 	annotCRICntrName  = "io.kubernetes.cri.container-name"
 	criQueueProxyCntr = "queue-proxy"
-	criUserCntr       = "user-container"
 )
 
 // maxUruncJSONSize bounds urunc.json, since the image controls its size.

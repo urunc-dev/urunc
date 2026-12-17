@@ -1680,12 +1680,39 @@ func (u *Unikontainer) isRunning() bool {
 	return state == "running"
 }
 
-// getNetworkType checks if current container is a knative user-container
+// getNetworkType returns "static", a private address behind NAT for the guest,
+// when the container has its own network namespace. A container that shares
+// the network of the host keeps the "dynamic" network, so that urunc never
+// adds NAT rules to the host.
 func (u Unikontainer) getNetworkType() string {
-	if u.Spec.Annotations[annotCRICntrName] == criUserCntr {
-		return "static"
+	if u.Spec.Linux != nil {
+		for _, ns := range u.Spec.Linux.Namespaces {
+			if ns.Type == specs.NetworkNamespace && !isHostNetNS(ns.Path) {
+				return "static"
+			}
+		}
 	}
 	return "dynamic"
+}
+
+// isHostNetNS reports whether path is the network namespace of the host. The
+// containers of a pod with hostNetwork join the network namespace of the pause
+// container, which is the one of the host. An empty path is a new namespace.
+// If the namespaces cannot be compared, it reports true.
+func isHostNetNS(path string) bool {
+	if path == "" {
+		return false
+	}
+	ns, err := os.Stat(path)
+	if err == nil {
+		var host os.FileInfo
+		host, err = os.Stat("/proc/1/ns/net")
+		if err == nil {
+			return os.SameFile(ns, host)
+		}
+	}
+	uniklog.WithError(err).Warn("failed to compare the network namespace with the one of the host")
+	return true
 }
 
 // hostnameFileMax bounds how much of the file mounted at /etc/hostname is read.

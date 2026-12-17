@@ -381,3 +381,57 @@ func TestMonitorResolvConfMount(t *testing.T) {
 	_, ok = monitorResolvConfMount(&hypervisors.Qemu{}, mounts)
 	assert.False(t, ok, "a tap-based monitor mounts none")
 }
+
+func TestGetNetworkType(t *testing.T) {
+	t.Parallel()
+	// A file stands in for the bind mount of the network namespace of a pod.
+	podNetNS := filepath.Join(t.TempDir(), "cni-1234")
+	require.NoError(t, os.WriteFile(podNetNS, nil, 0o600))
+	tests := []struct {
+		name  string
+		linux *specs.Linux
+		want  string
+	}{
+		{name: "no linux section", linux: nil, want: "dynamic"},
+		{
+			name:  "network of the host",
+			linux: &specs.Linux{Namespaces: []specs.LinuxNamespace{{Type: specs.PIDNamespace}}},
+			want:  "dynamic",
+		},
+		{
+			name:  "new network namespace",
+			linux: &specs.Linux{Namespaces: []specs.LinuxNamespace{{Type: specs.NetworkNamespace}}},
+			want:  "static",
+		},
+		{
+			name: "network namespace of the pod",
+			linux: &specs.Linux{Namespaces: []specs.LinuxNamespace{
+				{Type: specs.NetworkNamespace, Path: podNetNS},
+			}},
+			want: "static",
+		},
+		{
+			// The test runs in the network namespace of PID 1, or cannot
+			// compare them; dynamic in both cases.
+			name: "network namespace of the host",
+			linux: &specs.Linux{Namespaces: []specs.LinuxNamespace{
+				{Type: specs.NetworkNamespace, Path: "/proc/self/ns/net"},
+			}},
+			want: "dynamic",
+		},
+		{
+			name: "namespace that cannot be read",
+			linux: &specs.Linux{Namespaces: []specs.LinuxNamespace{
+				{Type: specs.NetworkNamespace, Path: "/nonexistent/netns"},
+			}},
+			want: "dynamic",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			u := Unikontainer{Spec: &specs.Spec{Linux: tt.linux}}
+			assert.Equal(t, tt.want, u.getNetworkType())
+		})
+	}
+}
