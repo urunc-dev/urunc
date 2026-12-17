@@ -618,6 +618,23 @@ set the chosen snapshotter (`devmapper` or `blockfile`).
     snapshotter = "devmapper"
 ```
 
+#### Use systemd cgroups with Kubernetes
+
+If kubelet uses the `systemd` cgroup driver, set `SystemdCgroup = true` in
+the `urunc` runtime handler's options in `/etc/containerd/config.toml`.
+With containerd's version 3 configuration format, add the following table
+or update it if it already exists.
+
+```toml
+[plugins.'io.containerd.cri.v1.runtime'.containerd.runtimes.urunc.options]
+    SystemdCgroup = true
+```
+
+This lets runc place regular Linux containers delegated by urunc, including
+the pause container, under the pod's systemd slice. Setting `SystemdCgroup`
+to `false` or omitting it leaves systemd cgroup mode disabled for the
+`urunc` handler. Each runtime handler has its own options table.
+
 After updating the configuration, containerd needs to restart:
 
 ```bash
