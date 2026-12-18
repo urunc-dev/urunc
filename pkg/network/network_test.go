@@ -56,3 +56,16 @@ func TestNewNetworkManager(t *testing.T) {
 		})
 	}
 }
+
+func TestNatRules(t *testing.T) {
+	t.Parallel()
+	in := []string{"PREROUTING", "-i", "eth0", "-d", "10.244.0.5"}
+	toGuest := []string{"-j", "DNAT", "--to-destination", "172.16.1.2"}
+	want := [][]string{
+		{"POSTROUTING", "-s", "172.16.1.1/30", "-o", "eth0", "-j", "MASQUERADE"},
+		append(append([]string{}, in...), "-m", "socket", "--nowildcard", "-j", "RETURN"),
+		append(append(append([]string{}, in...), "-p", "tcp", "--syn"), toGuest...),
+		append(append(append([]string{}, in...), "!", "-p", "tcp"), toGuest...),
+	}
+	assert.Equal(t, want, natRules("eth0", "10.244.0.5"))
+}

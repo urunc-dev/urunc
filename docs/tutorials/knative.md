@@ -140,7 +140,7 @@ spec:
 ```
 
 !!! note
-    Specifying a container name is not required because Knative defaults it to `user-container` automatically. However, do not set a custom container name: `urunc` specifically checks for `user-container` to configure static networking (iptables NAT) for Knative compatibility. If a custom name is used, `urunc` defaults to dynamic networking (tc redirect filters), which redirects all container traffic directly to the VM and breaks the `queue-proxy` sidecar.
+    Specifying a container name is not required because Knative defaults it to `user-container` automatically. `urunc` gives the guest a private address behind NAT and keeps the ports that `queue-proxy` listens on for `queue-proxy`, so it does not depend on the name of the container.
 
 Apply the manifest:
 

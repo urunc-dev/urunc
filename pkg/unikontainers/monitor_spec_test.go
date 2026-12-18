@@ -98,7 +98,7 @@ func TestWriteMonitorSpec(t *testing.T) {
 		assert.Equal(t, "qemu", got.MonitorType)
 		assert.Equal(t, u.UruncCfg.Monitors["qemu"], got.MonitorCfg)
 		assert.Equal(t, specs.User{UID: 1000, GID: 1000}, got.User)
-		// No knative annotation, so the network type is dynamic.
+		// The spec has no network namespace, so the network type is dynamic.
 		assert.Equal(t, "dynamic", got.NetworkType)
 		// The post-pivot process sees the monitor rootfs as "/".
 		assert.Equal(t, "/", got.GuestParams.Rootfs.MonRootfs)

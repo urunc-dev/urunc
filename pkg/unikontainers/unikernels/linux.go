@@ -17,8 +17,10 @@ package unikernels
 import (
 	"fmt"
 	"net"
+	"path/filepath"
 	"regexp"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -29,6 +31,7 @@ import (
 
 const (
 	LinuxUnikernel   string = "linux"
+	urunitPath       string = "/urunit"
 	urunitConfPath   string = "/urunit.conf"
 	retainInitrdPath string = "/sys/firmware/initrd"
 	defaultHostname  string = "urunc"
@@ -257,7 +260,7 @@ func (l *Linux) MonitorCli() types.MonitorCliArgs {
 }
 
 func (l *Linux) Init(data types.UnikernelParams) error {
-	err := l.parseCmdLine(data.CmdLine)
+	err := l.parseCmdLine(cmdLineWithUrunit(data.CmdLine))
 	if err != nil {
 		return err
 	}
@@ -283,6 +286,25 @@ func (l *Linux) Init(data types.UnikernelParams) error {
 	}
 
 	return nil
+}
+
+// cmdLineWithUrunit makes urunit the init of a command that Argo Workflows
+// wraps in argoexec, since the kernel command line cannot carry argoexec's
+// arguments. If the wrapped command, after the first "--", already starts
+// urunit, that urunit moves to the front, so that only one urunit runs.
+func cmdLineWithUrunit(cmdLine []string) []string {
+	if len(cmdLine) == 0 || filepath.Base(cmdLine[0]) != "argoexec" {
+		return cmdLine
+	}
+
+	initPath := urunitPath
+	sep := slices.Index(cmdLine, "--")
+	if sep >= 0 && sep+1 < len(cmdLine) && strings.Contains(cmdLine[sep+1], "urunit") {
+		initPath = cmdLine[sep+1]
+		cmdLine = slices.Concat(cmdLine[:sep+1], cmdLine[sep+2:])
+	}
+
+	return append([]string{initPath}, cmdLine...)
 }
 
 // parseCmdLine extracts the application and command from command line arguments.
@@ -346,6 +368,9 @@ func (l *Linux) buildUrunitConfig() string {
 	sb.WriteString("WD:")
 	sb.WriteString(l.ProcConfig.WorkDir)
 	sb.WriteString("\n")
+	if l.ProcConfig.NoStdin {
+		sb.WriteString("TRM:0\n")
+	}
 	sb.WriteString("ARC:")
 	sb.WriteString(strconv.Itoa(len(l.Args)))
 	sb.WriteString("\n")
