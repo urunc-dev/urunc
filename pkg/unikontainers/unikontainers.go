@@ -26,6 +26,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"slices"
+	"strconv"
 	"strings"
 	"syscall"
 
@@ -695,7 +696,16 @@ func (u *Unikontainer) buildMonitorSpec(rootfsParams types.RootfsParams, monRes 
 	// non-libcontainer paths, where the container mount sources are available.
 	_, mSpec.ExecArgs.ResolvConf = resolvConfMount(monRes.Mounts)
 	if !mSpec.ExecArgs.ResolvConf {
-		mSpec.DNSServer = getDNSServer(u.Spec.Mounts)
+		advertiseDNS := false
+		if value, ok := u.State.Annotations[annotAdvertiseDNS]; ok {
+			// New validates the boolean before storing its original spelling in state.
+			advertiseDNS, _ = strconv.ParseBool(value)
+		}
+		// Keep the opt-in limited to Mirage for now to preserve DNS behavior
+		// for existing guest types such as Unikraft.
+		if unikernelType != unikernels.MirageUnikernel || advertiseDNS {
+			mSpec.DNSServer = getDNSServer(u.Spec.Mounts)
+		}
 	}
 
 	return mSpec
