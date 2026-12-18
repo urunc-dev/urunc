@@ -18,6 +18,7 @@ import (
 	"errors"
 	"fmt"
 	"runtime"
+	"strconv"
 	"strings"
 
 	version "github.com/hashicorp/go-version"
@@ -154,6 +155,18 @@ func (u *Unikraft) configureUnikraftArgs(rootFsType, ethDeviceIP, ethDeviceGatew
 		dnsServer = defaultDNSServer
 	}
 
+	// Unikraft takes the subnet mask as a prefix length in netdev.ip
+	// (e.g. /16), so convert the dotted mask of the network. Without a
+	// mask, keep /24 as before.
+	prefixLen := 24
+	if ethDeviceMask != "" {
+		cidr, err := subnetMaskToCIDR(ethDeviceMask)
+		if err != nil {
+			return fmt.Errorf("failed to convert subnet mask %q: %w", ethDeviceMask, err)
+		}
+		prefixLen = cidr
+	}
+
 	setCompatArgs := func() {
 		u.Net.Address = "netdev.ipv4_addr=" + ethDeviceIP
 		u.Net.Gateway = "netdev.ipv4_gw_addr=" + ethDeviceGateway
@@ -168,7 +181,7 @@ func (u *Unikraft) configureUnikraftArgs(rootFsType, ethDeviceIP, ethDeviceGatew
 	}
 
 	setCurrentArgs := func() {
-		u.Net.Address = "netdev.ip=" + ethDeviceIP + "/24:" + ethDeviceGateway + ":" + dnsServer
+		u.Net.Address = "netdev.ip=" + ethDeviceIP + "/" + strconv.Itoa(prefixLen) + ":" + ethDeviceGateway + ":" + dnsServer
 		switch rootFsType {
 		case "initrd":
 			// TODO: This needs better handling. We need to revisit this
