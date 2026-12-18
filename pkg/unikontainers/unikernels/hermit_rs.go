@@ -31,9 +31,10 @@ type Hermit struct {
 }
 
 type HermitNet struct {
-	Address string
-	Mask    int
-	Gateway string
+	Address   string
+	Mask      int
+	Gateway   string
+	DNSServer string
 }
 
 func (h *Hermit) CommandString() (string, error) {
@@ -44,6 +45,10 @@ func (h *Hermit) CommandString() (string, error) {
 		ip := fmt.Sprintf("%s/%d", h.Net.Address, h.Net.Mask)
 		if h.Net.Gateway != "" {
 			ip += ":" + h.Net.Gateway
+			if h.Net.DNSServer != "" {
+				// Leave hostname, device and autoconf empty before the DNS server.
+				ip += "::::" + h.Net.DNSServer
+			}
 		}
 		args = append(args, "ip="+ip)
 	}
@@ -121,6 +126,7 @@ func (h *Hermit) Init(data types.UnikernelParams) error {
 		h.Net.Address = data.Net.IP
 		h.Net.Gateway = data.Net.Gateway
 		h.Net.Mask = mask
+		h.Net.DNSServer = data.Net.DNSServer
 	}
 
 	h.Command = strings.Join(data.CmdLine, " ")
