@@ -179,4 +179,7 @@ users:
   copilot-pull-request-reviewer:
     name: Copilot
     email: support@github.com
+  partg952:
+    name: Parth Sharma
+    email: 61325572+partg952@users.noreply.github.com
 
