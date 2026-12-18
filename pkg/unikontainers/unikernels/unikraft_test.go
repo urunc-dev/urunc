@@ -87,3 +87,25 @@ func TestUnikraftMonitorCli(t *testing.T) {
 		})
 	}
 }
+
+func TestUnikraftVersionErrors(t *testing.T) {
+	t.Parallel()
+
+	t.Run("undefined version", func(t *testing.T) {
+		t.Parallel()
+		u := &Unikraft{}
+		err := u.configureUnikraftArgs("initrd", "10.0.0.2", "10.0.0.1", "255.255.255.0", "")
+		assert.Equal(t, ErrUndefinedVersion, err)
+		assert.NotEmpty(t, u.Net.Address)
+	})
+
+	t.Run("invalid version keeps the parse error", func(t *testing.T) {
+		t.Parallel()
+		u := &Unikraft{Version: "not-a-version"}
+		err := u.configureUnikraftArgs("initrd", "10.0.0.2", "10.0.0.1", "255.255.255.0", "")
+		assert.ErrorIs(t, err, ErrVersionParsing)
+		assert.NotEqual(t, ErrVersionParsing.Error(), err.Error())
+		assert.Contains(t, err.Error(), "not-a-version")
+		assert.NotEmpty(t, u.Net.Address)
+	})
+}
