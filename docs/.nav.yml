@@ -20,6 +20,8 @@ nav:
           - Amazon EKS: tutorials/eks-tutorial.md
           - Knative: tutorials/knative.md
           - Agent Sandbox: tutorials/agent-sandbox.md
+      - Environments:
+          - WSL2: tutorials/Running-urunc-on-wsl2.md
       - Workloads:
           - Existing containers over Linux: tutorials/existing-container-linux.md
           - AI agents: tutorials/ai-agent.md
