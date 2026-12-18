@@ -298,6 +298,18 @@ jobs:
         sudo mv "release-${SAFE_FC}-${ARCH}/firecracker-${SAFE_FC}-${ARCH}" /usr/local/bin/firecracker-freebsd
         rm -fr "release-${SAFE_FC}-${ARCH}"
 
+    - name: Install hvi
+      run: |
+        curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain none
+        source "$HOME/.cargo/env"
+        git clone --depth 1 https://github.com/brig-sh/hvi-vmm.git /tmp/hvi-vmm
+        ARCH="$(uname -m)"
+        TARGET="${ARCH}-unknown-linux-musl"
+        rustup target add "${TARGET}"
+        cargo build --manifest-path /tmp/hvi-vmm/Cargo.toml --release --target "${TARGET}"
+        sudo install -m 755 "/tmp/hvi-vmm/target/${TARGET}/release/hvi" /usr/local/bin/hvi
+        rm -rf /tmp/hvi-vmm
+
     - name: Download urunc artifact
       uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
       with:
@@ -345,6 +357,9 @@ jobs:
 
         [monitors.spt]
         path = "/opt/urunc/bin/solo5-spt"
+
+        [monitors.hvi]
+        path = "/usr/local/bin/hvi"
 
         [extra_binaries.virtiofsd]
         path = "/opt/urunc/bin/virtiofsd"
