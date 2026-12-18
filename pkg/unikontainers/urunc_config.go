@@ -111,9 +111,9 @@ func ParseLogMetricsConfig(path string) (LogMetricsUruncConfig, error) {
 	if err == nil {
 		return initialConf, nil
 	}
-	// Only the logs and the timestamps use the defaults. urunc create still
-	// fails on a file that can not be read or decoded.
-	uniklog.Warnf("Failed to load urunc config from %s: %v. Using the default log and timestamp configuration.", path, err)
+	// The caller logs this after the CLI log format is applied. Logging here
+	// writes text to stderr before that, and `ps --format json` then fails
+	// because containerd joins stderr onto the JSON stdout.
 	return defaultLogMetricsConfig(), err
 }
 
