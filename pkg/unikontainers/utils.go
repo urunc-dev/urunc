@@ -132,20 +132,21 @@ func copyFile(source io.Reader, targetPath string) error {
 	return nil
 }
 
-// moveFile moves a regular file out of the container rootfs, and removes the
-// original file afterwards.
+// copyFromRootfs copies a regular file out of the container rootfs. The
+// original file stays in the rootfs.
 //
 // Arguments:
 //   - rootfs: the container rootfs.
 //   - path: the file inside rootfs. The file must be a regular file. A
-//     symlink resolves inside rootfs, and the file behind the symlink moves.
-//   - targetPath: the path of the moved file, in a directory that urunc
-//     controls. Missing parent directories are created.
+//     symlink resolves inside rootfs, and the file behind the symlink is
+//     copied.
+//   - targetPath: the path of the copy, in a directory that urunc controls.
+//     Missing parent directories are created.
 //
 // Returns:
-//   - an error when path can not be opened or is not a regular file, when the
-//     copy fails, or when the original file can not be removed.
-func moveFile(rootfs string, path string, targetPath string) error {
+//   - an error when path can not be opened or is not a regular file, or when
+//     the copy fails.
+func copyFromRootfs(rootfs string, path string, targetPath string) error {
 	resolved, err := resolveInRootfs(rootfs, path)
 	if err != nil {
 		return err
@@ -156,8 +157,7 @@ func moveFile(rootfs string, path string, targetPath string) error {
 	}
 	defer root.Close()
 
-	// The copy and the removal act on the same entry of one open parent
-	// directory, so no path is resolved again between the two. OpenAt takes
+	// The file is opened through its open parent directory. OpenAt takes
 	// parent as its root. resolveInRootfs leaves no symlink in resolved, so
 	// name is the file itself.
 	parent, err := pathrs.OpenatInRoot(root, filepath.Dir(resolved))
@@ -172,17 +172,7 @@ func moveFile(rootfs string, path string, targetPath string) error {
 	}
 	defer source.Close()
 
-	err = copyFile(source, targetPath)
-	if err != nil {
-		return err
-	}
-
-	err = unix.Unlinkat(int(parent.Fd()), name, 0)
-	if err != nil {
-		return fmt.Errorf("failed to remove %s: %w", path, err)
-	}
-
-	return nil
+	return copyFile(source, targetPath)
 }
 
 // resolveInRootfs resolves a path inside a rootfs with SecureJoin. The result
