@@ -160,7 +160,7 @@ func (q *Qemu) BuildExecCmd(args types.ExecArgs, ukernel types.Unikernel) ([]str
 		exArgs = append(exArgs,
 			"-object", objArg,
 			"-numa", "node,memdev=mem",
-			"-chardev", "socket,id=char0,path=/tmp/vhostqemu",
+			"-chardev", "socket,id=char0,path="+virtiofsSocketPath,
 			"-device", "vhost-user-fs-pci,queue-size=1024,chardev=char0,tag=fs0",
 		)
 	default:
@@ -182,7 +182,8 @@ func (q *Qemu) BuildExecCmd(args types.ExecArgs, ukernel types.Unikernel) ([]str
 	return exArgs, nil
 }
 
-// PreExec performs pre-execution setup. QEMU has no special pre-exec requirements.
-func (q *Qemu) PreExec(_ types.ExecArgs) error {
-	return nil
+// PreExec waits for the virtiofs socket when the guest rootfs is shared that way.
+// virtiofsd is started just before QEMU, and QEMU connects to the socket once.
+func (q *Qemu) PreExec(args types.ExecArgs) error {
+	return waitForVirtiofsSocket(args.Sharedfs.Type)
 }
