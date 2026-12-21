@@ -205,7 +205,9 @@ designed specifically for `urunc`. It performs the following actions:
 4. Reads and sets the environment variables for the application execution.
 5. Reads and sets the uid, gid and working directory for the application execution.
 6. Mounts the block volumes of the container.
-7. Acts as a reaper, cleaning up zombie processes.
+7. Gives the application `/dev/null` as stdin when the container has neither a
+   terminal nor stdin attached, instead of the console of the guest.
+8. Acts as a reaper, cleaning up zombie processes.
 
 To pass the necessary information to
 [urunit](https://github.com/nubificus/urunit), `urunc` uses a configuration
@@ -219,6 +221,7 @@ UCS
 UID:<uid>
 GID:<gid>
 WD:<working_dir>
+TRM:0 /* only when the container has neither a terminal nor stdin attached */
 ARC:<number of arguments>
 ARV:<argument> /* one line per argument */
 UCE
