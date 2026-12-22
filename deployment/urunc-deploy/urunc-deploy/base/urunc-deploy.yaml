@@ -64,8 +64,12 @@ spec:
             #     value: "false"
             #   - name: URUNC_MONITORS_QEMU_DEFAULT_MEMORY_MB # [monitors.qemu] default_memory_mb (int)
             #     value: "256"
-            #   - name: URUNC_MONITORS_QEMU_DEFAULT_VCPUS     # [monitors.qemu] default_vcpus (int)
-            #     value: "1"
+            #   - name: URUNC_MONITORS_QEMU_DEFAULT_VCPUS     # [monitors.qemu] default_vcpus (int),
+            #     value: "1"                                  # for pods only with the fixed policy
+            #   - name: URUNC_MONITORS_QEMU_MAX_VCPUS         # [monitors.qemu] max_vcpus (int)
+            #     value: "8"
+            #   - name: URUNC_MONITORS_QEMU_VCPU_SIZING_POLICY # [monitors.qemu] vcpu_sizing_policy
+            #     value: "cgroups_up"
             #   - name: URUNC_MONITORS_CLOUD_HYPERVISOR_DEFAULT_MEMORY_MB
             #     value: "512"
             #   - name: URUNC_EXTRA_BINARIES_VIRTIOFSD_OPTIONS # [extra_binaries.virtiofsd] options

@@ -347,6 +347,8 @@ replaced by `_`, and prefixed with `URUNC_`:
 | `runtime.vAccel` | `URUNC_RUNTIME_VACCEL` | bool |
 | `monitors.<monitor>.default_memory_mb` | `URUNC_MONITORS_<MONITOR>_DEFAULT_MEMORY_MB` | int |
 | `monitors.<monitor>.default_vcpus` | `URUNC_MONITORS_<MONITOR>_DEFAULT_VCPUS` | int |
+| `monitors.<monitor>.max_vcpus` | `URUNC_MONITORS_<MONITOR>_MAX_VCPUS` | int |
+| `monitors.<monitor>.vcpu_sizing_policy` | `URUNC_MONITORS_<MONITOR>_VCPU_SIZING_POLICY` | string |
 | `monitors.<monitor>.path` | `URUNC_MONITORS_<MONITOR>_PATH` | path |
 | `monitors.qemu.data_files` | `URUNC_MONITORS_QEMU_DATA_FILES` | pathlist |
 | `monitors.qemu.vhost` | `URUNC_MONITORS_QEMU_VHOST` | bool |
@@ -363,6 +365,10 @@ replaced by `_`, and prefixed with `URUNC_`:
 `URUNC_MONITORS_HVT_DEFAULT_VCPUS`. Only the keys actually present for a monitor
 in `config.toml` are overridable; `socket_path` is declared for `qemu`,
 `firecracker` and `cloud-hypervisor`, the monitors that support a control socket.
+`max_vcpus` and `vcpu_sizing_policy` are declared for the same three monitors,
+the ones that run more than one vCPU. The shipped `max_vcpus` is `0`, which sets
+no cap. `default_vcpus` applies to pods only when `vcpu_sizing_policy` is
+`fixed`, see [Number of vCPUs](../configuration.md#number-of-vcpus).
 A `path` variable sets an absolute and clean path, without `//`, `.`, `..` or a
 trailing `/`. A `pathlist` variable sets a list of such paths, separated by `:`,
 e.g.
@@ -384,8 +390,13 @@ artifacts, configuration, or `containerd` changes behind. The following are
 rejected:
 
 - a non-integer value, zero, or a value exceeding the maximum signed 64-bit integer,
-  for an integer key (e.g. `*_DEFAULT_MEMORY_MB`, `*_DEFAULT_VCPUS`);
+  for an integer key (e.g. `*_DEFAULT_MEMORY_MB`, `*_DEFAULT_VCPUS`). Only
+  `*_MAX_VCPUS` accepts zero, which sets no maximum;
 - a value other than `true` or `false` for a boolean key (e.g. `URUNC_LOG_SYSLOG`, `URUNC_TIMESTAMPS_ENABLED`);
+- a value other than `fixed`, `cgroups_down` or `cgroups_up` for a
+  `vcpu_sizing_policy` key;
+- a `default_vcpus` above the `max_vcpus` of the same monitor, unless
+  `max_vcpus` is `0`. A key without an override counts with its shipped value;
 - a path that is not absolute and clean, for a `path` or `pathlist` key (e.g.
   `URUNC_MONITORS_QEMU_PATH=/opt/urunc/bin/qemu-system-x86_64/`), which every
   `urunc create` on the node would otherwise reject;

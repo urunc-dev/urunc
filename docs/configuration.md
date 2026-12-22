@@ -187,7 +187,9 @@ Each monitor subsection supports the following fields:
 | Field | Type | Default | Description |
 |--------|------|---------|-------------|
 | `default_memory_mb` | integer | `256` | Default memory allocation in megabytes |
-| `default_vcpus` | integer | `1` | Number of virtual CPUs of the guest, up to the [maximum](#number-of-vcpus) of the monitor and the guest |
+| `default_vcpus` | integer | `1` | Default number of virtual CPUs of the sandbox. See [Number of vCPUs](#number-of-vcpus) for when it applies |
+| `max_vcpus` | integer | `0` | Optional: the highest number of virtual CPUs of the sandbox, whatever the vCPU sizing policy. `0` sets no maximum |
+| `vcpu_sizing_policy` | string | `cgroups_up` | How `urunc` sizes the virtual CPUs of the sandbox: `fixed`, `cgroups_down` or `cgroups_up`. See [Number of vCPUs](#number-of-vcpus) |
 | `path` | string | (empty) | Optional custom path to the monitor binary. If not specified, urunc will search for the binary in PATH |
 | `data_files` | list of strings | (empty) | Optional host paths of the monitor's data files, or of a single directory with them. Currently only used by the `qemu` monitor |
 | `vhost` | boolean | `false` | Optional: enable `vhost-net` for the monitor's network device, to improve network performance. Currently only honored by the `qemu` monitor |
@@ -325,6 +327,8 @@ does not find a stale socket.
 [monitors.qemu]
 default_memory_mb = 1024
 default_vcpus = 4
+max_vcpus = 8
+vcpu_sizing_policy = "cgroups_up"
 path = "/usr/local/bin/qemu-system-x86_64"
 data_files = ["/usr/local/share/qemu"]
 vhost = false
@@ -338,10 +342,80 @@ socket_path = "/run/urunc/fc.sock"
 
 #### Number of vCPUs
 
-The `default_vcpus` field sets how many vCPUs `urunc` gives to the guest. The
-guest gets the lowest of `default_vcpus`, the maximum of the monitor and the
-maximum of the guest. The maximum of each monitor, as currently recorded in
-`urunc`, is:
+`urunc` gives the sandbox a number of vCPUs that depends on the
+`vcpu_sizing_policy` field of the monitor:
+
+- `cgroups_up` (default): the CPU limit of the container, rounded up. For
+  example, a limit of 1.5 CPUs gives 2 vCPUs.
+- `cgroups_down`: the CPU limit of the container, rounded down. A limit of 1.5
+  CPUs gives 1 vCPU.
+- `fixed`: `default_vcpus`, whatever the CPU resources of the container.
+
+With one of the `cgroups` policies, `urunc` derives the number of vCPUs from
+the CPU resources of the container in the OCI spec. It uses the first of the
+following that the container sets:
+
+1. The CPU limit: the `quota` divided by the `period`. A `period` that is not
+   set or is 0 counts as 100000 microseconds, the default of the kernel. A
+   `quota` of 0 counts as no limit.
+2. The CPUs of the `cpus` set of a container whose `quota` is negative. Such a
+   container holds exclusive CPUs, like a pod that the static CPU manager of
+   Kubernetes pins to its CPUs.
+3. The CPU request: the `shares` divided by 1024. A request is a floor, so both
+   policies round it up.
+4. `default_vcpus`.
+
+Kubernetes sets the `quota` from `limits.cpu` and the `shares` from
+`requests.cpu`, so a pod with a limit of `1500m` gets 2 vCPUs with `cgroups_up`.
+A pod with only a request of `3` gets 3 vCPUs. Kubernetes sets the `shares` to 2
+for a container without a request, so a BestEffort pod gets 1 vCPU, and
+`default_vcpus` applies to a pod only with the `fixed` policy. `docker run` sets
+the `quota` with `--cpus`, the `shares` with `--cpu-shares` and the `cpus` set
+with `--cpuset-cpus`. `ctr run` sets the `shares` to 1024 by default, so a
+container without CPU flags gets 1 vCPU unless the policy is `fixed`.
+
+Whatever the policy, the sandbox gets at least 1 vCPU and never more than the
+lowest of:
+
+- the number of CPUs in the `cpus` set of the container, if it has one;
+- `max_vcpus`, if it is set;
+- the maximum of the monitor;
+- the maximum of the guest.
+
+A higher count is lowered to the lowest of them. A `cpus` set that is not a
+valid CPU list, or is longer than 4096 bytes, makes `urunc create` fail.
+
+!!! note
+
+    Every vCPU uses some of the memory of the sandbox, which leaves less for
+    the application. For a container with many vCPUs, set a memory limit that
+    leaves room for them, or lower their number.
+
+The sizing has the following limits:
+
+- `urunc` does not apply the CPU limit of the container to the monitor yet. With
+  `libcontainer = false`, the monitor also runs outside the cgroup of the
+  Kubernetes pod, so neither the CPU limit nor the CPU request of the pod bounds
+  the vCPUs. Set `max_vcpus` to bound the CPUs that one sandbox can use. With
+  `libcontainer = true`, the cgroup of the pod enforces the limit of the pod.
+- `urunc` does not apply the `cpus` set of the container to the monitor. The set
+  only affects the number of vCPUs, not the CPUs they run on. The vCPUs of a pod
+  with exclusive CPUs can therefore run on other CPUs of the host, such as the
+  exclusive CPUs of another pod.
+- The vCPU count is fixed when the container is created. `urunc` does not
+  support `update`, so an in-place resize of a Kubernetes pod does not change
+  it.
+- With `cpuCFSQuota: false` in its configuration, the kubelet does not pass the
+  CPU limit to `urunc`, which then sizes the sandbox from the CPU request. A pod
+  with a request of `1` and a limit of `8` gets 1 vCPU. Raise the CPU request or
+  use the `fixed` policy for more vCPUs.
+- With the `PodLevelResources` feature of Kubernetes, a container without a CPU
+  limit of its own gets the CPU limit of the whole pod. Each such container
+  sizes its sandbox from the whole pod limit.
+- The `burst`, `realtimeRuntime`, `realtimePeriod`, `idle` and `mems` fields
+  of the CPU resources and the `unified` cgroup v2 settings are ignored.
+
+The maximum of each monitor, as currently recorded in `urunc`, is:
 
 | Monitor | Maximum vCPUs |
 |---------|---------------|
@@ -456,6 +530,7 @@ To create a configuration file, you can:
 - **Can not be read or decoded** (e.g. no read permission, a syntax error, a table defined twice or a field of the wrong type): every `urunc create` fails with the error, also for the containers that `urunc` hands to `runc`, since the default values would silently replace every field of the file
 - **Contains an invalid path**: a `path`, `socket_path`, `host_libs` or `data_files` field of a monitor, or a `path` or `host_libs` field of an extra binary, that is not absolute and clean makes every `urunc create` fail in the same way
 - **Contains the old `data_path` field** in the section of a monitor: every `urunc create` fails in the same way, since `data_path` is replaced by `data_files`
+- **Contains an invalid vCPU field**: a `vcpu_sizing_policy` other than `fixed`, `cgroups_down` and `cgroups_up`, a negative `default_vcpus` or `max_vcpus`, or a `default_vcpus` above a `max_vcpus` that is set, makes every `urunc create` fail in the same way
 - **Contains other invalid values**: `urunc` will either use default values for invalid fields, e.g. for a zero `default_vcpus` or an unknown log `level`, or fail to start if critical errors are found
 
 ## Default values
@@ -478,32 +553,44 @@ destination = "/var/log/urunc/timestamps.log"
 [monitors.qemu]
 default_memory_mb = 256
 default_vcpus = 1
+vcpu_sizing_policy = "cgroups_up"
+# max_vcpus is not set by default - no maximum
 # path is not set by default - urunc will search in PATH
 # data_files is not set by default - Qemu gets no data files
 
 [monitors.firecracker]
 default_memory_mb = 256
 default_vcpus = 1
+vcpu_sizing_policy = "cgroups_up"
+# max_vcpus is not set by default - no maximum
 # path is not set by default - urunc will search in PATH
 
 [monitors.hvt]
 default_memory_mb = 256
 default_vcpus = 1
+vcpu_sizing_policy = "cgroups_up"
+# max_vcpus is not set by default - no maximum
 # path is not set by default - urunc will search in PATH
 
 [monitors.spt]
 default_memory_mb = 256
 default_vcpus = 1
+vcpu_sizing_policy = "cgroups_up"
+# max_vcpus is not set by default - no maximum
 # path is not set by default - urunc will search in PATH
 
 [monitors.cloud-hypervisor]
 default_memory_mb = 256
 default_vcpus = 1
+vcpu_sizing_policy = "cgroups_up"
+# max_vcpus is not set by default - no maximum
 # path is not set by default - urunc will search in PATH
 
 [monitors.hyperlight-unikraft]
 # default_memory_mb is not applied: without a limit, hluk sizes the guest itself
 default_vcpus = 1
+vcpu_sizing_policy = "cgroups_up"
+# max_vcpus is not set by default - no maximum
 # path is not set by default - urunc will search in PATH
 
 [extra_binaries.virtiofsd]
@@ -513,5 +600,10 @@ options = "--cache always --sandbox none"
 
 ## Notes
 
-- The configuration file is only fully loaded during `urunc create`. The configuration values are then stored as Annotations in the `state.json` file inside the respective container's directory, under `urunc`'s root directory (`/run/urunc` by default). The `host_libs` and `data_files` fields are not stored, since only `urunc create` uses them. For subsequent urunc commands (such as `start`, `kill`, etc.), configuration values are loaded from the `state.json` annotations. In that way, all urunc configuration values except logging configuration and timestamping (see below) remain the same throughout the specific container lifecycle.
+- The configuration file is only fully loaded during `urunc create`. The values
+  that other `urunc` commands need are then stored as annotations in the
+  `state.json` file of the container, under `/run/urunc` by default. Later
+  commands, such as `start` and `kill`, load the values from there. In that way,
+  all configuration values except logging and timestamping (see below) stay the
+  same throughout the lifecycle of the container.
 - The configuration file is partially loaded every time urunc is invoked to parse the logging configuration and timestamping fields. This way, the user has fine-grained control over the logging level and whether to redirect urunc logs to syslog. Similarly, the user can enable and disable timestamping.

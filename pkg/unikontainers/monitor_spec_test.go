@@ -96,7 +96,11 @@ func TestWriteMonitorSpec(t *testing.T) {
 		assert.Equal(t, "test-container", got.ContainerID)
 		assert.Equal(t, "unikraft", got.UnikernelType)
 		assert.Equal(t, "qemu", got.MonitorType)
-		assert.Equal(t, u.UruncCfg.Monitors["qemu"], got.MonitorCfg)
+		// The spec leaves out the fields that only create uses.
+		wantCfg := u.UruncCfg.Monitors["qemu"]
+		wantCfg.DefaultVCPUs = 0
+		wantCfg.VCPUSizingPolicy = ""
+		assert.Equal(t, wantCfg, got.MonitorCfg)
 		assert.Equal(t, specs.User{UID: 1000, GID: 1000}, got.User)
 		// No knative annotation, so the network type is dynamic.
 		assert.Equal(t, "dynamic", got.NetworkType)

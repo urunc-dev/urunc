@@ -231,7 +231,10 @@ func (u *Unikontainer) InitialSetup() error {
 		return err
 	}
 	monRes.Rootfs = rootfsParams
-	monRes.VCPUs = capVCPUs(monCfg.DefaultVCPUs, vmm.MaxVCPUs(), unikernel.MaxVCPUs())
+	monRes.VCPUs, err = sandboxVCPUs(monCfg, u.Spec.Linux.Resources, vmm.MaxVCPUs(), unikernel.MaxVCPUs())
+	if err != nil {
+		return err
+	}
 
 	err = rfsBuilder.preSetup()
 	if err != nil {

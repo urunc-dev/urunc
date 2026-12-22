@@ -18,8 +18,10 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"math"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -150,14 +152,34 @@ const (
 	defaultMonitorVCPUs    uint = 1
 )
 
+// The values of vcpu_sizing_policy. fixed gives the sandbox default_vcpus.
+// The cgroups policies size the sandbox from the CPU resources of the
+// container, and cgroups_down and cgroups_up round a fractional CPU limit down
+// or up.
+const (
+	vcpuSizingFixed         = "fixed"
+	vcpuSizingCgroupsDown   = "cgroups_down"
+	vcpuSizingCgroupsUp     = "cgroups_up"
+	defaultVCPUSizingPolicy = vcpuSizingCgroupsUp
+)
+
+// vcpuSizingPolicies lists every valid value of vcpu_sizing_policy. The
+// validation in install.sh of urunc-deploy accepts the same values.
+var vcpuSizingPolicies = []string{vcpuSizingFixed, vcpuSizingCgroupsDown, vcpuSizingCgroupsUp}
+
 func defaultMonitorsConfig() map[string]types.MonitorConfig {
+	def := types.MonitorConfig{
+		DefaultMemoryMB:  defaultMonitorMemoryMB,
+		DefaultVCPUs:     defaultMonitorVCPUs,
+		VCPUSizingPolicy: defaultVCPUSizingPolicy,
+	}
 	return map[string]types.MonitorConfig{
-		"qemu":                {DefaultMemoryMB: defaultMonitorMemoryMB, DefaultVCPUs: defaultMonitorVCPUs},
-		"hvt":                 {DefaultMemoryMB: defaultMonitorMemoryMB, DefaultVCPUs: defaultMonitorVCPUs},
-		"spt":                 {DefaultMemoryMB: defaultMonitorMemoryMB, DefaultVCPUs: defaultMonitorVCPUs},
-		"firecracker":         {DefaultMemoryMB: defaultMonitorMemoryMB, DefaultVCPUs: defaultMonitorVCPUs},
-		"cloud-hypervisor":    {DefaultMemoryMB: defaultMonitorMemoryMB, DefaultVCPUs: defaultMonitorVCPUs},
-		"hyperlight-unikraft": {DefaultMemoryMB: defaultMonitorMemoryMB, DefaultVCPUs: defaultMonitorVCPUs},
+		"qemu":                def,
+		"hvt":                 def,
+		"spt":                 def,
+		"firecracker":         def,
+		"cloud-hypervisor":    def,
+		"hyperlight-unikraft": def,
 	}
 }
 
@@ -179,8 +201,8 @@ func defaultUruncConfig() *UruncConfig {
 
 // LoadUruncConfig loads the urunc configuration from the specified path.
 // If the file does not exist, it returns the default configuration. If the
-// file can not be read or decoded, or holds data_path or an invalid path, it
-// returns an error.
+// file can not be read or decoded, or holds data_path, an invalid path or
+// invalid vCPU fields, it returns an error.
 func LoadUruncConfig(path string) (*UruncConfig, error) {
 	cfg := defaultUruncConfig()
 	md, err := toml.DecodeFile(path, cfg)
@@ -205,6 +227,9 @@ func LoadUruncConfig(path string) (*UruncConfig, error) {
 		if mon.DefaultVCPUs == 0 {
 			mon.DefaultVCPUs = defaultMonitorVCPUs
 		}
+		if mon.VCPUSizingPolicy == "" {
+			mon.VCPUSizingPolicy = defaultVCPUSizingPolicy
+		}
 		// The decoder skips the data_path of an older urunc, which would
 		// silently leave the monitor without data files.
 		// TODO: Remove the check, its test and its docs once the
@@ -214,6 +239,10 @@ func LoadUruncConfig(path string) (*UruncConfig, error) {
 		}
 		// Every monitor is checked, even one that no container uses.
 		err = checkMonitorPaths(mon)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("invalid monitor %s: %w", name, err))
+		}
+		err = checkMonitorVCPUs(mon)
 		if err != nil {
 			errs = append(errs, fmt.Errorf("invalid monitor %s: %w", name, err))
 		}
@@ -274,6 +303,29 @@ func checkMonitorPaths(mon types.MonitorConfig) error {
 	return nil
 }
 
+// checkMonitorVCPUs checks the vCPU fields of a monitor.
+//
+// Arguments:
+//   - mon: the monitor, with the defaults already set for its zero fields.
+//
+// Returns:
+//   - an error when vcpu_sizing_policy is not a known policy, when
+//     default_vcpus or max_vcpus is negative, or when max_vcpus is set and
+//     default_vcpus is above it.
+func checkMonitorVCPUs(mon types.MonitorConfig) error {
+	if !slices.Contains(vcpuSizingPolicies, mon.VCPUSizingPolicy) {
+		return fmt.Errorf("vcpu_sizing_policy %q is not one of %q", mon.VCPUSizingPolicy, vcpuSizingPolicies)
+	}
+	// The TOML decoder wraps a negative number to a uint above math.MaxInt.
+	if mon.DefaultVCPUs > math.MaxInt || mon.MaxVCPUs > math.MaxInt {
+		return errors.New("default_vcpus and max_vcpus must not be negative")
+	}
+	if mon.MaxVCPUs != 0 && mon.DefaultVCPUs > mon.MaxVCPUs {
+		return fmt.Errorf("default_vcpus %d is above max_vcpus %d", mon.DefaultVCPUs, mon.MaxVCPUs)
+	}
+	return nil
+}
+
 // checkHostLibs checks the host_libs field of a monitor or an extra binary.
 //
 // Arguments:
@@ -305,8 +357,9 @@ func checkConfigPath(field, path string) error {
 func (p *UruncConfig) Map() map[string]string {
 	// since log and timestamps are loaded at the start of urunc, we will not be adding
 	// them to this map. this map will be used to save the rest of the urunc config to state.json
-	// The host libraries and data files are not added either, since only
-	// create uses them, with the configuration from the file.
+	// The host libraries, the data files and the vCPU sizing fields are not
+	// added either, since only create uses them, with the configuration from
+	// the file.
 	cfgMap := make(map[string]string)
 
 	cfgMap[libcontainerKey] = strconv.FormatBool(p.Runtime.Libcontainer)
@@ -314,7 +367,6 @@ func (p *UruncConfig) Map() map[string]string {
 	for hv, hvCfg := range p.Monitors {
 		prefix := "urunc_config.monitors." + hv + "."
 		cfgMap[prefix+"default_memory_mb"] = strconv.FormatUint(uint64(hvCfg.DefaultMemoryMB), 10)
-		cfgMap[prefix+"default_vcpus"] = strconv.FormatUint(uint64(hvCfg.DefaultVCPUs), 10)
 		cfgMap[prefix+"binary_path"] = hvCfg.BinaryPath
 		cfgMap[prefix+"vhost"] = strconv.FormatBool(hvCfg.Vhost)
 		cfgMap[prefix+"socket_path"] = hvCfg.SocketPath
@@ -356,10 +408,6 @@ func UruncConfigFromMap(cfgMap map[string]string) *UruncConfig {
 		case "default_memory_mb":
 			if intVal, err := strconv.Atoi(val); err == nil && intVal > 0 {
 				hvCfg.DefaultMemoryMB = uint(intVal)
-			}
-		case "default_vcpus":
-			if intVal, err := strconv.Atoi(val); err == nil && intVal > 0 {
-				hvCfg.DefaultVCPUs = uint(intVal)
 			}
 		case "binary_path":
 			hvCfg.BinaryPath = val

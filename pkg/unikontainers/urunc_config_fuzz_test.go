@@ -99,10 +99,6 @@ func wantFromMap(annotations map[string]string) (wantMons map[string]types.Monit
 				if positive {
 					mon.DefaultMemoryMB = uint(n)
 				}
-			case "default_vcpus":
-				if positive {
-					mon.DefaultVCPUs = uint(n)
-				}
 			case "binary_path":
 				mon.BinaryPath = val
 			case "socket_path":
@@ -133,7 +129,7 @@ func checkMapKeys(t *testing.T, cfg *UruncConfig, out map[string]string) {
 	t.Helper()
 	keys := []string{libcontainerKey, vaccelKey}
 	for name := range cfg.Monitors {
-		for _, field := range []string{"default_memory_mb", "default_vcpus", "binary_path", "vhost", "socket_path"} {
+		for _, field := range []string{"default_memory_mb", "binary_path", "vhost", "socket_path"} {
 			keys = append(keys, "urunc_config.monitors."+name+"."+field)
 		}
 	}

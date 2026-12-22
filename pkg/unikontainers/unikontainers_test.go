@@ -18,6 +18,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/opencontainers/runtime-spec/specs-go"
@@ -26,6 +27,7 @@ import (
 
 	"github.com/urunc-dev/urunc/pkg/unikontainers/hypervisors"
 	"github.com/urunc-dev/urunc/pkg/unikontainers/types"
+	"github.com/urunc-dev/urunc/pkg/unikontainers/unikernels"
 )
 
 func TestConfineBlockSources(t *testing.T) {
@@ -439,4 +441,72 @@ func TestMonitorResolvConfMount(t *testing.T) {
 	assert.False(t, ok, "a container without a resolv.conf mounts none")
 	_, ok = monitorResolvConfMount(&hypervisors.Qemu{}, mounts)
 	assert.False(t, ok, "a tap-based monitor mounts none")
+}
+
+// TestInitialSetupVCPUs checks that the CPU limit in the spec reaches
+// monitor.json, and the monitor's command line from there.
+func TestInitialSetupVCPUs(t *testing.T) {
+	t.Parallel()
+
+	// InitialSetup only looks the device up, so the test needs no access to it.
+	_, err := os.Stat("/dev/kvm")
+	if err != nil {
+		t.Skip("no /dev/kvm on this host")
+	}
+
+	tests := []struct {
+		monitor string
+		guest   string
+		want    uint
+		wantArg string // empty for Firecracker, which gets the count in a file
+	}{
+		{"qemu", "linux", 3, "-smp 3"},
+		{"qemu", "unikraft", 1, "-smp 1"},
+		{"cloud-hypervisor", "linux", 3, "--cpus boot=3"},
+		{"firecracker", "linux", 3, ""},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.monitor+" "+tt.guest, func(t *testing.T) {
+			t.Parallel()
+
+			spec := testSpec()
+			spec.Linux.Resources = cpuResources(specs.LinuxCPU{Quota: new(int64(250000)), Period: new(uint64(100000))})
+			u, _ := newTestUnikontainer(t, spec, monitorResources{})
+			u.State.Bundle = t.TempDir()
+			u.State.Annotations = map[string]string{
+				annotHypervisor: tt.monitor,
+				annotType:       tt.guest,
+				annotBinary:     "/kernel",
+				annotInitrd:     "/initrd",
+			}
+			rootfs := filepath.Join(u.State.Bundle, spec.Root.Path)
+			require.NoError(t, os.Mkdir(rootfs, 0o755))
+			require.NoError(t, os.WriteFile(filepath.Join(rootfs, "kernel"), nil, 0o600))
+			require.NoError(t, os.WriteFile(filepath.Join(rootfs, "initrd"), nil, 0o600))
+
+			// With a path in the configuration, NewVMM does not look for the
+			// binary of the monitor on the host.
+			monCfg := u.UruncCfg.Monitors[tt.monitor]
+			monCfg.BinaryPath = "/usr/local/bin/monitor"
+			u.UruncCfg.Monitors[tt.monitor] = monCfg
+
+			require.NoError(t, u.InitialSetup())
+			monRes, err := loadMonitorResources(u.BaseDir)
+			require.NoError(t, err)
+			mSpec := u.buildMonitorSpec(monRes.Rootfs, monRes)
+			assert.Equal(t, tt.want, mSpec.ExecArgs.VCPUs)
+
+			if tt.wantArg == "" {
+				return
+			}
+			vmm, err := hypervisors.NewVMM(hypervisors.VmmType(tt.monitor), u.UruncCfg.Monitors)
+			require.NoError(t, err)
+			unikernel, err := unikernels.New(tt.guest)
+			require.NoError(t, err)
+			cmd, err := vmm.BuildExecCmd(mSpec.ExecArgs, unikernel)
+			require.NoError(t, err)
+			assert.Contains(t, strings.Join(cmd, " "), tt.wantArg)
+		})
+	}
 }

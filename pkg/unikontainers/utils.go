@@ -55,7 +55,7 @@ const maxResolvConfSize = 64 << 10
 
 // monitorResources holds the chosen guest rootfs params, the mounts and devices
 // that must be replicated inside the monitor's rootfs, whether the monitor gets
-// a tap device, the block parameters and the vCPU count the guest needs.
+// a tap device, the block parameters and the vCPU count the sandbox needs.
 type monitorResources struct {
 	Rootfs      types.RootfsParams     `json:"rootfs"`
 	Mounts      []specs.Mount          `json:"mounts"`

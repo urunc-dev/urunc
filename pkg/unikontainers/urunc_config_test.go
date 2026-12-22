@@ -30,7 +30,6 @@ const (
 	testLibcontainerKey  = "urunc_config.runtime.libcontainer"
 	testVAccelKey        = "urunc_config.runtime.vAccel"
 	testQemuMemoryKey    = "urunc_config.monitors.qemu.default_memory_mb"
-	testQemuVCPUsKey     = "urunc_config.monitors.qemu.default_vcpus"
 	testQemuBinaryKey    = "urunc_config.monitors.qemu.binary_path"
 	testQemuVhostKey     = "urunc_config.monitors.qemu.vhost"
 	testHvtMemoryKey     = "urunc_config.monitors.hvt.default_memory_mb"
@@ -58,7 +57,6 @@ func TestUruncConfigFromMap(t *testing.T) {
 		t.Parallel()
 		cfgMap := map[string]string{
 			testQemuMemoryKey: "512",
-			testQemuVCPUsKey:  "2",
 			testQemuBinaryKey: testQemuBinaryPath,
 			testQemuVhostKey:  "true",
 		}
@@ -69,7 +67,6 @@ func TestUruncConfigFromMap(t *testing.T) {
 		assert.Contains(t, config.Monitors, "qemu")
 		qemuConfig := config.Monitors["qemu"]
 		assert.Equal(t, uint(512), qemuConfig.DefaultMemoryMB)
-		assert.Equal(t, uint(2), qemuConfig.DefaultVCPUs)
 		assert.Equal(t, testQemuBinaryPath, qemuConfig.BinaryPath)
 		assert.True(t, qemuConfig.Vhost)
 	})
@@ -78,7 +75,6 @@ func TestUruncConfigFromMap(t *testing.T) {
 		t.Parallel()
 		cfgMap := map[string]string{
 			testQemuMemoryKey: "512",
-			testQemuVCPUsKey:  "2",
 			"urunc_config.monitors.firecracker.default_memory_mb": "128",
 			"urunc_config.monitors.firecracker.binary_path":       "/usr/bin/firecracker",
 		}
@@ -91,7 +87,6 @@ func TestUruncConfigFromMap(t *testing.T) {
 
 		qemuConfig := config.Monitors["qemu"]
 		assert.Equal(t, uint(512), qemuConfig.DefaultMemoryMB)
-		assert.Equal(t, uint(2), qemuConfig.DefaultVCPUs)
 
 		firecrackerConfig := config.Monitors["firecracker"]
 		assert.Equal(t, uint(128), firecrackerConfig.DefaultMemoryMB)
@@ -118,7 +113,7 @@ func TestUruncConfigFromMap(t *testing.T) {
 		t.Parallel()
 		cfgMap := map[string]string{
 			testQemuMemoryKey: "invalid",
-			testQemuVCPUsKey:  "-5",
+			"urunc_config.monitors.spt.default_memory_mb": "-5",
 			testQemuBinaryKey: testQemuBinaryPath,
 			"urunc_config.monitors.qemu.field.extra.parts": "invalid",
 			testHvtMemoryKey: "512",
@@ -129,8 +124,8 @@ func TestUruncConfigFromMap(t *testing.T) {
 		assert.NotNil(t, config)
 		assert.Contains(t, config.Monitors, "qemu")
 		qemuConfig := config.Monitors["qemu"]
-		assert.Equal(t, uint(256), qemuConfig.DefaultMemoryMB) // Default value for invalid input
-		assert.Equal(t, uint(1), qemuConfig.DefaultVCPUs)      // Default value for negative input
+		assert.Equal(t, uint(256), qemuConfig.DefaultMemoryMB)             // Default value for invalid input
+		assert.Equal(t, uint(256), config.Monitors["spt"].DefaultMemoryMB) // Default value for negative input
 		assert.Equal(t, testQemuBinaryPath, qemuConfig.BinaryPath)
 		assert.Contains(t, config.Monitors, "hvt")
 		hvtConfig := config.Monitors["hvt"]
@@ -155,7 +150,6 @@ func TestUruncConfigFromMap(t *testing.T) {
 		t.Parallel()
 		cfgMap := map[string]string{
 			"urunc_config.monitors.custom.default_memory_mb": "2048",
-			"urunc_config.monitors.custom.default_vcpus":     "4",
 			"urunc_config.monitors.custom.binary_path":       "/custom/hypervisor",
 		}
 
@@ -165,18 +159,17 @@ func TestUruncConfigFromMap(t *testing.T) {
 		assert.Contains(t, config.Monitors, "custom")
 		customConfig := config.Monitors["custom"]
 		assert.Equal(t, uint(2048), customConfig.DefaultMemoryMB)
-		assert.Equal(t, uint(4), customConfig.DefaultVCPUs)
 		assert.Equal(t, "/custom/hypervisor", customConfig.BinaryPath)
 	})
 
 	t.Run("mixed valid and invalid entries", func(t *testing.T) {
 		t.Parallel()
 		cfgMap := map[string]string{
-			testQemuMemoryKey:                         "512",
-			"invalid.key.format":                      "ignored",
-			"urunc_config.monitors.hvt.default_vcpus": "invalid_number",
-			"urunc_config.monitors.spt.binary_path":   "/usr/bin/spt",
-			"urunc_config.monitors":                   "malformed",
+			testQemuMemoryKey:                       "512",
+			"invalid.key.format":                    "ignored",
+			testHvtMemoryKey:                        "invalid_number",
+			"urunc_config.monitors.spt.binary_path": "/usr/bin/spt",
+			"urunc_config.monitors":                 "malformed",
 		}
 
 		config := UruncConfigFromMap(cfgMap)
@@ -187,9 +180,9 @@ func TestUruncConfigFromMap(t *testing.T) {
 		qemuConfig := config.Monitors["qemu"]
 		assert.Equal(t, uint(512), qemuConfig.DefaultMemoryMB)
 
-		// hvt should preserve default vcpus value due to invalid input
+		// hvt should preserve default memory value due to invalid input
 		hvtConfig := config.Monitors["hvt"]
-		assert.Equal(t, uint(1), hvtConfig.DefaultVCPUs)
+		assert.Equal(t, uint(256), hvtConfig.DefaultMemoryMB)
 
 		// spt should have binary path set
 		sptConfig := config.Monitors["spt"]
@@ -368,16 +361,12 @@ func TestUruncConfigMap(t *testing.T) {
 		// Check that all default monitors are in the map
 		expectedKeys := []string{
 			testQemuMemoryKey,
-			testQemuVCPUsKey,
 			testQemuBinaryKey,
 			"urunc_config.monitors.hvt.default_memory_mb",
-			"urunc_config.monitors.hvt.default_vcpus",
 			"urunc_config.monitors.hvt.binary_path",
 			"urunc_config.monitors.spt.default_memory_mb",
-			"urunc_config.monitors.spt.default_vcpus",
 			"urunc_config.monitors.spt.binary_path",
 			"urunc_config.monitors.firecracker.default_memory_mb",
-			"urunc_config.monitors.firecracker.default_vcpus",
 			"urunc_config.monitors.firecracker.binary_path",
 			testVirtiofsdPathKey,
 			testVirtiofsdOptsKey,
@@ -389,7 +378,6 @@ func TestUruncConfigMap(t *testing.T) {
 
 		// Check default values
 		assert.Equal(t, "256", cfgMap[testQemuMemoryKey])
-		assert.Equal(t, "1", cfgMap[testQemuVCPUsKey])
 		assert.Equal(t, "", cfgMap[testQemuBinaryKey])
 		assert.Equal(t, "/usr/libexec/virtiofsd", cfgMap[testVirtiofsdPathKey])
 		assert.Equal(t, testVirtiofsdDefOpts, cfgMap[testVirtiofsdOptsKey])
@@ -401,7 +389,6 @@ func TestUruncConfigMap(t *testing.T) {
 			Monitors: map[string]types.MonitorConfig{
 				"custom": {
 					DefaultMemoryMB: 2048,
-					DefaultVCPUs:    4,
 					BinaryPath:      "/custom/path",
 				},
 			},
@@ -417,7 +404,6 @@ func TestUruncConfigMap(t *testing.T) {
 
 		assert.NotNil(t, cfgMap)
 		assert.Equal(t, "2048", cfgMap["urunc_config.monitors.custom.default_memory_mb"])
-		assert.Equal(t, "4", cfgMap["urunc_config.monitors.custom.default_vcpus"])
 		assert.Equal(t, "/custom/path", cfgMap["urunc_config.monitors.custom.binary_path"])
 		assert.Equal(t, config.ExtraBins["custom"].Path, cfgMap["urunc_config.extra_binaries.custom.path"])
 		assert.Equal(t, config.ExtraBins["custom"].Options, cfgMap["urunc_config.extra_binaries.custom.options"])
@@ -499,6 +485,8 @@ func TestDefaultConfigs(t *testing.T) {
 		for _, hvConfig := range config {
 			assert.Equal(t, uint(256), hvConfig.DefaultMemoryMB)
 			assert.Equal(t, uint(1), hvConfig.DefaultVCPUs)
+			assert.Equal(t, uint(0), hvConfig.MaxVCPUs)
+			assert.Equal(t, "cgroups_up", hvConfig.VCPUSizingPolicy)
 			assert.Equal(t, "", hvConfig.BinaryPath)
 			assert.False(t, hvConfig.Vhost, "vhost should be false by default")
 		}
@@ -802,6 +790,113 @@ data_files = ["/usr/share/qemu/bios-256k.bin", "/usr/share/qemu/kvmvapic.bin"]
 		monJSON, err := json.Marshal(config.Monitors["qemu"])
 		require.NoError(t, err)
 		assert.NotContains(t, string(monJSON), "DataFiles")
+	})
+}
+
+// TestLoadUruncConfigVCPUs checks the defaults and the validation of the vCPU
+// fields, and that none of them is stored.
+func TestLoadUruncConfigVCPUs(t *testing.T) {
+	t.Run("unset vCPU fields get their defaults", func(t *testing.T) {
+		t.Parallel()
+		path := writeTestConfig(t, `
+[monitors.qemu]
+default_vcpus = 2
+
+[monitors.mon]
+path = "/usr/bin/mon"
+`)
+		config, err := LoadUruncConfig(path)
+		require.NoError(t, err)
+		for _, name := range []string{"qemu", "mon", "hvt"} {
+			assert.Equal(t, "cgroups_up", config.Monitors[name].VCPUSizingPolicy, name)
+			assert.Equal(t, uint(0), config.Monitors[name].MaxVCPUs, name)
+		}
+	})
+
+	t.Run("explicit vCPU fields are honored", func(t *testing.T) {
+		t.Parallel()
+		path := writeTestConfig(t, `
+[monitors.qemu]
+default_vcpus = 4
+max_vcpus = 4
+vcpu_sizing_policy = "cgroups_down"
+
+[monitors.firecracker]
+vcpu_sizing_policy = "fixed"
+`)
+		config, err := LoadUruncConfig(path)
+		require.NoError(t, err)
+		assert.Equal(t, uint(4), config.Monitors["qemu"].MaxVCPUs)
+		assert.Equal(t, "cgroups_down", config.Monitors["qemu"].VCPUSizingPolicy)
+		assert.Equal(t, "fixed", config.Monitors["firecracker"].VCPUSizingPolicy)
+	})
+
+	t.Run("invalid vCPU fields fail", func(t *testing.T) {
+		t.Parallel()
+		invalid := map[string]string{
+			"host_max":            "[monitors.qemu]\nvcpu_sizing_policy = \"host_max\"\n",
+			"wrong case":          "[monitors.qemu]\nvcpu_sizing_policy = \"Fixed\"\n",
+			"space":               "[monitors.qemu]\nvcpu_sizing_policy = \" fixed\"\n",
+			"unused monitor":      "[monitors.spt]\nvcpu_sizing_policy = \"cgroups\"\n",
+			"default above max":   "[monitors.qemu]\ndefault_vcpus = 4\nmax_vcpus = 2\n",
+			"default 1 above max": "[monitors.firecracker]\nmax_vcpus = 1\ndefault_vcpus = 2\n",
+			"negative max":        "[monitors.qemu]\nmax_vcpus = -1\n",
+			"negative default":    "[monitors.qemu]\ndefault_vcpus = -1\n",
+			"lowest max":          "[monitors.qemu]\nmax_vcpus = -9223372036854775808\n",
+		}
+		for name, content := range invalid {
+			config, err := LoadUruncConfig(writeTestConfig(t, content))
+			assert.Error(t, err, name)
+			assert.Nil(t, config, name)
+		}
+
+		path := writeTestConfig(t, `
+[monitors.qemu]
+vcpu_sizing_policy = "host_max"
+
+[monitors.firecracker]
+default_vcpus = 4
+max_vcpus = 2
+
+[monitors.cloud-hypervisor]
+max_vcpus = -1
+`)
+		_, err := LoadUruncConfig(path)
+		assert.ErrorContains(t, err, `invalid monitor qemu: vcpu_sizing_policy "host_max" is not one of ["fixed" "cgroups_down" "cgroups_up"]`)
+		assert.ErrorContains(t, err, "invalid monitor firecracker: default_vcpus 4 is above max_vcpus 2")
+		assert.ErrorContains(t, err, "invalid monitor cloud-hypervisor: default_vcpus and max_vcpus must not be negative")
+	})
+
+	t.Run("max_vcpus may equal the default", func(t *testing.T) {
+		t.Parallel()
+		// default_vcpus is unset, so it is 1.
+		config, err := LoadUruncConfig(writeTestConfig(t, "[monitors.qemu]\nmax_vcpus = 1\n"))
+		require.NoError(t, err)
+		assert.Equal(t, uint(1), config.Monitors["qemu"].MaxVCPUs)
+	})
+
+	t.Run("vCPU fields are loaded but not stored", func(t *testing.T) {
+		t.Parallel()
+		path := writeTestConfig(t, `
+[monitors.qemu]
+default_vcpus = 4
+max_vcpus = 8
+vcpu_sizing_policy = "fixed"
+`)
+		config, err := LoadUruncConfig(path)
+		require.NoError(t, err)
+
+		// Only create uses them, like the host libraries.
+		for key := range config.Map() {
+			assert.NotContains(t, key, "default_vcpus")
+			assert.NotContains(t, key, "max_vcpus")
+			assert.NotContains(t, key, "vcpu_sizing_policy")
+		}
+		monJSON, err := json.Marshal(config.Monitors["qemu"])
+		require.NoError(t, err)
+		assert.NotContains(t, string(monJSON), "DefaultVCPUs")
+		assert.NotContains(t, string(monJSON), "MaxVCPUs")
+		assert.NotContains(t, string(monJSON), "VCPUSizingPolicy")
 	})
 }
 

@@ -145,10 +145,12 @@ kernel.
 
 ## Size the microVM
 
-`urunc` sets the memory and the vCPUs of the guest from the resource limits of
-the container. Without limits, it uses the defaults of its
-[configuration](../configuration.md). For a heavier workload, set the limits in
-the pod template:
+`urunc` sets the memory of the sandbox from the memory limit of the container,
+or from its [configuration](../configuration.md) without a limit. It sets the
+vCPUs from the CPU limit, rounded up, or from the CPU request without a limit.
+The [vCPU sizing policy](../configuration.md#number-of-vcpus) of the monitor can
+change how the vCPUs are sized. For a heavier workload, set the limits in the
+pod template:
 
 ```yaml
 resources:

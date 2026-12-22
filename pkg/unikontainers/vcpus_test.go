@@ -15,38 +15,123 @@
 package unikontainers
 
 import (
+	"cmp"
+	"math"
+	"strings"
 	"testing"
 
+	"github.com/opencontainers/runtime-spec/specs-go"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"github.com/urunc-dev/urunc/pkg/unikontainers/types"
 )
 
-// TestCapVCPUs checks that the vCPU count stays between 1 and both maximums.
-func TestCapVCPUs(t *testing.T) {
+// TestSandboxVCPUs checks the vCPU count of each policy and every cap on it.
+func TestSandboxVCPUs(t *testing.T) {
 	t.Parallel()
 
+	const def = 3 // default_vcpus, different from every count below
 	tests := []struct {
 		name       string
-		n          uint
-		monitorMax uint
-		guestMax   uint
+		policy     string
+		maxVCPUs   uint
+		resources  *specs.LinuxResources
+		monitorMax uint // 0 means 255
+		guestMax   uint // 0 means 1024
 		want       uint
 	}{
-		{"below both maximums", 4, 255, 1024, 4},
-		{"at both maximums", 32, 32, 32, 32},
-		{"above the monitor maximum", 64, 32, 1024, 32},
-		{"above the guest maximum", 4, 255, 1, 1},
-		{"above the arm64 Hermit maximum", 32, 512, 16, 16},
-		{"zero", 0, 255, 1024, 1},
-		{"single vCPU monitor", 8, 1, 1024, 1},
+		{name: "fixed ignores the limit", policy: vcpuSizingFixed,
+			resources: cpuResources(specs.LinuxCPU{Quota: new(int64(800000))}), want: def},
+		{name: "fixed is capped by the cpuset", policy: vcpuSizingFixed,
+			resources: cpuResources(specs.LinuxCPU{Cpus: "4-5"}), want: 2},
+		{name: "limit rounded up", policy: vcpuSizingCgroupsUp,
+			resources: cpuResources(specs.LinuxCPU{Quota: new(int64(150000)), Period: new(uint64(100000))}), want: 2},
+		{name: "limit rounded down", policy: vcpuSizingCgroupsDown,
+			resources: cpuResources(specs.LinuxCPU{Quota: new(int64(150000)), Period: new(uint64(100000))}), want: 1},
+		{name: "whole limit", policy: vcpuSizingCgroupsDown,
+			resources: cpuResources(specs.LinuxCPU{Quota: new(int64(50000)), Period: new(uint64(25000))}), want: 2},
+		{name: "limit without a period", policy: vcpuSizingCgroupsUp,
+			resources: cpuResources(specs.LinuxCPU{Quota: new(int64(450000))}), want: 5},
+		{name: "limit with a zero period", policy: vcpuSizingCgroupsDown,
+			resources: cpuResources(specs.LinuxCPU{Quota: new(int64(450000)), Period: new(uint64(0))}), want: 4},
+		{name: "limit below one CPU rounded up", policy: vcpuSizingCgroupsUp,
+			resources: cpuResources(specs.LinuxCPU{Quota: new(int64(1000))}), want: 1},
+		{name: "limit below one CPU rounded down", policy: vcpuSizingCgroupsDown,
+			resources: cpuResources(specs.LinuxCPU{Quota: new(int64(1000))}), want: 1},
+		{name: "limit wins over the shares", policy: vcpuSizingCgroupsUp,
+			resources: cpuResources(specs.LinuxCPU{Quota: new(int64(200000)), Shares: new(uint64(4096))}), want: 2},
+		{name: "exclusive CPUs", policy: vcpuSizingCgroupsUp,
+			resources: cpuResources(specs.LinuxCPU{Quota: new(int64(-1)), Cpus: "2-5", Shares: new(uint64(1024))}), want: 4},
+		{name: "no limit and no cpuset uses the shares", policy: vcpuSizingCgroupsUp,
+			resources: cpuResources(specs.LinuxCPU{Quota: new(int64(-1)), Shares: new(uint64(5120))}), want: 5},
+		{name: "zero quota uses the shares", policy: vcpuSizingCgroupsUp,
+			resources: cpuResources(specs.LinuxCPU{Quota: new(int64(0)), Shares: new(uint64(5120))}), want: 5},
+		{name: "shares of a BestEffort pod", policy: vcpuSizingCgroupsUp,
+			resources: cpuResources(specs.LinuxCPU{Shares: new(uint64(2))}), want: 1},
+		{name: "shares of one CPU", policy: vcpuSizingCgroupsUp,
+			resources: cpuResources(specs.LinuxCPU{Shares: new(uint64(1024))}), want: 1},
+		{name: "shares rounded up with cgroups_down", policy: vcpuSizingCgroupsDown,
+			resources: cpuResources(specs.LinuxCPU{Shares: new(uint64(1536))}), want: 2},
+		{name: "no limit and no shares", policy: vcpuSizingCgroupsUp,
+			resources: cpuResources(specs.LinuxCPU{}), want: def},
+		{name: "no CPU resources", policy: vcpuSizingCgroupsUp,
+			resources: &specs.LinuxResources{}, want: def},
+		{name: "no resources", policy: vcpuSizingCgroupsDown, want: def},
+		{name: "cpuset caps the limit", policy: vcpuSizingCgroupsUp,
+			resources: cpuResources(specs.LinuxCPU{Quota: new(int64(400000)), Cpus: "0,2"}), want: 2},
+		{name: "max_vcpus caps the limit", policy: vcpuSizingCgroupsUp, maxVCPUs: 2,
+			resources: cpuResources(specs.LinuxCPU{Quota: new(int64(400000))}), want: 2},
+		{name: "monitor maximum caps the limit", policy: vcpuSizingCgroupsUp, monitorMax: 32,
+			resources: cpuResources(specs.LinuxCPU{Quota: new(int64(6400000))}), want: 32},
+		{name: "guest maximum caps the limit", policy: vcpuSizingCgroupsUp, guestMax: 1,
+			resources: cpuResources(specs.LinuxCPU{Quota: new(int64(400000))}), want: 1},
+		{name: "guest maximum caps default_vcpus", policy: vcpuSizingFixed, guestMax: 1, want: 1},
+		{name: "largest limit", policy: vcpuSizingCgroupsUp,
+			resources: cpuResources(specs.LinuxCPU{Quota: new(int64(math.MaxInt64)), Period: new(uint64(1))}), want: 255},
+		{name: "largest shares", policy: vcpuSizingCgroupsUp,
+			resources: cpuResources(specs.LinuxCPU{Shares: new(uint64(math.MaxUint64))}), want: 255},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			assert.Equal(t, tt.want, capVCPUs(tt.n, tt.monitorMax, tt.guestMax))
+			monCfg := types.MonitorConfig{DefaultVCPUs: def, MaxVCPUs: tt.maxVCPUs, VCPUSizingPolicy: tt.policy}
+			monitorMax := cmp.Or(tt.monitorMax, 255)
+			guestMax := cmp.Or(tt.guestMax, 1024)
+			vcpus, err := sandboxVCPUs(monCfg, tt.resources, monitorMax, guestMax)
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, vcpus)
 		})
 	}
+}
+
+// TestSandboxVCPUsCpuset checks that a hostile cpuset fails create, and that the
+// largest and the longest valid ones do not.
+func TestSandboxVCPUsCpuset(t *testing.T) {
+	t.Parallel()
+
+	monCfg := types.MonitorConfig{DefaultVCPUs: 1, VCPUSizingPolicy: vcpuSizingCgroupsUp}
+	for _, cpus := range []string{"3-1", "65536", "0-65536", "a", "0-3:1/2", "N", "-1", ",", "0,,a", "4294967296"} {
+		_, err := sandboxVCPUs(monCfg, cpuResources(specs.LinuxCPU{Cpus: cpus}), 255, 1024)
+		assert.ErrorContains(t, err, "invalid cpuset", cpus)
+	}
+
+	vcpus, err := sandboxVCPUs(monCfg, cpuResources(specs.LinuxCPU{Quota: new(int64(-1)), Cpus: "0-65535"}), 255, 1024)
+	require.NoError(t, err)
+	assert.Equal(t, uint(255), vcpus)
+
+	longest := strings.Repeat("0,", maxCpusetLen/2-1) + "10"
+	vcpus, err = sandboxVCPUs(monCfg, cpuResources(specs.LinuxCPU{Quota: new(int64(-1)), Cpus: longest}), 255, 1024)
+	require.NoError(t, err)
+	assert.Equal(t, uint(2), vcpus)
+
+	_, err = sandboxVCPUs(monCfg, cpuResources(specs.LinuxCPU{Cpus: longest + "0"}), 255, 1024)
+	assert.ErrorContains(t, err, "invalid cpuset: 4097 bytes is above the maximum of 4096")
+}
+
+// cpuResources returns container resources that hold only cpu.
+func cpuResources(cpu specs.LinuxCPU) *specs.LinuxResources {
+	return &specs.LinuxResources{CPU: &cpu}
 }
 
 // TestMonitorSpecVCPUs checks that the vCPU count in monitor.json reaches the

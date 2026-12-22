@@ -161,19 +161,30 @@ function validate_config_value() {
     local type="$2"
     local value="$3"
     case "${type}" in
-        int)
-	    # Positive, no zeros. Compared to URUNC_INT_MAX as strings, length
-	    # first, to avoid shell overflow.
-            if ! [[ "${value}" =~ ^[1-9][0-9]*$ ]] \
+        int|uint)
+            # An int is positive, a uint can also be 0. Compared to URUNC_INT_MAX
+            # as strings, length first, to avoid shell overflow.
+            local min=1 pattern='^[1-9][0-9]*$'
+            if [ "${type}" = "uint" ]; then
+                min=0
+                pattern='^(0|[1-9][0-9]*)$'
+            fi
+            if ! [[ "${value}" =~ ${pattern} ]] \
                 || [ "${#value}" -gt "${#URUNC_INT_MAX}" ] \
                 || { [ "${#value}" -eq "${#URUNC_INT_MAX}" ] && [[ "${value}" > "${URUNC_INT_MAX}" ]]; }; then
-                echo "ERROR: invalid integer value for ${name} (expected 1-${URUNC_INT_MAX}): '${value}'" >&2
+                echo "ERROR: invalid integer value for ${name} (expected ${min}-${URUNC_INT_MAX}): '${value}'" >&2
                 return 1
             fi
             ;;
         bool)
             if [ "${value}" != "true" ] && [ "${value}" != "false" ]; then
                 echo "ERROR: invalid boolean value for ${name} (expected 'true' or 'false'): '${value}'" >&2
+                return 1
+            fi
+            ;;
+        policy)
+            if ! [[ "${value}" =~ ^(fixed|cgroups_down|cgroups_up)$ ]]; then
+                echo "ERROR: invalid vCPU sizing policy for ${name} (expected 'fixed', 'cgroups_down' or 'cgroups_up'): '${value}'" >&2
                 return 1
             fi
             ;;
@@ -208,7 +219,9 @@ function validate_config_value() {
 # variable name is the upper-cased key path with '.' and '-' replaced by '_' and
 # prefixed with URUNC_; the type is inferred from the value (number -> int,
 # boolean -> bool, string -> str, list -> pathlist). A string key named path or
-# socket_path is a path, which urunc create requires to be absolute and clean.
+# socket_path is a path, which urunc create requires to be absolute and clean. A
+# string key named vcpu_sizing_policy is a policy, and a number key named
+# max_vcpus is a uint, since 0 sets no maximum.
 # Every list of the urunc configuration is a list of such paths, which a
 # variable sets separated by ':'
 # (e.g. URUNC_MONITORS_QEMU_HOST_LIBS=/lib/x86_64-linux-gnu/libc.so.6:/lib64/ld-linux-x86-64.so.2).
@@ -224,6 +237,8 @@ function urunc_config_specs() {
         | ($p | map("[\"" + . + "\"]") | join("")) as $path
         | (getpath($p) | type) as $vtype
         | (if $vtype == "string" and ($p[-1] == "path" or $p[-1] == "socket_path") then "path"
+           elif $vtype == "string" and $p[-1] == "vcpu_sizing_policy" then "policy"
+           elif $vtype == "number" and $p[-1] == "max_vcpus" then "uint"
            else {"number": "int", "boolean": "bool", "string": "str", "array": "pathlist"}[$vtype] end) as $type
         | "URUNC_\($env)|.\($path)|\($type)"
     ' "${source_config}"
@@ -259,12 +274,37 @@ function validate_urunc_config_env() {
     done < <(compgen -e | grep '^URUNC_' || true)
 
     # Validate each recognized variable that is set against its declared type.
+    local -A valid=()
     local val
     for name in "${!types[@]}"; do
         val="${!name:-}"
         [ -z "${val}" ] && continue
-        validate_config_value "${name}" "${types[$name]}" "${val}" || errors=$((errors + 1))
+        if validate_config_value "${name}" "${types[$name]}" "${val}"; then
+            valid["${name}"]="${val}"
+        else
+            errors=$((errors + 1))
+        fi
     done
+
+    # urunc create fails if default_vcpus is above max_vcpus, unless max_vcpus
+    # is 0. A key without a valid override counts with its shipped value.
+    local shipped_vcpus monitor default_vcpus max_vcpus
+    shipped_vcpus="$(tomlq -r '
+        .monitors | to_entries[]
+        | select(.value.default_vcpus and .value.max_vcpus)
+        | "\(.key | ascii_upcase | gsub("-"; "_"))|\(.value.default_vcpus)|\(.value.max_vcpus)"
+    ' "${source_config}")" \
+        || die "failed to read the vCPU settings from ${source_config}"
+    while IFS='|' read -r monitor default_vcpus max_vcpus; do
+        [ -z "${monitor}" ] && continue
+        name="URUNC_MONITORS_${monitor}"
+        default_vcpus="${valid[${name}_DEFAULT_VCPUS]:-${default_vcpus}}"
+        max_vcpus="${valid[${name}_MAX_VCPUS]:-${max_vcpus}}"
+        if [ "${max_vcpus}" -ne 0 ] && [ "${default_vcpus}" -gt "${max_vcpus}" ]; then
+            echo "ERROR: ${name}_DEFAULT_VCPUS (${default_vcpus}) is above ${name}_MAX_VCPUS (${max_vcpus})" >&2
+            errors=$((errors + 1))
+        fi
+    done <<< "${shipped_vcpus}"
 
     if [ "${errors}" -ne 0 ]; then
         die "${errors} invalid urunc configuration override(s); aborting before any changes are made to the host"
@@ -289,7 +329,7 @@ function override_urunc_config_from_env() {
         val="${!name:-}"
         [ -z "${val}" ] && continue
         case "${type}" in
-            int|bool) expr="(\$ENV[\"${name}\"] | fromjson)" ;;
+            int|uint|bool) expr="(\$ENV[\"${name}\"] | fromjson)" ;;
             pathlist) expr="(\$ENV[\"${name}\"] | split(\":\"))" ;;
             *)        expr="\$ENV[\"${name}\"]" ;;
         esac
