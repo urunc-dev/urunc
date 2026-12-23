@@ -130,7 +130,7 @@ func TestCopyFile(t *testing.T) {
 	})
 }
 
-func TestMoveFile(t *testing.T) {
+func TestCopyFromRootfs(t *testing.T) {
 	// newRootfs returns a rootfs that holds src.txt.
 	newRootfs := func(t *testing.T) (string, string) {
 		t.Helper()
@@ -141,38 +141,39 @@ func TestMoveFile(t *testing.T) {
 		return rootfs, content
 	}
 
-	t.Run("move file success", func(t *testing.T) {
+	t.Run("copy file from rootfs success", func(t *testing.T) {
 		t.Parallel()
 		rootfs, content := newRootfs(t)
-		movedFilePath := filepath.Join(t.TempDir(), "src.txt")
+		copiedFilePath := filepath.Join(t.TempDir(), "src.txt")
 
-		err := moveFile(rootfs, "src.txt", movedFilePath)
-		assert.NoError(t, err, "Expected no error in moving file")
+		err := copyFromRootfs(rootfs, "src.txt", copiedFilePath)
+		assert.NoError(t, err, "Expected no error in copying file")
 
-		movedContent, err := os.ReadFile(movedFilePath)
-		assert.NoError(t, err, "Expected no error in reading moved file")
-		assert.Equal(t, content, string(movedContent), "Expected moved content to match original")
+		copiedContent, err := os.ReadFile(copiedFilePath)
+		assert.NoError(t, err, "Expected no error in reading copied file")
+		assert.Equal(t, content, string(copiedContent), "Expected copied content to match original")
 
-		_, err = os.Stat(filepath.Join(rootfs, "src.txt"))
-		assert.True(t, os.IsNotExist(err), "Expected source file to be removed")
+		srcContent, err := os.ReadFile(filepath.Join(rootfs, "src.txt"))
+		assert.NoError(t, err, "Expected source file to stay")
+		assert.Equal(t, content, string(srcContent), "Expected source content to stay unchanged")
 	})
 
-	t.Run("move file source not found", func(t *testing.T) {
+	t.Run("copy file from rootfs source not found", func(t *testing.T) {
 		t.Parallel()
-		err := moveFile(t.TempDir(), "nonexistent.txt", filepath.Join(t.TempDir(), "out.txt"))
+		err := copyFromRootfs(t.TempDir(), "nonexistent.txt", filepath.Join(t.TempDir(), "out.txt"))
 		assert.ErrorIs(t, err, os.ErrNotExist)
 	})
 
 	// The image controls the source. A FIFO must fail at once instead of
 	// blocking, and the source must stay.
-	t.Run("move file source not regular", func(t *testing.T) {
+	t.Run("copy file from rootfs source not regular", func(t *testing.T) {
 		t.Parallel()
 		rootfs := t.TempDir()
 		fifo := filepath.Join(rootfs, "fifo")
 		require.NoError(t, unix.Mkfifo(fifo, 0o600))
 		targetPath := filepath.Join(t.TempDir(), "out")
 
-		err := moveFile(rootfs, "fifo", targetPath)
+		err := copyFromRootfs(rootfs, "fifo", targetPath)
 		assert.ErrorIs(t, err, confinedfd.ErrNotRegular)
 		_, err = os.Lstat(fifo)
 		assert.NoError(t, err, "Expected the FIFO to stay")
@@ -181,7 +182,7 @@ func TestMoveFile(t *testing.T) {
 	})
 
 	// A symlink at the source path resolves inside the rootfs.
-	t.Run("move file source stays inside rootfs", func(t *testing.T) {
+	t.Run("copy file from rootfs source stays inside rootfs", func(t *testing.T) {
 		t.Parallel()
 		tmp := t.TempDir()
 		rootfs := filepath.Join(tmp, "rootfs")
@@ -190,15 +191,15 @@ func TestMoveFile(t *testing.T) {
 		require.NoError(t, os.WriteFile(outside, []byte("outside"), 0o600))
 		require.NoError(t, os.Symlink("../outside", filepath.Join(rootfs, "link")))
 
-		err := moveFile(rootfs, "link", filepath.Join(t.TempDir(), "out"))
+		err := copyFromRootfs(rootfs, "link", filepath.Join(t.TempDir(), "out"))
 		assert.ErrorIs(t, err, os.ErrNotExist)
 		_, err = os.Stat(outside)
 		assert.NoError(t, err, "Expected the file outside the rootfs to stay")
 	})
 
-	// The copy and the removal act on the same file: the file behind a
-	// symlink moves, and the symlink stays.
-	t.Run("move file through a symlink", func(t *testing.T) {
+	// The file behind a symlink is copied, and both the file and the
+	// symlink stay.
+	t.Run("copy file from rootfs through a symlink", func(t *testing.T) {
 		t.Parallel()
 		rootfs := t.TempDir()
 		require.NoError(t, os.Mkdir(filepath.Join(rootfs, "boot"), 0o755))
@@ -207,43 +208,43 @@ func TestMoveFile(t *testing.T) {
 		require.NoError(t, os.Symlink("/boot/vmlinuz", filepath.Join(rootfs, "unikernel/kernel")))
 		targetPath := filepath.Join(t.TempDir(), "kernel")
 
-		require.NoError(t, moveFile(rootfs, "/unikernel/kernel", targetPath))
+		require.NoError(t, copyFromRootfs(rootfs, "/unikernel/kernel", targetPath))
 
 		content, err := os.ReadFile(targetPath)
 		require.NoError(t, err)
 		assert.Equal(t, "kernel", string(content))
-		assert.NoFileExists(t, filepath.Join(rootfs, "boot/vmlinuz"))
+		assert.FileExists(t, filepath.Join(rootfs, "boot/vmlinuz"))
 		_, err = os.Lstat(filepath.Join(rootfs, "unikernel/kernel"))
 		assert.NoError(t, err, "Expected the symlink to stay")
 	})
 
-	// A path that resolves to the rootfs itself fails before any removal.
-	t.Run("move file of the rootfs itself", func(t *testing.T) {
+	// A path that resolves to the rootfs itself fails.
+	t.Run("copy the rootfs itself", func(t *testing.T) {
 		t.Parallel()
 		rootfs, _ := newRootfs(t)
 
 		for _, path := range []string{"/", ".", "../.."} {
-			err := moveFile(rootfs, path, filepath.Join(t.TempDir(), "out"))
+			err := copyFromRootfs(rootfs, path, filepath.Join(t.TempDir(), "out"))
 			assert.ErrorIs(t, err, confinedfd.ErrNotRegular, path)
 		}
 		assert.FileExists(t, filepath.Join(rootfs, "src.txt"))
 	})
 
-	t.Run("move file target dir creation failed", func(t *testing.T) {
+	t.Run("copy file from rootfs target dir creation failed", func(t *testing.T) {
 		t.Parallel()
 		skipAsRoot(t)
 		rootfs, _ := newRootfs(t)
 		// Use a target path whose parent directory cannot be created
 		targetPath := filepath.Join(string(filepath.Separator), "invalid", "path", "file.txt")
 
-		err := moveFile(rootfs, "src.txt", targetPath)
+		err := copyFromRootfs(rootfs, "src.txt", targetPath)
 		assert.Error(t, err, "Expected an error for invalid target directory path")
 
 		_, err = os.Stat(filepath.Join(rootfs, "src.txt"))
 		assert.False(t, os.IsNotExist(err), "Expected source file to still exist")
 	})
 
-	t.Run("move file target file creation failed", func(t *testing.T) {
+	t.Run("copy file from rootfs target file creation failed", func(t *testing.T) {
 		t.Parallel()
 		skipAsRoot(t)
 		rootfs, _ := newRootfs(t)
@@ -253,7 +254,7 @@ func TestMoveFile(t *testing.T) {
 		assert.NoError(t, err)
 		targetFile.Close()
 
-		err = moveFile(rootfs, "src.txt", targetFilePath)
+		err = copyFromRootfs(rootfs, "src.txt", targetFilePath)
 		assert.Error(t, err, "Expected an error for read-only target file")
 
 		_, err = os.Stat(filepath.Join(rootfs, "src.txt"))
