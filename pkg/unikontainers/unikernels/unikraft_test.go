@@ -87,3 +87,34 @@ func TestUnikraftMonitorCli(t *testing.T) {
 		})
 	}
 }
+
+func TestUnikraftNetdevIPMask(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name        string
+		mask        string
+		expected    string
+		expectError bool
+	}{
+		{name: "/24 mask", mask: "255.255.255.0", expected: "netdev.ip=10.0.0.2/24:10.0.0.1:8.8.8.8"},
+		{name: "/16 mask", mask: "255.255.0.0", expected: "netdev.ip=10.0.0.2/16:10.0.0.1:8.8.8.8"},
+		{name: "/30 mask", mask: "255.255.255.252", expected: "netdev.ip=10.0.0.2/30:10.0.0.1:8.8.8.8"},
+		{name: "no mask keeps /24", mask: "", expected: "netdev.ip=10.0.0.2/24:10.0.0.1:8.8.8.8"},
+		{name: "invalid mask", mask: "255.255.0", expectError: true},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			u := &Unikraft{Version: "0.17.0"}
+			err := u.configureUnikraftArgs("initrd", "10.0.0.2", "10.0.0.1", tc.mask, "")
+			if tc.expectError {
+				assert.Error(t, err)
+				return
+			}
+			assert.NoError(t, err)
+			assert.Equal(t, tc.expected, u.Net.Address)
+		})
+	}
+}
