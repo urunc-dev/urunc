@@ -179,4 +179,7 @@ users:
   copilot-pull-request-reviewer:
     name: Copilot
     email: support@github.com
+  krish1809:
+    name: Rishi Kharya
+    email: kharyarishi1@gmail.com
 
