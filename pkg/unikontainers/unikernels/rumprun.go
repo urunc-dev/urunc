@@ -26,7 +26,7 @@ const RumprunUnikernel string = "rumprun"
 const SubnetMask125 = "128.0.0.0"
 
 type Rumprun struct {
-	Command string
+	Args    []string
 	Monitor string
 	Envs    []string
 	Net     RumprunNet
@@ -35,6 +35,17 @@ type Rumprun struct {
 
 type RumprunCmd struct {
 	CmdLine string `json:"cmdline"`
+}
+
+type RumprunBin struct {
+	Bin  string   `json:"bin"`
+	Argv []string `json:"argv"`
+}
+
+// RumprunRc is the rc form of the command. Rumprun's config parser knows it
+// under the rc_TESTING key.
+type RumprunRc struct {
+	Rc []RumprunBin `json:"rc_TESTING"`
 }
 
 type RumprunEnv struct {
@@ -68,8 +79,13 @@ func (r *Rumprun) CommandString() (string, error) {
 	envJSONString := ""
 	netJSONString := ""
 	blkJSONString := ""
-	cmd := RumprunCmd{
-		CmdLine: r.Command,
+	// Rumprun splits the cmdline form on whitespace, so use the rc form to
+	// keep the boundaries of the arguments, including empty ones. argv must
+	// be present, even if empty.
+	var cmd any = RumprunCmd{}
+	if len(r.Args) > 0 {
+		argv := append([]string{}, r.Args[1:]...)
+		cmd = RumprunRc{Rc: []RumprunBin{{Bin: r.Args[0], Argv: argv}}}
 	}
 	cmdJSON, err := json.Marshal(cmd)
 	if err != nil {
@@ -221,7 +237,7 @@ func (r *Rumprun) Init(data types.UnikernelParams) error {
 		r.Blk.Source = ""
 	}
 
-	r.Command = strings.Join(data.CmdLine, " ")
+	r.Args = data.CmdLine
 	r.Monitor = data.Monitor
 	r.Envs = data.EnvVars
 
