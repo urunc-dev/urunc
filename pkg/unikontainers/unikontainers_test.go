@@ -16,6 +16,7 @@ package unikontainers
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -24,6 +25,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/urunc-dev/urunc/pkg/network"
 	"github.com/urunc-dev/urunc/pkg/unikontainers/hypervisors"
 	"github.com/urunc-dev/urunc/pkg/unikontainers/types"
 )
@@ -380,4 +382,81 @@ func TestMonitorResolvConfMount(t *testing.T) {
 	assert.False(t, ok, "a container without a resolv.conf mounts none")
 	_, ok = monitorResolvConfMount(&hypervisors.Qemu{}, mounts)
 	assert.False(t, ok, "a tap-based monitor mounts none")
+}
+
+// fakeNetManager returns a preset UnikernelNetworkInfo or error from
+// NetworkSetup without touching any real network namespace.
+type fakeNetManager struct {
+	info *network.UnikernelNetworkInfo
+	err  error
+}
+
+func (f fakeNetManager) NetworkSetup(_, _ uint32) (*network.UnikernelNetworkInfo, error) {
+	return f.info, f.err
+}
+
+// setupTapNet gives an empty network configuration when the container has no
+// network interface, and propagates any other network setup failure so the
+// guest is not started silently without networking.
+func TestSetupTapNet(t *testing.T) {
+	t.Parallel()
+
+	setupErr := errors.New("failed to create tap device")
+	info := &network.UnikernelNetworkInfo{
+		TapDevice: "tap0_urunc",
+		EthDevice: network.Interface{
+			IP:             "10.88.0.2",
+			Mask:           "255.255.0.0",
+			DefaultGateway: "10.88.0.1",
+			MAC:            "aa:bb:cc:dd:ee:ff",
+			MTU:            1500,
+		},
+	}
+
+	tests := []struct {
+		name    string
+		manager fakeNetManager
+		want    types.NetDevParams
+		wantErr error
+	}{
+		{
+			name:    "no container interface directly returns empty net args",
+			manager: fakeNetManager{err: network.ErrNoContainerIface},
+		},
+		{
+			name:    "wrapped ErrNoContainerIface returns empty net args",
+			manager: fakeNetManager{err: fmt.Errorf("failed to find container interface: %w", network.ErrNoContainerIface)},
+		},
+		{
+			name:    "real network setup failure is propagated",
+			manager: fakeNetManager{err: setupErr},
+			wantErr: setupErr,
+		},
+		{
+			name:    "successful network setup maps device parameters",
+			manager: fakeNetManager{info: info},
+			want: types.NetDevParams{
+				TapDev:  "tap0_urunc",
+				IP:      "10.88.0.2",
+				Mask:    "255.255.0.0",
+				Gateway: "10.88.0.1",
+				MAC:     "aa:bb:cc:dd:ee:ff",
+				MTU:     1500,
+			},
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			got, err := setupTapNet(tc.manager, 0, 0)
+			if tc.wantErr != nil {
+				require.ErrorIs(t, err, tc.wantErr)
+				assert.Equal(t, types.NetDevParams{}, got)
+				return
+			}
+			require.NoError(t, err)
+			assert.Equal(t, tc.want, got)
+		})
+	}
 }
