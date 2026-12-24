@@ -174,6 +174,171 @@ func TestCopyFileMountsToInitrdStillAppendsArchive(t *testing.T) {
 	require.Equal(t, 0, countName(readArchive(t, initrdPath), "/mounted"), "first member unexpectedly exposed appended entry")
 }
 
+// Linux drops a file whose parent directory does not exist. So the missing
+// parents, and only them, must get a record. A record for an existing directory
+// would reset its mode, and a record for a symlink would replace the symlink.
+func TestCopyFileMountsToInitrdAddsOnlyMissingParents(t *testing.T) {
+	etc := archiveEntry{name: "./etc", inode: 1, links: 2, mode: cpio.TypeDir | 0o700}
+	kernelDir := archiveEntry{name: "kernel", inode: 1, links: 2, mode: cpio.TypeDir | 0o755}
+	run := archiveEntry{name: "run", inode: 2, links: 2, mode: cpio.TypeDir | 0o755}
+	varDir := archiveEntry{name: "var", inode: 3, links: 2, mode: cpio.TypeDir | 0o755}
+	varRun := archiveEntry{name: "var/run", inode: 4, links: 1, mode: cpio.TypeSymlink | 0o777, content: "/run"}
+	zeros := make([]byte, 512)
+
+	tests := []struct {
+		name         string
+		initrd       [][]byte
+		destinations []string
+		expected     []string
+	}{
+		{
+			name:         "missing parents are added once",
+			initrd:       [][]byte{newArchive(t, etc)},
+			destinations: []string{"/etc/app/conf/a", "/etc/app/b"},
+			expected:     []string{"./etc/app", "./etc/app/conf", "/etc/app/conf/a", "/etc/app/b"},
+		},
+		{
+			name:         "existing parent",
+			initrd:       [][]byte{newArchive(t, etc)},
+			destinations: []string{"/etc/hosts"},
+			expected:     []string{"/etc/hosts"},
+		},
+		{
+			name:         "file under the root directory",
+			initrd:       [][]byte{newArchive(t)},
+			destinations: []string{"/mounted"},
+			expected:     []string{"/mounted"},
+		},
+		{
+			name:         "parent in the second archive",
+			initrd:       [][]byte{newArchive(t, kernelDir), zeros, newArchive(t, etc), zeros},
+			destinations: []string{"/etc/hosts", "/opt/file"},
+			expected:     []string{"/etc/hosts", "./opt", "/opt/file"},
+		},
+		{
+			name:         "symlink parent",
+			initrd:       [][]byte{newArchive(t, run, varDir, varRun)},
+			destinations: []string{"/var/run/file"},
+			expected:     []string{"/var/run/file"},
+		},
+		{
+			// /run/app might exist, and its record would reset its mode.
+			name:         "parent behind a symlink",
+			initrd:       [][]byte{newArchive(t, run, varDir, varRun)},
+			destinations: []string{"/var/run/app/file", "/var/lib/file"},
+			expected:     []string{"/var/run/app/file", "./var/lib", "/var/lib/file"},
+		},
+		{
+			// The names of a compressed archive are unknown.
+			name:         "compressed archive after an uncompressed one",
+			initrd:       [][]byte{newArchive(t, kernelDir), {0x1f, 0x8b, 0x08, 0x00}},
+			destinations: []string{"/etc/hosts"},
+			expected:     []string{"/etc/hosts"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dir := t.TempDir()
+			initrdPath := filepath.Join(dir, "initrd.cpio")
+			original := bytes.Join(tt.initrd, nil)
+			require.NoError(t, os.WriteFile(initrdPath, original, 0o600))
+			source := writeSource(t, dir, "mounted", "new")
+			// A mount of a directory is skipped, along with its parents.
+			mounts := []specs.Mount{{Type: "bind", Source: dir, Destination: "/skipped/directory"}}
+			for _, destination := range tt.destinations {
+				mounts = append(mounts, specs.Mount{Type: "bind", Source: source, Destination: destination})
+			}
+
+			require.NoError(t, CopyFileMountsToInitrd(dir, "initrd.cpio", mounts))
+
+			updated := readFile(t, initrdPath)
+			require.Equal(t, original, updated[:len(original)], "existing records changed")
+			appended := writeSource(t, dir, "appended.cpio", string(updated[len(original):]))
+			var names []string
+			for _, entry := range readArchive(t, appended) {
+				names = append(names, entry.name)
+				if entry.name[0] == '.' {
+					require.Equal(t, cpio.FileMode(cpio.TypeDir|0o755), entry.mode, entry.name)
+				} else {
+					require.Equal(t, "new", entry.content, entry.name)
+				}
+			}
+			require.Equal(t, tt.expected, names)
+		})
+	}
+}
+
+// readCounter counts the reads of an initrd and keeps the highest offset.
+type readCounter struct {
+	*bytes.Reader
+	reads  int
+	offset int64
+}
+
+func (r *readCounter) ReadAt(p []byte, offset int64) (int, error) {
+	r.reads++
+	r.offset = max(r.offset, offset)
+	return r.Reader.ReadAt(p, offset)
+}
+
+func TestFindNames(t *testing.T) {
+	const limit = 100
+	content := string(bytes.Repeat([]byte("a"), 1<<20))
+	archive := newArchive(t,
+		archiveEntry{name: "big", mode: cpio.TypeReg | 0o644, content: content},
+		archiveEntry{name: "./etc", mode: cpio.TypeDir | 0o755},
+		archiveEntry{name: "/link", mode: cpio.TypeSymlink | 0o777, content: "etc"},
+		archiveEntry{name: "last", mode: cpio.TypeDir | 0o755},
+	)
+	paddedName := newArchive(t, archiveEntry{name: "etc\x00\x00\x00\x00", mode: cpio.TypeDir | 0o755})
+	negativeSize := newArchive(t, archiveEntry{name: "etc", mode: cpio.TypeDir | 0o755})
+	copy(negativeSize[54:62], "-0000070")
+
+	tests := []struct {
+		name     string
+		initrd   []byte
+		wanted   []string
+		maxReads int
+		found    map[string]bool
+		complete bool
+		reads    int
+	}{
+		{"stops at the last wanted name", archive, []string{"etc"}, limit, map[string]bool{"etc": false}, true, 2},
+		{"reports symlinks", archive, []string{"etc", "link"}, limit, map[string]bool{"etc": false, "link": true}, true, 3},
+		// Four records, the trailer and the end of the file.
+		{"missing name", archive, []string{"etc", "opt"}, limit, map[string]bool{"etc": false}, true, 6},
+		{"limit before the end", archive, []string{"last"}, 3, map[string]bool{}, false, 3},
+		{"limit at the wanted name", archive, []string{"last"}, 4, map[string]bool{"last": false}, true, 4},
+		{"limit in zeros", make([]byte, 1<<20), []string{"etc"}, 3, map[string]bool{}, false, 3},
+		{"empty initrd", nil, []string{"etc"}, limit, map[string]bool{}, true, 1},
+		{"name with more than one NUL", paddedName, []string{"etc"}, limit, map[string]bool{"etc": false}, true, 1},
+		{"not an archive", []byte("\x7fELF"), []string{"etc"}, limit, map[string]bool{}, false, 1},
+		{"truncated header", archive[:newcHeaderSize-1], []string{"big"}, limit, map[string]bool{}, false, 1},
+		{"truncated name", archive[:newcHeaderSize+1], []string{"big"}, limit, map[string]bool{}, false, 1},
+		{"negative size", negativeSize, []string{"opt"}, limit, map[string]bool{}, false, 1},
+		{"archive at an unaligned offset", append([]byte{0}, archive...), []string{"etc"}, limit, map[string]bool{}, false, 2},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			wanted := make(map[string]struct{})
+			for _, name := range tt.wanted {
+				wanted[name] = struct{}{}
+			}
+			initrd := &readCounter{Reader: bytes.NewReader(tt.initrd)}
+
+			found, complete, err := findNames(initrd, wanted, tt.maxReads)
+
+			require.NoError(t, err)
+			require.Equal(t, tt.found, found)
+			require.Equal(t, tt.complete, complete)
+			require.Equal(t, tt.reads, initrd.reads)
+			require.LessOrEqual(t, initrd.offset, int64(len(tt.initrd)))
+		})
+	}
+}
+
 // A bind source that is not a regular file has no content and gets no record.
 // A FIFO fails at once instead of blocking the open.
 func TestCopyFileToInitrdSkipsNonRegularSource(t *testing.T) {
@@ -361,9 +526,13 @@ type archiveEntry struct {
 
 func writeArchive(t *testing.T, archivePath string, entries []archiveEntry) {
 	t.Helper()
-	f, err := os.Create(archivePath)
-	require.NoError(t, err)
-	w := cpio.NewWriter(f)
+	require.NoError(t, os.WriteFile(archivePath, newArchive(t, entries...), 0o600))
+}
+
+func newArchive(t *testing.T, entries ...archiveEntry) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	w := cpio.NewWriter(&buf)
 	for _, entry := range entries {
 		hdr := &cpio.Header{
 			Name: entry.name, Inode: entry.inode, Links: entry.links,
@@ -374,7 +543,7 @@ func writeArchive(t *testing.T, archivePath string, entries []archiveEntry) {
 		require.NoError(t, err)
 	}
 	require.NoError(t, w.Close())
-	require.NoError(t, f.Close())
+	return buf.Bytes()
 }
 
 func readArchive(t *testing.T, archivePath string) []archiveEntry {
