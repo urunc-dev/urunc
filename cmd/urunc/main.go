@@ -142,11 +142,17 @@ func main() {
 					return nil, err
 				}
 			}
-			// ignore error since ParseLogMetricsConfig will print a warning and return default values
-			cfg, _ := unikontainers.ParseLogMetricsConfig(unikontainers.ResolveUruncConfigPath())
+			cfgPath := unikontainers.ResolveUruncConfigPath()
+			cfg, cfgErr := unikontainers.ParseLogMetricsConfig(cfgPath)
 			err := configLogrus(cmd, cfg.Log)
 			if err != nil {
 				return nil, err
+			}
+			// A missing config is not fatal for log setup. Do not print it
+			// while ps is writing the JSON that containerd reads from the
+			// combined stdout and stderr streams.
+			if cfgErr != nil && !psWritesJSON(os.Args) {
+				logrus.Warnf("Failed to load urunc config from %s: %v. Using the default log and timestamp configuration.", cfgPath, cfgErr)
 			}
 			metrics, err = m.NewZerologMetrics(cfg.Timestamps.Enabled, cfg.Timestamps.Destination, "")
 			if err != nil {
@@ -264,4 +270,28 @@ func configLogrus(cmd *cli.Command, cfg unikontainers.UruncLog) error {
 	}
 
 	return nil
+}
+
+// psWritesJSON reports whether this invocation is `ps` with JSON output.
+// containerd reads that output from stdout and stderr together.
+func psWritesJSON(args []string) bool {
+	sawPS := false
+	for i := 1; i < len(args); i++ {
+		arg := args[i]
+		if !sawPS {
+			if arg == "ps" {
+				sawPS = true
+			}
+			continue
+		}
+		switch arg {
+		case "--format=json", "-f=json":
+			return true
+		case "--format", "-f":
+			if i+1 < len(args) && args[i+1] == "json" {
+				return true
+			}
+		}
+	}
+	return false
 }
