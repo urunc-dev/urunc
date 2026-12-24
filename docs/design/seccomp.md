@@ -36,6 +36,8 @@ supported monitor that provides them. In particular, in the case of:
   itself.
 - Hyperlight, `urunc` does not apply any seccomp filters, since `hluk` does not
   have such an option.
+- hvi, `urunc` relies on hvi's internal seccomp sandbox filters by default,
+  and disables them with `--no-sandbox` when container seccomp is unconfined.
 
 ## Caveats of using seccomp in `urunc`
 

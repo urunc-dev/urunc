@@ -370,8 +370,9 @@ emulated devices etc.).
 Focusing on the single-application notion of using the
 [Linux](https://github.com/torvalds/linux) kernel, `urunc` provides support for
 [QEMU](https://qemu.org),
-[Firecracker](https://github.com/firecracker-microvm/firecracker) and
-[Cloud Hypervisor](https://www.cloudhypervisor.org/). For network,
+[Firecracker](https://github.com/firecracker-microvm/firecracker),
+[Cloud Hypervisor](https://www.cloudhypervisor.org/) and
+[hvi](https://github.com/brig-sh/hvi-vmm). For network,
 `urunc` will make use of virtio-net either through PCI or MMIO, depending on
 the monitor. In the case of storage, `urunc` can use initrd and virtio-block
 over all of the above monitors, 9pfs over [QEMU](https://qemu.org) and virtiofs
@@ -426,6 +427,14 @@ sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 \
 ```
 
 ///
+
+An example of an Nginx image on top of
+[hvi](https://github.com/brig-sh/hvi-vmm) and
+[Linux](https://github.com/torvalds/linux) with `urunc`:
+
+```bash
+sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 ghcr.io/urunc-dev/guest-images/nginx-linux-hvi-raw:latest
+```
 
 ## Hermit
 
