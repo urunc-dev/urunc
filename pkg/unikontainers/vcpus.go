@@ -21,6 +21,7 @@ import (
 	"github.com/opencontainers/runtime-spec/specs-go"
 	"github.com/sirupsen/logrus"
 	"github.com/urunc-dev/urunc/pkg/unikontainers/types"
+	"golang.org/x/sys/unix"
 )
 
 // defaultCPUPeriod is the CFS period, in microseconds, of a CPU quota without
@@ -35,6 +36,10 @@ const maxCpusetLen = 4096
 // sharesPerCPU is the cpu.shares value of one requested CPU. Kubernetes gives
 // every requested CPU 1024 shares.
 const sharesPerCPU uint64 = 1024
+
+// maxKernelCPUs is the highest CPU count that a Linux kernel can be built for
+// on x86_64 (CONFIG_NR_CPUS). On arm64 the highest count is 4096.
+const maxKernelCPUs = 8192
 
 // sandboxVCPUs returns the vCPU count of the sandbox. The vcpu_sizing_policy of
 // the monitor derives the count from the CPU resources of the container or
@@ -171,4 +176,35 @@ func cpusetSize(cpu *specs.LinuxCPU) (uint, error) {
 	}
 	// Count is never negative.
 	return uint(set.Count()), nil
+}
+
+// capVCPUsToAffinity lowers the vCPU count of the sandbox to the number of CPUs
+// that the monitor may run on. The monitor keeps the CPU affinity of the thread
+// that calls execve, so the caller must be locked to that thread, which
+// setupUser does. The affinity holds only online CPUs of the cpuset cgroup.
+//
+// Arguments:
+//   - vcpus: the vCPU count that create chose.
+//
+// Returns:
+//   - the vCPU count, at least 1.
+//   - an error when the CPU affinity can not be read.
+func capVCPUsToAffinity(vcpus uint) (uint, error) {
+	// The kernel rejects a set that can not hold all of its CPUs.
+	set := unix.NewCPUSet(maxKernelCPUs)
+	err := unix.SchedGetaffinityDynamic(0, set)
+	if err != nil {
+		return 0, fmt.Errorf("failed to read the CPU affinity: %w", err)
+	}
+
+	// Count is never negative.
+	affinityCPUs := uint(set.Count())
+	capped := max(min(vcpus, affinityCPUs), 1)
+	if capped < vcpus {
+		// Not a warning: the policy is unknown here, and a CPU limit above the
+		// CPUs of the host is common.
+		uniklog.WithField("affinity cpus", affinityCPUs).Infof("sandbox vCPUs lowered from %d to %d", vcpus, capped)
+	}
+
+	return capped, nil
 }

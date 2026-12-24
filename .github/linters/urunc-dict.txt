@@ -577,3 +577,5 @@ MPIDR
 PSCI
 MADT
 cpuset
+Sched
+Getaffinity

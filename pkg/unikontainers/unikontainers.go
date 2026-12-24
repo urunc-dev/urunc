@@ -920,7 +920,7 @@ func (u *Unikontainer) Exec(metrics m.Writer) error {
 
 	// Build the VMM command once and verify it can be constructed successfully, so
 	// we do not report the container as started if command building fails.
-	execCmd, err := vmm.BuildExecCmd(vmmArgs, unikernel)
+	execCmd, err := buildMonitorCmd(vmm, vmmArgs, unikernel)
 	if err != nil {
 		uniklog.WithError(err).Error("failed to build VMM command")
 		return err
@@ -974,6 +974,30 @@ func buildUnikernelCommand(unikernel types.Unikernel, params types.UnikernelPara
 	}
 
 	return unikernel.CommandString()
+}
+
+// buildMonitorCmd builds the command line of the monitor, with the vCPU count
+// capped at the CPUs that the monitor may run on. The caller must be the thread
+// that later calls execve, since the cap comes from the CPU affinity of that
+// thread.
+//
+// Arguments:
+//   - vmm: the monitor to start.
+//   - args: the arguments of the monitor.
+//   - unikernel: the guest, already initialized.
+//
+// Returns:
+//   - the path of the monitor, followed by its arguments.
+//   - an error when the CPU affinity can not be read, or when the monitor
+//     rejects the arguments.
+func buildMonitorCmd(vmm types.VMM, args types.ExecArgs, unikernel types.Unikernel) ([]string, error) {
+	var err error
+	args.VCPUs, err = capVCPUsToAffinity(args.VCPUs)
+	if err != nil {
+		return nil, err
+	}
+
+	return vmm.BuildExecCmd(args, unikernel)
 }
 
 // confineBlockSources confines the source paths of block images whose source

@@ -17,13 +17,17 @@ package unikontainers
 import (
 	"cmp"
 	"math"
+	"runtime"
 	"strings"
 	"testing"
 
 	"github.com/opencontainers/runtime-spec/specs-go"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"github.com/urunc-dev/urunc/pkg/unikontainers/hypervisors"
 	"github.com/urunc-dev/urunc/pkg/unikontainers/types"
+	"github.com/urunc-dev/urunc/pkg/unikontainers/unikernels"
+	"golang.org/x/sys/unix"
 )
 
 // TestSandboxVCPUs checks the vCPU count of each policy and every cap on it.
@@ -151,4 +155,63 @@ func TestMonitorSpecVCPUs(t *testing.T) {
 
 	mSpec := u.buildMonitorSpec(rootfsParams, monRes)
 	assert.Equal(t, uint(4), mSpec.ExecArgs.VCPUs)
+}
+
+// TestCapVCPUsToAffinity checks the cap against the affinity of the test, and
+// against an affinity of a single CPU.
+func TestCapVCPUsToAffinity(t *testing.T) {
+	t.Parallel()
+	runtime.LockOSThread() // the affinity belongs to the thread
+
+	set := unix.NewCPUSet(maxKernelCPUs)
+	require.NoError(t, unix.SchedGetaffinityDynamic(0, set))
+	cpus := uint(set.Count())
+	check := func(vcpus uint, want uint) {
+		t.Helper()
+		got, err := capVCPUsToAffinity(vcpus)
+		require.NoError(t, err)
+		assert.Equal(t, want, got, "count for %d vCPUs", vcpus)
+	}
+
+	check(cpus, cpus)
+	check(cpus+1, cpus)
+	check(0, 1)
+	pinToOneCPU(t)
+	check(8, 1)
+	check(1, 1)
+}
+
+// TestBuildMonitorCmdVCPUs checks that the affinity cap reaches the command
+// line of the monitor.
+func TestBuildMonitorCmdVCPUs(t *testing.T) {
+	t.Parallel()
+	pinToOneCPU(t)
+
+	monitors := map[string]types.MonitorConfig{"qemu": {BinaryPath: "/usr/local/bin/monitor"}}
+	vmm, err := hypervisors.NewVMM(hypervisors.QemuVmm, monitors)
+	require.NoError(t, err)
+	unikernel, err := unikernels.New("linux")
+	require.NoError(t, err)
+
+	cmd, err := buildMonitorCmd(vmm, types.ExecArgs{VCPUs: 8}, unikernel)
+	require.NoError(t, err)
+	assert.Contains(t, strings.Join(cmd, " "), "-smp 1 ")
+}
+
+// pinToOneCPU limits the thread of the test to the first CPU that the thread
+// may run on. The thread stays locked, so Go drops the thread when the test
+// ends and no other test gets the changed affinity.
+func pinToOneCPU(t *testing.T) {
+	t.Helper()
+	runtime.LockOSThread()
+
+	set := unix.NewCPUSet(maxKernelCPUs)
+	require.NoError(t, unix.SchedGetaffinityDynamic(0, set))
+	first := 0
+	for !set.IsSet(first) {
+		first++
+	}
+	set.Zero()
+	set.Set(first)
+	require.NoError(t, unix.SchedSetaffinityDynamic(0, set))
 }

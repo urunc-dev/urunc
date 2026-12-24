@@ -141,7 +141,7 @@ func runMonitor(metrics m.Writer, ms monitorSpec) error {
 		return err
 	}
 
-	execCmd, err := vmm.BuildExecCmd(ms.ExecArgs, unikernel)
+	execCmd, err := buildMonitorCmd(vmm, ms.ExecArgs, unikernel)
 	if err != nil {
 		return err
 	}

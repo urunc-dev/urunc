@@ -378,6 +378,7 @@ Whatever the policy, the sandbox gets at least 1 vCPU and never more than the
 lowest of:
 
 - the number of CPUs in the `cpus` set of the container, if it has one;
+- the number of CPUs that the monitor may run on;
 - `max_vcpus`, if it is set;
 - the maximum of the monitor;
 - the maximum of the guest.
@@ -391,6 +392,13 @@ valid CPU list, or is longer than 4096 bytes, makes `urunc create` fail.
     the application. For a container with many vCPUs, set a memory limit that
     leaves room for them, or lower their number.
 
+The CPUs that the monitor may run on are its CPU affinity, which `urunc` reads
+right before it starts the monitor. They never include the offline CPUs of the
+host or the CPUs outside the cpuset of the cgroup that the monitor runs in. A
+limit of 8 CPUs on a host with 4 CPUs therefore gives 4 vCPUs. With
+`libcontainer = false`, the monitor also inherits the CPU affinity of the
+process that calls `urunc`, such as the containerd shim.
+
 The sizing has the following limits:
 
 - `urunc` does not apply the CPU limit of the container to the monitor yet. With
@@ -402,7 +410,7 @@ The sizing has the following limits:
   only affects the number of vCPUs, not the CPUs they run on. The vCPUs of a pod
   with exclusive CPUs can therefore run on other CPUs of the host, such as the
   exclusive CPUs of another pod.
-- The vCPU count is fixed when the container is created. `urunc` does not
+- The vCPU count does not change after the monitor starts. `urunc` does not
   support `update`, so an in-place resize of a Kubernetes pod does not change
   it.
 - With `cpuCFSQuota: false` in its configuration, the kubelet does not pass the
