@@ -30,12 +30,13 @@ installed following its respective guide below.
 VMMs use hardware-assisted virtualization technologies in order to create a
 Virtual Machine (VM) where a guest OS will execute. It is one of the most
 widely used technologies for providing strong isolation in multi-tenant
-environments. For the time being `urunc` supports 5 types of such VMMs: 1)
+environments. For the time being `urunc` supports 6 types of such VMMs: 1)
 [QEMU](https://www.qemu.org/), 2)
 [Firecracker](https://firecracker-microvm.github.io/), 3)
 [Cloud Hypervisor](https://www.cloudhypervisor.org/), 4)
-[Solo5-hvt](https://github.com/Solo5/solo5) and 5)
-[Hyperlight](https://github.com/hyperlight-dev/hyperlight).
+[Solo5-hvt](https://github.com/Solo5/solo5), 5)
+[Hyperlight](https://github.com/hyperlight-dev/hyperlight) and 6)
+[hvi](https://github.com/brig-sh/hvi-vmm).
 
 ### QEMU
 
@@ -432,6 +433,49 @@ An example unikernel:
 
 ```bash
 sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 docker.io/urunc/hello-hyperlight-unikraft:v[[ versions["hyperlight-unikraft"] ]]
+```
+
+### hvi
+
+[hvi](https://github.com/brig-sh/hvi-vmm) is a minimal, lightweight KVM-based
+microVMM designed for running Linux guests with minimal footprint and strong
+isolation. Distributed as a single Rust executable for x86-64 and aarch64, `hvi`
+provides a simple device model where all devices reside on `virtio-mmio` and the
+VMM enforces its own internal seccomp sandbox filters.
+
+#### Installing hvi
+
+Building a statically linked binary is recommended for ease of use
+(dynamically linked binaries require additional `host_libs` configuration):
+
+```bash
+git clone https://github.com/brig-sh/hvi-vmm.git
+cd hvi-vmm
+rustup target add x86_64-unknown-linux-musl
+cargo build --release --target x86_64-unknown-linux-musl
+sudo install -m0755 target/x86_64-unknown-linux-musl/release/hvi /usr/local/bin/hvi
+```
+
+`urunc` expects the `hvi` binary to be available in `$PATH` or configured via
+`monitors.hvi.path`.
+
+#### hvi and `urunc`
+
+`urunc` integrates with `hvi` to perform direct Linux kernel boot (without
+firmware or a bootloader), supporting both compressed and uncompressed kernel
+images, using `virtio-mmio` devices for block storage and networking, as well as
+vhost-user virtiofs for shared filesystem support. By default, `urunc` runs
+`hvi` with its internal seccomp sandbox enabled, or disables it with
+`--no-sandbox` when container seccomp is unconfined.
+
+Supported guests with `urunc`:
+
+- [Linux](unikernel-support.md#linux)
+
+An example guest:
+
+```bash
+sudo nerdctl run --rm -ti --runtime io.containerd.urunc.v2 ghcr.io/urunc-dev/guest-images/nginx-linux-hvi-raw:latest
 ```
 
 ## Software-based isolation monitors

@@ -74,15 +74,15 @@ guide](https://urunc.io/tutorials/How-to-urunc-on-k8s/).
 `urunc` is available on GNU/Linux for x86\_64 and aarch64. The following guests
 and monitors are supported:
 
-| Guest    | VM/Sandbox Monitor                  | Arch        | Storage                                                                 |
-| -------- | ----------------------------------- | ----------- | ----------------------------------------------------------------------- |
-| Rumprun  | Solo5-hvt, Solo5-spt                | x86,aarch64 | Block/Devmapper                                                         |
-| Unikraft | QEMU, Firecracker, Hyperlight       | x86         | Initrd, 9pfs (QEMU)                                                     |
-| MirageOS | QEMU, Solo5-hvt, Solo5-spt          | x86,aarch64 | Block (Solo5)                                                           |
-| Mewz     | QEMU                                | x86         | In-memory                                                               |
-| Linux    | QEMU, Firecracker, Cloud Hypervisor | x86,aarch64 | Initrd, Block/Devmapper, 9pfs (QEMU), Virtiofs (QEMU, Cloud Hypervisor) |
-| Hermit   | QEMU                                | x86         | Initrd                                                                  |
-| FreeBSD  | QEMU, Firecracker                   | x86         | Block/Devmapper, 9pfs (QEMU)                                            |
+| Guest    | VM/Sandbox Monitor                       | Arch        | Storage                                                                      |
+| -------- | ---------------------------------------- | ----------- | ---------------------------------------------------------------------------- |
+| Rumprun  | Solo5-hvt, Solo5-spt                     | x86,aarch64 | Block/Devmapper                                                              |
+| Unikraft | QEMU, Firecracker, Hyperlight            | x86         | Initrd, 9pfs (QEMU)                                                          |
+| MirageOS | QEMU, Solo5-hvt, Solo5-spt               | x86,aarch64 | Block (Solo5)                                                                |
+| Mewz     | QEMU                                     | x86         | In-memory                                                                    |
+| Linux    | QEMU, Firecracker, Cloud Hypervisor, hvi | x86,aarch64 | Initrd, Block/Devmapper, 9pfs (QEMU), Virtiofs (QEMU, Cloud Hypervisor, hvi) |
+| Hermit   | QEMU                                     | x86         | Initrd                                                                       |
+| FreeBSD  | QEMU, Firecracker                        | x86         | Block/Devmapper, 9pfs (QEMU)                                                 |
 
 ## Documentation
 
