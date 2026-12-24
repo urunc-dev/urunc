@@ -16,11 +16,17 @@ package containerdshim
 
 import (
 	"context"
+	"fmt"
 
+	"github.com/BurntSushi/toml"
 	taskAPI "github.com/containerd/containerd/api/runtime/task/v3"
+	runcoptions "github.com/containerd/containerd/api/types/runc/options"
+	runtimeoptions "github.com/containerd/containerd/api/types/runtimeoptions/v1"
 	"github.com/containerd/log"
 	"github.com/containerd/ttrpc"
+	"github.com/containerd/typeurl/v2"
 	containerdShim "github.com/urunc-dev/urunc/pkg/containerd-shim/containerd"
+	"google.golang.org/protobuf/types/known/anypb"
 )
 
 // taskService is urunc's shim-side wrapper around containerd's runc task
@@ -47,6 +53,11 @@ func (s *taskService) Create(ctx context.Context, r *taskAPI.CreateTaskRequest) 
 		}
 	}
 
+	options, err := translateRuntimeOptions(r.Options)
+	if err != nil {
+		return nil, err
+	}
+	r.Options = options
 	resp, err := s.TTRPCTaskService.Create(ctx, r)
 	if err != nil {
 		return resp, err
@@ -66,6 +77,26 @@ func (s *taskService) Create(ctx context.Context, r *taskAPI.CreateTaskRequest) 
 	// }
 
 	return resp, nil
+}
+
+func translateRuntimeOptions(src *anypb.Any) (*anypb.Any, error) {
+	var generic runtimeoptions.Options
+	if !src.MessageIs(&generic) {
+		return src, nil
+	}
+	if err := src.UnmarshalTo(&generic); err != nil {
+		return nil, fmt.Errorf("decode generic runtime options: %w", err)
+	}
+
+	// Containerd sends custom runtimes their inline options as TOML.
+	var settings struct {
+		SystemdCgroup bool
+	}
+	if _, err := toml.Decode(string(generic.GetConfigBody()), &settings); err != nil {
+		return nil, fmt.Errorf("decode runtime options TOML: %w", err)
+	}
+
+	return typeurl.MarshalAnyToProto(&runcoptions.Options{SystemdCgroup: settings.SystemdCgroup})
 }
 
 func (s *taskService) Delete(ctx context.Context, r *taskAPI.DeleteRequest) (*taskAPI.DeleteResponse, error) {
