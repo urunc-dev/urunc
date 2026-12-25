@@ -17,12 +17,49 @@ package hypervisors
 import (
 	"errors"
 	"fmt"
+	"os"
 	"runtime"
 	"strconv"
 	"time"
 
 	"golang.org/x/sys/unix"
 )
+
+// virtiofsSocketPath is the vhost-user socket virtiofsd creates and the
+// monitor connects to. Both QEMU and Cloud Hypervisor use this path.
+const virtiofsSocketPath = "/tmp/vhostqemu"
+
+// virtiofsSocketTimeout is how long PreExec waits for virtiofsd to create
+// the socket. The daemon is started just before the monitor, and a start
+// that races the socket fails because the monitor connects only once.
+const virtiofsSocketTimeout = 5 * time.Second
+
+// waitForUnixSocket waits until path is a Unix socket, or until timeout.
+// It does not connect to the socket: virtiofsd accepts a single client, and
+// a probe connection would consume that client.
+func waitForUnixSocket(path string, timeout time.Duration) error {
+	deadline := time.Now().Add(timeout)
+	for {
+		info, err := os.Stat(path)
+		if err == nil && info.Mode()&os.ModeSocket != 0 {
+			return nil
+		}
+		if time.Now().After(deadline) {
+			if err != nil {
+				return fmt.Errorf("timed out waiting for virtiofs socket %s: %w", path, err)
+			}
+			return fmt.Errorf("timed out waiting for virtiofs socket %s: path is not a socket", path)
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+}
+
+func waitForVirtiofsSocket(sharedfsType string) error {
+	if sharedfsType != "virtiofs" {
+		return nil
+	}
+	return waitForUnixSocket(virtiofsSocketPath, virtiofsSocketTimeout)
+}
 
 func cpuArch() string {
 	switch runtime.GOARCH {
