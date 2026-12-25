@@ -15,7 +15,9 @@
 package hypervisors
 
 import (
+	"encoding/json"
 	"fmt"
+	"io"
 	"runtime"
 	"strconv"
 
@@ -185,4 +187,55 @@ func (q *Qemu) BuildExecCmd(args types.ExecArgs, ukernel types.Unikernel) ([]str
 // PreExec performs pre-execution setup. QEMU has no special pre-exec requirements.
 func (q *Qemu) PreExec(_ types.ExecArgs) error {
 	return nil
+}
+
+// RequestGuestShutdown asks the guest to power down over QEMU's QMP socket.
+// socketPath is already resolved and host-reachable, so it is dialed directly.
+func (q *Qemu) RequestGuestShutdown(socketPath string) error {
+	conn, err := dialControlSocket(socketPath)
+	if err != nil {
+		return err
+	}
+	defer conn.Close()
+
+	dec := json.NewDecoder(io.LimitReader(conn, monitorResponseLimit))
+	enc := json.NewEncoder(conn)
+
+	// QEMU sends the QMP greeting unprompted right after connect.
+	var greeting map[string]json.RawMessage
+	err = dec.Decode(&greeting)
+	if err != nil {
+		return fmt.Errorf("failed to read the QMP greeting: %w", err)
+	}
+
+	// Capabilities negotiation is mandatory before any other command.
+	err = qmpCommand(enc, dec, "qmp_capabilities")
+	if err != nil {
+		return err
+	}
+
+	return qmpCommand(enc, dec, "system_powerdown")
+}
+
+// qmpCommand sends an argument-less QMP command and reads until the command's
+// own "return", skipping async events.
+func qmpCommand(enc *json.Encoder, dec *json.Decoder, command string) error {
+	err := enc.Encode(map[string]string{"execute": command})
+	if err != nil {
+		return fmt.Errorf("failed to send QMP command %q: %w", command, err)
+	}
+
+	for {
+		var msg map[string]json.RawMessage
+		err = dec.Decode(&msg)
+		if err != nil {
+			return fmt.Errorf("failed to read QMP response for %q: %w", command, err)
+		}
+		if errObj, ok := msg["error"]; ok {
+			return fmt.Errorf("QEMU refused QMP command %q: %s", command, string(errObj))
+		}
+		if _, ok := msg["return"]; ok {
+			return nil
+		}
+	}
 }

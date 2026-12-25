@@ -50,6 +50,10 @@ func (s *SPT) UsesTUNTAP() bool {
 	return true
 }
 
+func (s *SPT) RequestGuestShutdown(_ string) error {
+	return ErrGuestShutdownNotSupported
+}
+
 // SupportsSharedfs returns a bool value depending on the monitor support for shared-fs
 func (s *SPT) SupportsSharedfs(_ string) bool {
 	return false

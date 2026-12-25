@@ -50,6 +50,10 @@ func (h *HVT) UsesTUNTAP() bool {
 	return true
 }
 
+func (h *HVT) RequestGuestShutdown(_ string) error {
+	return ErrGuestShutdownNotSupported
+}
+
 // SupportsSharedfs returns a bool value depending on the monitor support for shared-fs
 func (h *HVT) SupportsSharedfs(_ string) bool {
 	return false

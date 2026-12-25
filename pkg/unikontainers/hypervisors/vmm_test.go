@@ -97,3 +97,11 @@ func TestVMMFactoryNonQemuIgnoresVhost(t *testing.T) {
 	_, ok = vmm.(*Firecracker)
 	assert.True(t, ok, "factory should return *Firecracker")
 }
+
+func TestRequestGuestShutdownNotSupported(t *testing.T) {
+	t.Parallel()
+
+	for _, vmm := range []types.VMM{&HVT{}, &SPT{}, &Hedge{}, &Hyperlight{}} {
+		assert.ErrorIs(t, vmm.RequestGuestShutdown("/ctl.sock"), ErrGuestShutdownNotSupported)
+	}
+}

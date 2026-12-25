@@ -282,6 +282,9 @@ nerdctl run --rm --runtime io.containerd.urunc.v2 --snapshotter devmapper freebs
 
 ## Limitations
 
+- [Graceful shutdown](../configuration.md#graceful-shutdown) is not supported yet.
+  Stopping a container terminates the monitor immediately, without a signal to
+  the application.
 - `/etc/resolv.conf` and `/etc/hosts` of the container are not visible in the
   guest when the rootfs is a block image inside the container image (they are
   with a 9p rootfs).

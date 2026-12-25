@@ -55,6 +55,10 @@ type VMM interface {
 	SupportsSharedfs(string) bool
 	SupportsControlSocket() bool
 	Ok() error
+	// RequestGuestShutdown asks the monitor to inject its native guest-shutdown
+	// event. socketPath is already resolved and host-reachable, so the monitor
+	// dials it directly and must not re-resolve or re-prefix it.
+	RequestGuestShutdown(socketPath string) error
 }
 
 // NetDevParams describes the network of the container: its interface, and

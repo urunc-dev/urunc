@@ -15,12 +15,18 @@
 package unikontainers
 
 import (
+	"encoding/json"
+	"io"
+	"net"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"syscall"
 	"testing"
 
 	"github.com/opencontainers/runtime-spec/specs-go"
 	"github.com/stretchr/testify/require"
+	"github.com/urunc-dev/urunc/pkg/unikontainers/types"
 	"golang.org/x/sys/unix"
 )
 
@@ -107,4 +113,94 @@ func TestDeleteKeepsStateWhenNetworkCleanupFails(t *testing.T) {
 	require.NoError(t, u.Delete(true))
 	_, err = os.Stat(u.BaseDir)
 	require.True(t, os.IsNotExist(err), "%s still exists after a forced delete", u.BaseDir)
+}
+
+// serveQMP answers one QMP client on ln and returns the last command it got.
+func serveQMP(ln net.Listener) <-chan string {
+	last := make(chan string, 1)
+	go func() {
+		cmd := map[string]string{}
+		defer func() { last <- cmd["execute"] }()
+		conn, err := ln.Accept()
+		if err != nil {
+			return
+		}
+		defer conn.Close()
+
+		_, _ = io.WriteString(conn, `{"QMP": {}}`)
+		dec := json.NewDecoder(conn)
+		for dec.Decode(&cmd) == nil {
+			_, _ = io.WriteString(conn, `{"return": {}}`)
+		}
+	}()
+	return last
+}
+
+func TestSignalWithControlSocket(t *testing.T) {
+	tests := []struct {
+		name    string
+		signal  unix.Signal
+		status  specs.ContainerState
+		guest   string
+		listen  bool
+		wantQMP string
+	}{
+		{"SIGTERM asks the guest", unix.SIGTERM, specs.StateRunning, "linux", true, "system_powerdown"},
+		{"SIGTERM is forwarded when nothing listens", unix.SIGTERM, specs.StateRunning, "linux", false, ""},
+		{"SIGTERM is forwarded before the start", unix.SIGTERM, specs.StateCreated, "linux", true, ""},
+		{"SIGTERM is forwarded for other guests", unix.SIGTERM, specs.StateRunning, "freebsd", true, ""},
+		{"SIGKILL is forwarded", unix.SIGKILL, specs.StateRunning, "linux", true, ""},
+		{"SIGINT is forwarded", unix.SIGINT, specs.StateRunning, "linux", true, ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			// t.TempDir() can exceed the length limit of a unix socket path.
+			dir, err := os.MkdirTemp("", "urunc")
+			require.NoError(t, err)
+			t.Cleanup(func() { _ = os.RemoveAll(dir) })
+			socketPath := filepath.Join(dir, "qmp.sock")
+			ln, err := net.Listen("unix", socketPath)
+			require.NoError(t, err)
+			last := serveQMP(ln)
+			if !tt.listen {
+				require.NoError(t, ln.Close())
+			}
+
+			monitor := exec.Command("sleep", "60")
+			require.NoError(t, monitor.Start())
+			u := unikontainerWithoutMonitor(t, monitor.Process.Pid)
+			u.State.Status = tt.status
+			u.State.Annotations[annotType] = tt.guest
+			u.UruncCfg.Monitors = map[string]types.MonitorConfig{
+				"qemu": {BinaryPath: "/qemu", SocketPath: socketPath},
+			}
+
+			require.NoError(t, u.Signal(tt.signal))
+
+			wantSignal := tt.signal
+			if tt.wantQMP != "" {
+				require.FileExists(t, socketPath)
+				// A forwarded SIGTERM would end the monitor before this SIGKILL.
+				wantSignal = unix.SIGKILL
+				require.NoError(t, monitor.Process.Signal(wantSignal))
+			}
+			_ = monitor.Wait()
+			status, ok := monitor.ProcessState.Sys().(syscall.WaitStatus)
+			require.True(t, ok)
+			require.Equal(t, wantSignal, status.Signal())
+			_ = ln.Close()
+			require.Equal(t, tt.wantQMP, <-last)
+		})
+	}
+}
+
+func TestDeleteRemovesControlSocket(t *testing.T) {
+	u := unikontainerWithoutMonitor(t, -1)
+	u.UruncCfg.Monitors = map[string]types.MonitorConfig{"qemu": {SocketPath: "/tmp/qmp.sock"}}
+	socketPath := filepath.Join(u.State.Bundle, monitorRootfsDirName, "tmp", "qmp.sock")
+	require.NoError(t, os.MkdirAll(filepath.Dir(socketPath), 0o700))
+	require.NoError(t, unix.Mknod(socketPath, unix.S_IFSOCK|0o600, 0))
+
+	require.NoError(t, u.Delete(false))
+	require.NoFileExists(t, socketPath)
 }

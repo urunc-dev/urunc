@@ -44,6 +44,10 @@ func (ch *CloudHypervisor) Ok() error {
 	return nil
 }
 
+func (ch *CloudHypervisor) RequestGuestShutdown(socketPath string) error {
+	return unixSocketPut(socketPath, "/api/v1/vm.power-button", "")
+}
+
 // UsesKVM returns true as Cloud Hypervisor is a KVM-based VMM
 func (ch *CloudHypervisor) UsesKVM() bool {
 	return true

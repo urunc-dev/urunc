@@ -18,6 +18,7 @@ import (
 	"errors"
 	"fmt"
 	"os/exec"
+	"time"
 
 	"github.com/sirupsen/logrus"
 	"github.com/urunc-dev/urunc/pkg/unikontainers/types"
@@ -28,7 +29,13 @@ const DefaultMemory uint64 = 256 // The default memory for every hypervisor: 256
 type VmmType string
 
 var ErrVMMNotInstalled = errors.New("vmm not found")
+var ErrGuestShutdownNotSupported = errors.New("guest shutdown is not supported")
 var vmmLog = logrus.WithField("subsystem", "monitors")
+
+const (
+	guestShutdownTimeout = 5 * time.Second
+	monitorResponseLimit = 4096
+)
 
 type VMMFactory struct {
 	binary     string

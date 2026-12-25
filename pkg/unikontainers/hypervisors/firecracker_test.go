@@ -15,10 +15,13 @@
 package hypervisors
 
 import (
+	"net/http"
+	"runtime"
 	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"github.com/urunc-dev/urunc/pkg/unikontainers/types"
 )
 
@@ -77,4 +80,19 @@ func TestFirecrackerBuildExecCmdSocket(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestFirecrackerRequestGuestShutdown(t *testing.T) {
+	t.Parallel()
+
+	ln := listenControlSocket(t)
+	received := serveREST(t, ln, http.StatusNoContent)
+
+	err := (&Firecracker{}).RequestGuestShutdown(ln.Addr().String())
+	if runtime.GOARCH != "amd64" {
+		require.ErrorIs(t, err, ErrGuestShutdownNotSupported)
+		return
+	}
+	require.NoError(t, err)
+	assert.Equal(t, `PUT /actions {"action_type":"SendCtrlAltDel"}`, <-received)
 }
