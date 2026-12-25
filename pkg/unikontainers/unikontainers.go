@@ -566,7 +566,6 @@ func (u *Unikontainer) newRootfsBuilder(containerRootfs string, rootfsParams typ
 			path:            rootfsParams.Path,
 			kernelPath:      unikernelPath,
 			initrdPath:      initrdPath,
-			uruncJSONPath:   uruncJSONFilename,
 			guestType:       u.State.Annotations[annotType],
 			guest:           unikernel,
 		}, nil
