@@ -15,12 +15,18 @@
 package hypervisors
 
 import (
+	"encoding/json"
+	"io"
+	"net"
+	"os"
+	"path/filepath"
 	"runtime"
 	"slices"
 	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"github.com/urunc-dev/urunc/pkg/unikontainers/types"
 )
 
@@ -372,3 +378,94 @@ func TestQemuGuestCommandIsASingleAppendValue(t *testing.T) {
 	assert.Equal(t, "console=ttyS0 root=/dev/vda", got[len(got)-1],
 		"qemu must receive the guest cmdline as a single element")
 }
+
+// serveQMP answers one QMP client on ln like QEMU does and returns the
+// commands it received. A command in replies gets that raw reply instead.
+func serveQMP(ln net.Listener, replies map[string]string) <-chan []string {
+	received := make(chan []string, 1)
+	go func() {
+		commands := []string{}
+		defer func() { received <- commands }()
+		conn, err := ln.Accept()
+		if err != nil {
+			return
+		}
+		defer conn.Close()
+
+		_, _ = io.WriteString(conn, `{"QMP": {"version": {}, "capabilities": []}}`+"\n")
+		dec := json.NewDecoder(conn)
+		for {
+			var cmd map[string]string
+			if err := dec.Decode(&cmd); err != nil {
+				return
+			}
+			commands = append(commands, cmd["execute"])
+			reply, ok := replies[cmd["execute"]]
+			if !ok {
+				reply = `{"return": {}}`
+			}
+			_, _ = io.WriteString(conn, reply+"\n")
+		}
+	}()
+	return received
+}
+
+func TestQemuRequestGuestShutdown(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name     string
+		replies  map[string]string
+		commands []string
+		wantErr  string
+	}{
+		{
+			name:     "an event before the return is skipped",
+			replies:  map[string]string{"system_powerdown": `{"event": "POWERDOWN"}` + "\n" + `{"return": {}}`},
+			commands: []string{"qmp_capabilities", "system_powerdown"},
+		},
+		{
+			name:     "refused negotiation",
+			replies:  map[string]string{"qmp_capabilities": `{"error": {"desc": "no"}}`},
+			commands: []string{"qmp_capabilities"},
+			wantErr:  `refused QMP command "qmp_capabilities"`,
+		},
+		{
+			name:     "refused powerdown",
+			replies:  map[string]string{"system_powerdown": `{"error": {"desc": "no"}}`},
+			commands: []string{"qmp_capabilities", "system_powerdown"},
+			wantErr:  `refused QMP command "system_powerdown"`,
+		},
+		{
+			name:     "a response over the limit",
+			replies:  map[string]string{"qmp_capabilities": `{"event": "` + strings.Repeat("x", monitorResponseLimit) + `"}`},
+			commands: []string{"qmp_capabilities"},
+			wantErr:  io.ErrUnexpectedEOF.Error(),
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			ln := listenControlSocket(t)
+			received := serveQMP(ln, tt.replies)
+
+			err := (&Qemu{}).RequestGuestShutdown(ln.Addr().String())
+			if tt.wantErr == "" {
+				require.NoError(t, err)
+			} else {
+				require.ErrorContains(t, err, tt.wantErr)
+			}
+			assert.Equal(t, tt.commands, <-received)
+		})
+	}
+}
+
+func TestQemuRequestGuestShutdownUnreachable(t *testing.T) {
+	t.Parallel()
+
+	err := (&Qemu{}).RequestGuestShutdown(filepath.Join(t.TempDir(), "none.sock"))
+	require.ErrorIs(t, err, os.ErrNotExist)
+}
+
+// TODO: Test a monitor that never answers, without waiting for guestShutdownTimeout.

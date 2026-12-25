@@ -42,6 +42,10 @@ func (h *Hedge) Stop(_ int) error {
 	return fmt.Errorf("hedge not implemented yet")
 }
 
+func (h *Hedge) RequestGuestShutdown(_ string) error {
+	return ErrGuestShutdownNotSupported
+}
+
 func (h *Hedge) UsesKVM() bool {
 	return true
 }

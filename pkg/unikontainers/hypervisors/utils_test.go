@@ -15,10 +15,13 @@
 package hypervisors
 
 import (
+	"net"
 	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"golang.org/x/sys/unix"
 )
 
@@ -134,4 +137,17 @@ func TestSignalProcessReachesSysKill(t *testing.T) {
 	pid := os.Getpid()
 	assert.NoError(t, signalProcess(pid, 0))
 	assert.Equal(t, [][2]int{{pid, 0}}, *calls)
+}
+
+// listenControlSocket listens on a unix socket in a short temporary directory,
+// since t.TempDir() can exceed the length limit of a unix socket path.
+func listenControlSocket(t *testing.T) net.Listener {
+	t.Helper()
+	dir, err := os.MkdirTemp("", "urunc")
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = os.RemoveAll(dir) })
+	ln, err := net.Listen("unix", filepath.Join(dir, "ctl.sock"))
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = ln.Close() })
+	return ln
 }

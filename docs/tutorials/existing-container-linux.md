@@ -206,6 +206,8 @@ designed specifically for `urunc`. It performs the following actions:
 5. Reads and sets the uid, gid and working directory for the application execution.
 6. Mounts the block volumes of the container.
 7. Acts as a reaper, cleaning up zombie processes.
+8. Terminates the application and shuts the guest down, when the monitor sends a
+   shutdown event (see [Graceful shutdown](#graceful-shutdown)).
 
 To pass the necessary information to
 [urunit](https://github.com/nubificus/urunit), `urunc` uses a configuration
@@ -259,6 +261,49 @@ You can obtain [urunit](https://github.com/nubificus/urunit) in two ways:
     page](https://github.com/nubificus/urunit/releases) (v0.1.0) do not read the
     configuration file and hence they cannot start the application with the
     current version of `urunc`.
+
+### Graceful shutdown
+
+If the monitor has a control socket, `urunc` can stop a container gracefully. To
+enable this, set
+[`socket_path`](../configuration.md#graceful-shutdown) for the monitor:
+
+```toml title="/etc/urunc/config.toml"
+[monitors.qemu]
+socket_path = "/tmp/qmp.sock"
+```
+
+When we stop the container, [urunit](https://github.com/nubificus/urunit)
+receives the shutdown event of the monitor and sends `SIGTERM` to the application
+and to every other process in the guest. If any of them is still running after 5
+seconds, [urunit](https://github.com/nubificus/urunit) sends `SIGKILL`. In the
+end, it unmounts the block volumes and shuts the guest down. Without
+`socket_path`, the monitor exits immediately and the application gets no signal.
+
+The Linux kernel needs the drivers that deliver the event:
+
+- QEMU and Cloud Hypervisor on x86_64: `CONFIG_INPUT_EVDEV` and
+  `CONFIG_ACPI_BUTTON`.
+- QEMU on aarch64: `CONFIG_INPUT_EVDEV`, `CONFIG_GPIO_PL061` and
+  `CONFIG_KEYBOARD_GPIO`.
+- Firecracker on x86_64: `CONFIG_VT` and `CONFIG_KEYBOARD_ATKBD`. Firecracker on
+  aarch64 has no shutdown event.
+
+[urunit](https://github.com/nubificus/urunit) also needs `CONFIG_SIGNALFD` and,
+to find the power button, `CONFIG_DEVTMPFS`.
+
+The [minimal kernel](#building-a-minimal-kernel) of this guide leaves out the
+input drivers. For graceful shutdown with QEMU or Cloud Hypervisor on x86_64,
+replace `# CONFIG_ACPI_BUTTON is not set` and `# CONFIG_INPUT is not set` in
+`urunc.config` with:
+
+```text
+CONFIG_INPUT=y
+CONFIG_INPUT_EVDEV=y
+CONFIG_ACPI_BUTTON=y
+# CONFIG_INPUT_KEYBOARD is not set
+# CONFIG_INPUT_MOUSE is not set
+```
 
 ## Preparing the image
 

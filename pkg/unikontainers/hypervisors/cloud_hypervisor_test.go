@@ -15,10 +15,17 @@
 package hypervisors
 
 import (
+	"io"
+	"net"
+	"net/http"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"github.com/urunc-dev/urunc/pkg/unikontainers/types"
 )
 
@@ -75,4 +82,52 @@ func TestCloudHypervisorBuildExecCmdSocket(t *testing.T) {
 			}
 		})
 	}
+}
+
+// serveREST answers every request on ln with status and returns the requests
+// as "method path body".
+func serveREST(t *testing.T, ln net.Listener, status int) <-chan string {
+	t.Helper()
+	received := make(chan string, 1)
+	srv := &http.Server{
+		Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			body, _ := io.ReadAll(r.Body)
+			received <- strings.TrimSpace(r.Method + " " + r.URL.Path + " " + string(body))
+			w.WriteHeader(status)
+		}),
+		ReadHeaderTimeout: time.Second,
+	}
+	go func() { _ = srv.Serve(ln) }()
+	t.Cleanup(func() { _ = srv.Close() })
+	return received
+}
+
+func TestCloudHypervisorRequestGuestShutdown(t *testing.T) {
+	t.Parallel()
+
+	for status, wantErr := range map[int]string{
+		http.StatusNoContent:           "",
+		http.StatusInternalServerError: "refused PUT /api/v1/vm.power-button: HTTP/1.1 500",
+	} {
+		t.Run(http.StatusText(status), func(t *testing.T) {
+			t.Parallel()
+			ln := listenControlSocket(t)
+			received := serveREST(t, ln, status)
+
+			err := (&CloudHypervisor{}).RequestGuestShutdown(ln.Addr().String())
+			if wantErr == "" {
+				require.NoError(t, err)
+			} else {
+				require.ErrorContains(t, err, wantErr)
+			}
+			assert.Equal(t, "PUT /api/v1/vm.power-button", <-received)
+		})
+	}
+}
+
+func TestCloudHypervisorRequestGuestShutdownUnreachable(t *testing.T) {
+	t.Parallel()
+
+	err := (&CloudHypervisor{}).RequestGuestShutdown(filepath.Join(t.TempDir(), "none.sock"))
+	require.ErrorIs(t, err, os.ErrNotExist)
 }

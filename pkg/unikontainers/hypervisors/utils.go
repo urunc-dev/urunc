@@ -17,6 +17,7 @@ package hypervisors
 import (
 	"errors"
 	"fmt"
+	"net"
 	"runtime"
 	"strconv"
 	"time"
@@ -102,4 +103,23 @@ func killProcess(pid int) error {
 	}
 
 	return nil
+}
+
+func dialControlSocket(socketPath string) (net.Conn, error) {
+	// One absolute deadline for dial and exchange together, so the two do not
+	// stack into twice the budget.
+	deadline := time.Now().Add(guestShutdownTimeout)
+
+	conn, err := net.DialTimeout("unix", socketPath, time.Until(deadline))
+	if err != nil {
+		return nil, fmt.Errorf("failed to connect to the control socket: %w", err)
+	}
+
+	err = conn.SetDeadline(deadline)
+	if err != nil {
+		conn.Close()
+		return nil, fmt.Errorf("failed to set control socket deadline: %w", err)
+	}
+
+	return conn, nil
 }

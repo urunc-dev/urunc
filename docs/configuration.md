@@ -315,9 +315,41 @@ privileges to the monitor's user, so the path is subject to two constraints:
   of the directories in the path. The monitor then binds the socket at
   `socket_path`; that fails if a file already exists at `socket_path` itself.
 
-`urunc` removes the socket when the container is stopped (on a terminating
-signal) and when it is deleted, so a restart that reuses the same `socket_path`
-does not find a stale socket.
+`urunc` removes the socket when the container is deleted, so a restart that
+reuses the same `socket_path` does not find a stale socket.
+
+#### Graceful shutdown
+
+When `socket_path` is set, `urunc` also uses the control socket to shut down Linux
+guests gracefully. On `SIGTERM`, which is the default stop signal of a container,
+`urunc` does not signal the monitor. Instead, it asks the monitor to send the
+guest a shutdown event:
+
+| Monitor | Request | Event in the guest |
+|---------|---------|--------------------|
+| QEMU | `system_powerdown` | power button |
+| Cloud Hypervisor | `vm.power-button` | power button |
+| Firecracker (x86_64 only) | `SendCtrlAltDel` | Ctrl+Alt+Del |
+
+`urunc` does not wait for the guest to shut down. If the request fails, for
+example because the monitor does not answer within 5 seconds, or if the monitor
+does not support it, `urunc` forwards `SIGTERM` to the monitor.
+
+Graceful shutdown does not work without `socket_path` or for guests other than
+Linux. In that case, `SIGTERM` goes to the monitor, which exits immediately
+without giving the guest a chance to stop the application or unmount its
+filesystems. The same applies to any other signal, so a container with a
+different stop signal (e.g. `STOPSIGNAL SIGQUIT` in the image) needs
+`--stop-signal SIGTERM`.
+
+!!! warning
+
+    The guest needs to react to the event. Linux guests do so with
+    [urunit](https://github.com/nubificus/urunit) as init and a [kernel with the
+    respective drivers](tutorials/existing-container-linux.md#graceful-shutdown).
+    Any other Linux guest, or one that is still booting, ignores the event and
+    keeps running until the container manager kills the container, usually 10
+    seconds after the stop request. For such guests, leave `socket_path` unset.
 
 **Example:**
 

@@ -33,12 +33,14 @@ import (
 	"github.com/urunc-dev/urunc/internal/constants"
 	"github.com/urunc-dev/urunc/pkg/network"
 	"github.com/urunc-dev/urunc/pkg/unikontainers/hypervisors"
+	"github.com/urunc-dev/urunc/pkg/unikontainers/internal/confinedfd"
 	"github.com/urunc-dev/urunc/pkg/unikontainers/types"
 	"github.com/urunc-dev/urunc/pkg/unikontainers/unikernels"
 	"github.com/vishvananda/netlink/nl"
 	"golang.org/x/sys/unix"
 
 	securejoin "github.com/cyphar/filepath-securejoin"
+	pathrs "github.com/cyphar/filepath-securejoin/pathrs-lite"
 	"github.com/opencontainers/runtime-spec/specs-go"
 	"github.com/sirupsen/logrus"
 	m "github.com/urunc-dev/urunc/internal/metrics"
@@ -1041,41 +1043,6 @@ func setupUser(user specs.User) error {
 	return nil
 }
 
-// monitorRootfs returns the host path of the monitor's rootfs: the separate
-// one under the bundle if it exists, else the container's own rootfs.
-func (u *Unikontainer) monitorRootfs() string {
-	bundleDir := filepath.Clean(u.State.Bundle)
-	rootfsDir := filepath.Clean(u.Spec.Root.Path)
-	if !filepath.IsAbs(rootfsDir) {
-		rootfsDir = filepath.Join(bundleDir, rootfsDir)
-	}
-	monRootfs := filepath.Join(bundleDir, monitorRootfsDirName)
-	if _, err := os.Stat(monRootfs); err == nil {
-		return monRootfs
-	}
-	return rootfsDir
-}
-
-// removeControlSocket deletes the monitor's control socket. It skips a missing
-// path and never deletes a non-socket file.
-func (u *Unikontainer) removeControlSocket(socketPath string) error {
-	sockRealPath, err := securejoin.SecureJoin(u.monitorRootfs(), socketPath)
-	if err != nil {
-		return err
-	}
-	info, err := os.Lstat(sockRealPath)
-	if err != nil {
-		if os.IsNotExist(err) {
-			return nil
-		}
-		return err
-	}
-	if info.Mode()&os.ModeSocket == 0 {
-		return nil
-	}
-	return os.Remove(sockRealPath)
-}
-
 // Signal sends a specified signal to container's init.
 func (u *Unikontainer) Signal(signal unix.Signal) error {
 	// A monitor that never started has no pid, and kill(2) reads a pid <= 0
@@ -1091,20 +1058,46 @@ func (u *Unikontainer) Signal(signal unix.Signal) error {
 		return err
 	}
 
-	if err = vmm.Signal(u.State.Pid, signal); err != nil {
-		return err
-	}
-
-	// A stop calls kill with SIGTERM and never runs Delete, so the socket is
-	// removed here too. Best-effort: a failure must not fail the signal.
 	socketPath := u.UruncCfg.Monitors[vmmType].SocketPath
-	if (signal == unix.SIGKILL || signal == unix.SIGTERM) && socketPath != "" && vmm.SupportsControlSocket() {
-		if rmErr := u.removeControlSocket(socketPath); rmErr != nil {
-			uniklog.Warnf("failed to remove control socket: %v", rmErr)
+	if signal == unix.SIGTERM && u.supportsGuestShutdown(vmm, socketPath) {
+		err = u.requestGuestShutdown(vmm, socketPath)
+		if err == nil {
+			uniklog.Debug("graceful shutdown requested via control socket")
+			return nil
 		}
+		uniklog.WithError(err).Warn("graceful shutdown failed, forwarding signal")
 	}
 
-	return nil
+	return vmm.Signal(u.State.Pid, signal)
+}
+
+func (u *Unikontainer) supportsGuestShutdown(vmm types.VMM, socketPath string) bool {
+	if socketPath == "" || !vmm.SupportsControlSocket() {
+		return false
+	}
+	if u.State.Status != specs.StateRunning {
+		return false
+	}
+
+	return u.State.Annotations[annotType] == unikernels.LinuxUnikernel
+}
+
+func (u *Unikontainer) requestGuestShutdown(vmm types.VMM, socketPath string) error {
+	// The socket lives inside the monitor's rootfs, so it is reached through
+	// /proc/<pid>/root.
+	monRoot := filepath.Join("/proc", strconv.Itoa(u.State.Pid), "root")
+	root, err := confinedfd.OpenRoot(monRoot)
+	if err != nil {
+		return fmt.Errorf("failed to open the monitor's rootfs: %w", err)
+	}
+	defer root.Close()
+	sock, err := pathrs.OpenatInRoot(root, socketPath)
+	if err != nil {
+		return fmt.Errorf("failed to open control socket %q: %w", socketPath, err)
+	}
+	defer sock.Close()
+
+	return vmm.RequestGuestShutdown(filepath.Join("/proc/self/fd", strconv.Itoa(int(sock.Fd()))))
 }
 
 // Kill stops the VMM process, first by asking the VMM struct to stop

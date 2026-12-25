@@ -100,6 +100,10 @@ func portArgs(ports string) []string {
 	return cmdArgs
 }
 
+func (h *Hyperlight) RequestGuestShutdown(_ string) error {
+	return ErrGuestShutdownNotSupported
+}
+
 // Path returns the path to the hluk binary.
 func (h *Hyperlight) Path() string {
 	return h.binaryPath

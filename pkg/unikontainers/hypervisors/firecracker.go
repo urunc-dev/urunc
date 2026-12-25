@@ -19,6 +19,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 
 	"github.com/urunc-dev/urunc/pkg/unikontainers/types"
 	"golang.org/x/sys/unix"
@@ -88,6 +89,16 @@ func (fc *Firecracker) Stop(pid int) error {
 
 func (fc *Firecracker) Ok() error {
 	return nil
+}
+
+// RequestGuestShutdown asks the guest to shut down over the API socket.
+// Firecracker's SendCtrlAltDel action only exists on x86; on aarch64 the API
+// rejects it, so guest shutdown is supported on amd64 only.
+func (fc *Firecracker) RequestGuestShutdown(socketPath string) error {
+	if runtime.GOARCH != "amd64" {
+		return ErrGuestShutdownNotSupported
+	}
+	return unixSocketPut(socketPath, "/actions", `{"action_type":"SendCtrlAltDel"}`)
 }
 
 func (fc *Firecracker) UsesKVM() bool {
