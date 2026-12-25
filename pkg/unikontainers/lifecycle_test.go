@@ -70,6 +70,39 @@ func TestIsRunningWithoutMonitorPid(t *testing.T) {
 	}
 }
 
+func TestCurrentState(t *testing.T) {
+	alivePid := os.Getpid()
+	// Linux never gives out a pid this high, so no process has it.
+	deadPid := 1 << 30
+
+	tests := []struct {
+		name       string
+		status     specs.ContainerState
+		pid        int
+		wantStatus specs.ContainerState
+		wantPid    int
+	}{
+		{"creating", specs.StateCreating, -1, specs.StateCreating, -1},
+		{"created", specs.StateCreated, alivePid, specs.StateCreated, alivePid},
+		{"running", specs.StateRunning, alivePid, specs.StateRunning, alivePid},
+		{"created and exited", specs.StateCreated, deadPid, specs.StateStopped, 0},
+		{"running and exited", specs.StateRunning, deadPid, specs.StateStopped, 0},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			u := unikontainerWithoutMonitor(t, tt.pid)
+			u.State.Status = tt.status
+
+			got := u.CurrentState()
+			require.Equal(t, tt.wantStatus, got.Status)
+			require.Equal(t, tt.wantPid, got.Pid)
+			// The saved state must not change.
+			require.Equal(t, tt.status, u.State.Status)
+			require.Equal(t, tt.pid, u.State.Pid)
+		})
+	}
+}
+
 func TestDeleteWithoutMonitorPid(t *testing.T) {
 	for _, pid := range unknownMonitorPids {
 		u := unikontainerWithoutMonitor(t, pid)

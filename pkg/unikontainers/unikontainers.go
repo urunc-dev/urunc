@@ -1676,6 +1676,19 @@ func (u *Unikontainer) isRunning() bool {
 	return state == "running"
 }
 
+// CurrentState returns the state of the container as it is now. The saved state
+// is only updated by urunc commands, so it still says created or running after
+// the monitor has exited. In that case, the status is stopped and there is no pid.
+func (u *Unikontainer) CurrentState() specs.State {
+	state := *u.State
+	started := state.Status == specs.StateCreated || state.Status == specs.StateRunning
+	if started && !u.isRunning() {
+		state.Status = specs.StateStopped
+		state.Pid = 0
+	}
+	return state
+}
+
 // getNetworkType checks if current container is a knative user-container
 func (u Unikontainer) getNetworkType() string {
 	if u.Spec.Annotations[annotCRICntrName] == criUserCntr {
