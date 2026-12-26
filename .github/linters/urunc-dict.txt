@@ -317,6 +317,7 @@ rdinit
 rect
 reexec
 relatime
+renameat
 resourcecontrol
 rootflags
 rootfs
