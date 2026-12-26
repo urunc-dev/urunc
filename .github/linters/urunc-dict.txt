@@ -572,3 +572,6 @@ datalink
 dests
 rootlink
 pidfd
+kubeconfig
+veths
+VXLAN
