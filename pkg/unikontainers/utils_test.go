@@ -18,11 +18,13 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net"
 	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/opencontainers/runtime-spec/specs-go"
 	"github.com/stretchr/testify/assert"
@@ -57,6 +59,64 @@ func TestSpawnProcessMissingInterpreter(t *testing.T) {
 	err = spawnProcess([]string{bin})
 	assert.ErrorIs(t, err, unix.ENOENT)
 	assert.ErrorContains(t, err, "needs its libraries in host_libs")
+}
+
+// The monitor waits for virtiofsd to create its socket, without connecting to
+// it.
+func TestWaitForSocket(t *testing.T) {
+	t.Parallel()
+
+	t.Run("socket appears after a delay", func(t *testing.T) {
+		t.Parallel()
+
+		path := filepath.Join(t.TempDir(), "vhostqemu")
+		listeners := make(chan net.Listener, 1)
+		go func() {
+			time.Sleep(20 * time.Millisecond)
+			ln, err := net.Listen("unix", path)
+			if err != nil {
+				listeners <- nil
+				return
+			}
+			listeners <- ln
+		}()
+
+		err := waitForSocket(path, time.Second)
+		ln := <-listeners
+		if ln != nil {
+			t.Cleanup(func() { _ = ln.Close() })
+		}
+		require.NoError(t, err)
+		require.NotNil(t, ln)
+	})
+
+	t.Run("timeout while missing", func(t *testing.T) {
+		t.Parallel()
+
+		path := filepath.Join(t.TempDir(), "missing")
+		err := waitForSocket(path, 30*time.Millisecond)
+		require.Error(t, err)
+		assert.ErrorIs(t, err, os.ErrNotExist)
+		assert.ErrorContains(t, err, "timed out waiting for "+path)
+	})
+
+	t.Run("path is not a socket", func(t *testing.T) {
+		t.Parallel()
+
+		path := filepath.Join(t.TempDir(), "not-a-socket")
+		require.NoError(t, os.WriteFile(path, nil, 0o600))
+
+		err := waitForSocket(path, 30*time.Millisecond)
+		require.Error(t, err)
+		assert.ErrorContains(t, err, "not a socket")
+	})
+}
+
+func TestSpawnPreStartSkipsSocketWaitWithoutVirtiofs(t *testing.T) {
+	t.Parallel()
+
+	require.NoError(t, spawnPreStart(nil, "9pfs"))
+	require.NoError(t, spawnPreStart(nil, ""))
 }
 
 func TestWritePidFile(t *testing.T) {

@@ -136,7 +136,7 @@ func runMonitor(metrics m.Writer, ms monitorSpec) error {
 		}
 	}
 
-	err = spawnProcess(ms.PreStartCmd)
+	err = spawnPreStart(ms.PreStartCmd, ms.ExecArgs.Sharedfs.Type)
 	if err != nil {
 		return err
 	}
