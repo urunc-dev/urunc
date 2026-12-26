@@ -29,17 +29,29 @@ project.
 
 The fastest way to try out `urunc` is with [Docker](https://docs.docker.com/engine/install/)
 and Firecracker, on a Linux host with KVM. Install Firecracker and the binaries
-of the latest `urunc` release:
+of the latest `urunc` release, after verifying their SHA-256 checksums (this
+needs `jq`):
 
 ```bash
 ARCH="$(uname -m)"
 VERSION="v1.7.0"
-curl -fsSL https://github.com/firecracker-microvm/firecracker/releases/download/${VERSION}/firecracker-${VERSION}-${ARCH}.tgz | tar -xz
-sudo install -m 755 release-${VERSION}-${ARCH}/firecracker-${VERSION}-${ARCH} /usr/local/bin/firecracker
+ARCHIVE="firecracker-${VERSION}-${ARCH}.tgz"
+release_url="https://github.com/firecracker-microvm/firecracker/releases/download/${VERSION}"
+curl -fsSLO ${release_url}/${ARCHIVE}
+curl -fsSL ${release_url}/${ARCHIVE}.sha256.txt | sha256sum -c && \
+  tar --no-same-owner -xzf ${ARCHIVE} && \
+  sudo install -m 755 release-${VERSION}-${ARCH}/firecracker-${VERSION}-${ARCH} /usr/local/bin/firecracker
+rm -rf release-${VERSION}-${ARCH} ${ARCHIVE}
 
+RELEASE=$(curl -fsSL https://api.github.com/repos/urunc-dev/urunc/releases/latest)
 for bin in urunc containerd-shim-urunc-v2; do
-  curl -fsSLO https://github.com/urunc-dev/urunc/releases/latest/download/${bin}_static_$(dpkg --print-architecture)
-  sudo install -m 755 ${bin}_static_$(dpkg --print-architecture) /usr/local/bin/${bin}
+  FILE="${bin}_static_$(dpkg --print-architecture)"
+  ASSET=$(printf '%s' "${RELEASE}" | jq -c --arg name "${FILE}" '.assets[] | select(.name == $name)')
+  DIGEST=$(echo "${ASSET}" | jq -r .digest)
+  curl -fsSL "$(echo "${ASSET}" | jq -r .browser_download_url)" -o ${FILE}
+  echo "${DIGEST#sha256:}  ${FILE}" | sha256sum -c && \
+    sudo install -m 755 ${FILE} /usr/local/bin/${bin}
+  rm -f ${FILE}
 done
 ```
 
