@@ -19,7 +19,10 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"syscall"
+
+	"golang.org/x/sys/unix"
 
 	m "github.com/urunc-dev/urunc/internal/metrics"
 	"github.com/urunc-dev/urunc/pkg/unikontainers/hypervisors"
@@ -119,9 +122,20 @@ func runMonitor(metrics m.Writer, ms monitorSpec) error {
 		return err
 	}
 
+	err = dropBoundingCaps(ms.DropBounding)
+	if err != nil {
+		return err
+	}
+
 	// Drop to the container user, which also clears the capabilities the tap
 	// device needed. From here on the monitor runs unprivileged.
 	err = setupUser(ms.User)
+	if err != nil {
+		return err
+	}
+
+	// A root user keeps its capabilities across setupUser.
+	err = dropPermittedCaps(ms.DropPermitted)
 	if err != nil {
 		return err
 	}
@@ -155,4 +169,60 @@ func runMonitor(metrics m.Writer, ms monitorSpec) error {
 	}
 
 	return execMonitor(metrics, vmm, ms.ExecArgs, execCmd)
+}
+
+// dropBoundingCaps drops caps from the bounding set of the calling thread and
+// locks the goroutine to it. The bounding set is per thread, and execve uses
+// the one of the thread that calls it. CAP_SETPCAP stays effective after it
+// leaves the bounding set, so the order of caps does not matter.
+func dropBoundingCaps(caps []string) error {
+	if len(caps) == 0 {
+		return nil
+	}
+	runtime.LockOSThread()
+	for _, capab := range caps {
+		num, ok := monSetupCaps[capab]
+		if !ok {
+			return fmt.Errorf("unknown capability %q to drop from the bounding set", capab)
+		}
+		err := unix.Prctl(unix.PR_CAPBSET_DROP, uintptr(num), 0, 0, 0)
+		if err != nil {
+			return fmt.Errorf("could not drop %s from the bounding set: %w", capab, err)
+		}
+	}
+
+	return nil
+}
+
+// dropPermittedCaps drops caps from the permitted and effective sets of the
+// calling thread and locks the goroutine to it. With no_new_privs, execve
+// keeps the permitted capabilities that are also in the bounding set, so a
+// capability the container declares only in the latter must leave the former.
+func dropPermittedCaps(caps []string) error {
+	if len(caps) == 0 {
+		return nil
+	}
+	runtime.LockOSThread()
+	hdr := unix.CapUserHeader{Version: unix.LINUX_CAPABILITY_VERSION_3}
+	// Version 3 splits every set in two 32-bit words.
+	var data [2]unix.CapUserData
+	err := unix.Capget(&hdr, &data[0])
+	if err != nil {
+		return fmt.Errorf("could not get the capabilities: %w", err)
+	}
+	for _, capab := range caps {
+		num, ok := monSetupCaps[capab]
+		if !ok {
+			return fmt.Errorf("unknown capability %q to drop from the permitted set", capab)
+		}
+		word, mask := num/32, uint32(1)<<(num%32)
+		data[word].Permitted &^= mask
+		data[word].Effective &^= mask
+	}
+	err = unix.Capset(&hdr, &data[0])
+	if err != nil {
+		return fmt.Errorf("could not drop %v from the permitted set: %w", caps, err)
+	}
+
+	return nil
 }
