@@ -154,7 +154,7 @@ func (ch *CloudHypervisor) BuildExecCmd(args types.ExecArgs, ukernel types.Unike
 
 	switch args.Sharedfs.Type {
 	case "virtiofs":
-		exArgs = append(exArgs, "--fs", "tag=fs0,socket=/tmp/vhostqemu")
+		exArgs = append(exArgs, "--fs", "tag=fs0,socket="+types.VirtiofsSocketPath)
 	default:
 		// No shared filesystem
 	}

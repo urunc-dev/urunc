@@ -160,7 +160,7 @@ func (q *Qemu) BuildExecCmd(args types.ExecArgs, ukernel types.Unikernel) ([]str
 		exArgs = append(exArgs,
 			"-object", objArg,
 			"-numa", "node,memdev=mem",
-			"-chardev", "socket,id=char0,path=/tmp/vhostqemu",
+			"-chardev", "socket,id=char0,path="+types.VirtiofsSocketPath,
 			"-device", "vhost-user-fs-pci,queue-size=1024,chardev=char0,tag=fs0",
 		)
 	default:

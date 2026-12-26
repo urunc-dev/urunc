@@ -912,7 +912,7 @@ func (u *Unikontainer) Exec(metrics m.Writer) error {
 		return err
 	}
 
-	err = spawnProcess(monRes.PreStartCmd)
+	err = spawnPreStart(monRes.PreStartCmd, vmmArgs.Sharedfs.Type)
 	if err != nil {
 		return err
 	}
