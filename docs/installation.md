@@ -30,6 +30,7 @@ with virtiofsd. Specifically:
 - [firecracker](https://github.com/firecracker-microvm/firecracker)
 - [Cloud Hypervisor](https://github.com/cloud-hypervisor/cloud-hypervisor)
 - [Hyperlight-unikraft](https://github.com/hyperlight-dev/hyperlight-unikraft)
+- [hvi](https://github.com/brig-sh/hvi-vmm)
 - [virtiofsd](https://virtio-fs.gitlab.io/)
 
 **3. Installation and configuration of `urunc`**
@@ -530,6 +531,20 @@ We recommend this static (musl) build of `hluk` for use with `urunc`.
 Alternatively, `hluk` can be installed from
 [crates.io](https://crates.io/crates/hyperlight-unikraft) with
 `cargo install hyperlight-unikraft`.
+
+#### hvi
+
+Building a statically linked binary of
+[hvi](https://github.com/brig-sh/hvi-vmm) is recommended for ease of use
+(dynamically linked binaries require additional `host_libs` configuration):
+
+```bash
+git clone https://github.com/brig-sh/hvi-vmm.git
+cd hvi-vmm
+rustup target add x86_64-unknown-linux-musl
+cargo build --release --target x86_64-unknown-linux-musl
+sudo install -m0755 target/x86_64-unknown-linux-musl/release/hvi /usr/local/bin/hvi
+```
 
 #### Virtiofsd
 

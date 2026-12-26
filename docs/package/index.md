@@ -56,7 +56,7 @@ required annotations are the following:
   `linux`, f) `hermit`, g) `freebsd`.
 - `com.urunc.unikernel.hypervisor`: The sandbox monitor to run the
   guest. Currently supported values: a) `qemu`, b) `firecracker`, c)
-  `cloud-hypervisor`, d) `spt`, e) `hvt`, f) `hyperlight-unikraft`.
+  `cloud-hypervisor`, d) `spt`, e) `hvt`, f) `hyperlight-unikraft`, g) `hvi`.
 - `com.urunc.unikernel.binary`: The path to the guest binary inside the
   container's rootfs. Optional for `hyperlight-unikraft`, whose `hluk` boots
   an embedded kernel when the image ships none.
