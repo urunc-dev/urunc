@@ -76,6 +76,9 @@ function print_usage() {
 function install_artifact() {
     local src="$1"
     local dest="$2"
+    # cp cannot overwrite a binary that is running, e.g. the shim of a
+    # running urunc Pod (Text file busy), so replace the file instead
+    rm -f "$dest"
     cp "$src" "$dest"
     chmod +x "$dest"
 }
@@ -822,6 +825,9 @@ function reset_runtime() {
 
     wait_till_node_is_ready
 
+    # Only now that the runtime no longer has urunc registered
+    remove_artifacts
+
     # Remove the label only as the very last step. The cleanup DaemonSet
     # selects nodes by this label, so removing it makes the DaemonSet
     # controller delete this very Pod. Retry on transient API errors rather
@@ -1005,8 +1011,12 @@ function main() {
             fi
 
             cleanup_cri_runtime "$runtime" "${conf_files[@]}"
-            # Labeling the node for the cleanup DaemonSet needs the API server,
-            # so a failure must not keep the artifacts on the node
+            # The running containerd keeps the urunc runtime until it restarts,
+            # and Pods using it cannot be deleted without the binaries. So they
+            # stay: reset removes them after the restart, and on an update
+            # install replaces them. Labeling the node for the cleanup DaemonSet
+            # needs the API server, so a failure must not keep the artifacts on
+            # the node: remove them here instead.
             local daemonsets
             if ! daemonsets=$("${kubectl_cmd[@]}" -n kube-system get ds) \
                 || { ! grep -q urunc-deploy <<< "$daemonsets" \
@@ -1014,8 +1024,8 @@ function main() {
                         urunc.io/urunc-runtime=cleanup; }; then
                 echo "WARNING: cannot label node $NODE_NAME for the cleanup DaemonSet;" \
                     "restart ${runtime} on the node to unload urunc"
+                remove_artifacts
             fi
-            remove_artifacts
             ;;
         reset)
             reset_runtime $runtime
