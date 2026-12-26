@@ -15,6 +15,7 @@
 package unikernels
 
 import (
+	"runtime"
 	"strconv"
 	"strings"
 	"testing"
@@ -121,4 +122,31 @@ func TestLinuxUrunitLongArgs(t *testing.T) {
 	cmd, err := l.CommandString()
 	require.NoError(t, err)
 	assert.True(t, strings.HasSuffix(cmd, " init=/urunit"), "unexpected command line: %s", cmd)
+}
+
+func TestLinuxCommandStringConsole(t *testing.T) {
+	t.Parallel()
+
+	for _, monitor := range []string{"qemu", "firecracker", "cloud-hypervisor"} {
+		for _, rootfs := range []string{"initrd", "block", "virtiofs"} {
+			t.Run(monitor+"/"+rootfs, func(t *testing.T) {
+				t.Parallel()
+
+				console := "console=ttyS0"
+				if runtime.GOARCH == "arm64" {
+					switch monitor {
+					case "qemu":
+						console = "console=ttyAMA0"
+					case "cloud-hypervisor":
+						console = "console=hvc0"
+					}
+				}
+				l := &Linux{Monitor: monitor, RootFsType: rootfs, InitrdConf: true}
+				require.NoError(t, l.parseCmdLine([]string{"/urunit", "/bin/echo", "hello world", "--flag"}))
+				cmdline, err := l.CommandString()
+				require.NoError(t, err)
+				assert.Contains(t, strings.Fields(cmdline), console)
+			})
+		}
+	}
 }
