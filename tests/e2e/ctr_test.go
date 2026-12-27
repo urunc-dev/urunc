@@ -24,7 +24,7 @@ var _ = Describe("Ctr", Ordered, ContinueOnFailure, func() {
 
 	BeforeAll(func() {
 		cases := ctrTestCases()
-		images := getTestImages(cases)
+		images := selectedImages("Ctr", cases, selectedCases)
 		err := pullAllImages(testCtr, images)
 		Expect(err).NotTo(HaveOccurred(), "Failed to pull ctr images")
 

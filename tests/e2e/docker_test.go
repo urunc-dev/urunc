@@ -24,7 +24,7 @@ var _ = Describe("Docker", Ordered, ContinueOnFailure, func() {
 
 	BeforeAll(func() {
 		cases := dockerTestCases()
-		images := getTestImages(cases)
+		images := selectedImages("Docker", cases, selectedCases)
 		err := pullAllImages(testDocker, images)
 		Expect(err).NotTo(HaveOccurred(), "Failed to pull docker images")
 
