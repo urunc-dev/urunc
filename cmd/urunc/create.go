@@ -23,6 +23,7 @@ import (
 	"net"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strconv"
 
 	"github.com/creack/pty"
@@ -113,6 +114,11 @@ func newUnikontainer(cmd *cli.Command, uruncCfg *unikontainers.UruncConfig) (*un
 		if err != nil {
 			return nil, err
 		}
+	}
+	// state.json keeps the bundle path, and later commands may run from another directory.
+	bundlePath, err = filepath.Abs(bundlePath)
+	if err != nil {
+		return nil, err
 	}
 
 	// new unikernel from bundle

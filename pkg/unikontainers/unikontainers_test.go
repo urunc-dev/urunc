@@ -15,6 +15,7 @@
 package unikontainers
 
 import (
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
@@ -380,4 +381,28 @@ func TestMonitorResolvConfMount(t *testing.T) {
 	assert.False(t, ok, "a container without a resolv.conf mounts none")
 	_, ok = monitorResolvConfMount(&hypervisors.Qemu{}, mounts)
 	assert.False(t, ok, "a tap-based monitor mounts none")
+}
+
+func TestGetMissingBundleSpec(t *testing.T) {
+	rootDir := t.TempDir()
+	containerDir := filepath.Join(rootDir, "c1")
+	require.NoError(t, os.MkdirAll(containerDir, 0o755))
+
+	_, err := Get("c1", rootDir)
+	require.ErrorIs(t, err, os.ErrNotExist)
+	assert.NotErrorIs(t, err, ErrBundleSpec)
+
+	state := specs.State{
+		ID:          "c1",
+		Status:      specs.StateRunning,
+		Bundle:      t.TempDir(),
+		Annotations: map[string]string{annotType: "linux"},
+	}
+	data, err := json.Marshal(state)
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(filepath.Join(containerDir, stateFilename), data, 0o600))
+
+	_, err = Get("c1", rootDir)
+	require.ErrorIs(t, err, ErrBundleSpec)
+	assert.ErrorIs(t, err, os.ErrNotExist)
 }

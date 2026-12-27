@@ -56,6 +56,7 @@ var uniklog = logrus.WithField("subsystem", "unikontainers")
 
 var ErrQueueProxy = errors.New("this is a queue proxy container")
 var ErrNotExistingNS = errors.New("the namespace does not exist")
+var ErrBundleSpec = errors.New("cannot load the container's spec from its bundle")
 
 // Unikontainer holds the data necessary to create, manage and delete unikernel containers
 type Unikontainer struct {
@@ -147,7 +148,7 @@ func Get(containerID string, rootDir string) (*Unikontainer, error) {
 
 	spec, err := loadSpec(state.Bundle)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%w: %w", ErrBundleSpec, err)
 	}
 	if spec == nil || spec.Linux == nil {
 		return nil, fmt.Errorf("invalid OCI spec: linux section is required")
