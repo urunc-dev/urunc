@@ -1959,7 +1959,7 @@ body:has(.home) .md-header__title {
  * with the last group, and the band ends with a small margin, so the
  * margin does not spill onto a page of its own. */
 @media print {
-  .md-typeset .home :is(h2, .home-head) {
+  .md-typeset .home *:is(h2, .home-head) {
     break-after: avoid;
   }
 

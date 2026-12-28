@@ -55,6 +55,7 @@ const (
 	annotVAccel          = "com.urunc.unikernel.vAccel"
 	annotRPCAddress      = "com.urunc.unikernel.RPCAddress"
 	annotHyperlightPorts = "com.urunc.unikernel.hyperlightPorts"
+	annotAdvertiseDNS    = "com.urunc.unikernel.advertiseDNS"
 )
 
 // Annotations that other runtimes set and urunc only reads.
@@ -96,6 +97,7 @@ var supportedGuestMonitorPairs = map[guestMonitorPair]bool{
 	{hypervisors.FirecrackerVmm, unikernels.FreeBSDUnikernel}:   true,
 	{hypervisors.CloudHypervisorVmm, unikernels.LinuxUnikernel}: true,
 	{hypervisors.HyperlightVmm, unikernels.UnikraftUnikernel}:   true,
+	{hypervisors.HviVmm, unikernels.LinuxUnikernel}:             true,
 }
 
 // A UnikernelConfig struct holds the info provided by bima image on how to execute our unikernel
@@ -112,6 +114,7 @@ type UnikernelConfig struct {
 	NetDev           string `json:"com.urunc.unikernel.solo5NetDev,omitempty"`
 	BlkDev           string `json:"com.urunc.unikernel.solo5BlkDev,omitempty"`
 	HyperlightPorts  string `json:"com.urunc.unikernel.hyperlightPorts,omitempty"`
+	AdvertiseDNS     string `json:"com.urunc.unikernel.advertiseDNS,omitempty"`
 	// The vAccel annotations are deliberately not part of urunc.json, since their
 	// values are runtime specific and therefore we should only reach them
 	// through the annotations of the spec.
@@ -219,6 +222,7 @@ func getConfigFromSpec(spec *specs.Spec) *UnikernelConfig {
 	netDev := spec.Annotations[annotNetDev]
 	blkDev := spec.Annotations[annotBlkDev]
 	hyperlightPorts := spec.Annotations[annotHyperlightPorts]
+	advertiseDNS := spec.Annotations[annotAdvertiseDNS]
 	vAccel := spec.Annotations[annotVAccel]
 	rpcAddress := spec.Annotations[annotRPCAddress]
 	uniklog.WithFields(logrus.Fields{
@@ -234,6 +238,7 @@ func getConfigFromSpec(spec *specs.Spec) *UnikernelConfig {
 		"netDev":           netDev,
 		"blkDev":           blkDev,
 		"hyperlightPorts":  hyperlightPorts,
+		"advertiseDNS":     advertiseDNS,
 		"vAccel":           vAccel,
 		"rpcAddress":       rpcAddress,
 	}).WithField("source", "spec").Debug("urunc annotations")
@@ -251,6 +256,7 @@ func getConfigFromSpec(spec *specs.Spec) *UnikernelConfig {
 		NetDev:           netDev,
 		BlkDev:           blkDev,
 		HyperlightPorts:  hyperlightPorts,
+		AdvertiseDNS:     advertiseDNS,
 		VAccel:           vAccel,
 		RPCAddress:       rpcAddress,
 	}
@@ -315,6 +321,7 @@ func getConfigFromJSON(rootfs string) (*UnikernelConfig, error) {
 		"netDev":           tryDecode(conf.NetDev),
 		"blkDev":           tryDecode(conf.BlkDev),
 		"hyperlightPorts":  tryDecode(conf.HyperlightPorts),
+		"advertiseDNS":     tryDecode(conf.AdvertiseDNS),
 	}).WithField("source", uruncJSONFilename).Debug("urunc annotations")
 
 	return &conf, nil
@@ -401,6 +408,11 @@ func (c *UnikernelConfig) decode() error {
 		return fmt.Errorf("failed to decode hyperlightPorts: %v", err)
 	}
 	c.HyperlightPorts = string(decoded)
+	decoded, err = base64.StdEncoding.DecodeString(c.AdvertiseDNS)
+	if err != nil {
+		return fmt.Errorf("failed to decode advertiseDNS: %v", err)
+	}
+	c.AdvertiseDNS = string(decoded)
 
 	return nil
 }
@@ -443,6 +455,9 @@ func (c *UnikernelConfig) Map() map[string]string {
 	}
 	if c.HyperlightPorts != "" {
 		myMap[annotHyperlightPorts] = c.HyperlightPorts
+	}
+	if c.AdvertiseDNS != "" {
+		myMap[annotAdvertiseDNS] = c.AdvertiseDNS
 	}
 	if c.VAccel != "" {
 		myMap[annotVAccel] = c.VAccel
@@ -511,6 +526,13 @@ func (c *UnikernelConfig) validateValues() error {
 		_, err = strconv.ParseBool(c.MountRootfs)
 		if err != nil {
 			return fmt.Errorf("invalid value %q for %s: expected a boolean: %w", c.MountRootfs, annotMountRootfs, err)
+		}
+	}
+
+	if c.AdvertiseDNS != "" {
+		_, err = strconv.ParseBool(c.AdvertiseDNS)
+		if err != nil {
+			return fmt.Errorf("invalid value %q for %s: expected a boolean: %w", c.AdvertiseDNS, annotAdvertiseDNS, err)
 		}
 	}
 

@@ -20,6 +20,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/sirupsen/logrus/hooks/test"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/urunc-dev/urunc/pkg/unikontainers/types"
@@ -487,13 +488,14 @@ func TestDefaultConfigs(t *testing.T) {
 		t.Parallel()
 		config := defaultMonitorsConfig()
 
-		assert.Len(t, config, 6)
+		assert.Len(t, config, 7)
 		assert.Contains(t, config, "qemu")
 		assert.Contains(t, config, "hvt")
 		assert.Contains(t, config, "spt")
 		assert.Contains(t, config, "firecracker")
 		assert.Contains(t, config, "cloud-hypervisor")
 		assert.Contains(t, config, "hyperlight-unikraft")
+		assert.Contains(t, config, "hvi")
 
 		// Check default values for each monitor
 		for _, hvConfig := range config {
@@ -526,7 +528,7 @@ func TestDefaultConfigs(t *testing.T) {
 		assert.Equal(t, testTimestampsPath, config.Timestamps.Destination)
 		assert.False(t, config.Runtime.Libcontainer)
 		assert.False(t, config.Runtime.VAccel)
-		assert.Len(t, config.Monitors, 6)
+		assert.Len(t, config.Monitors, 7)
 		assert.Len(t, config.ExtraBins, 1)
 	})
 
@@ -866,6 +868,45 @@ func TestCheckMonitorPaths(t *testing.T) {
 		mon.HostLibs = []string{"/lib", "/usr/lib/"}
 		err = checkMonitorPaths(mon)
 		assert.EqualError(t, err, `host_libs "/usr/lib/" is not an absolute and clean path`)
+	})
+}
+
+// ParseLogMetricsConfig runs before logrus is configured. Anything it logs
+// goes to stderr and breaks the JSON output of "urunc ps --format json".
+func TestParseLogMetricsConfig(t *testing.T) {
+	t.Run("missing file returns defaults and does not log", func(t *testing.T) {
+		hook := test.NewGlobal()
+		t.Cleanup(hook.Reset)
+
+		cfg, err := ParseLogMetricsConfig(filepath.Join(t.TempDir(), "config.toml"))
+		require.ErrorIs(t, err, os.ErrNotExist)
+		assert.Equal(t, defaultLogMetricsConfig(), cfg)
+		assert.Empty(t, hook.AllEntries())
+	})
+
+	t.Run("invalid file returns defaults and does not log", func(t *testing.T) {
+		hook := test.NewGlobal()
+		t.Cleanup(hook.Reset)
+
+		path := filepath.Join(t.TempDir(), "config.toml")
+		require.NoError(t, os.WriteFile(path, []byte("[log\n"), 0o600))
+		cfg, err := ParseLogMetricsConfig(path)
+		require.Error(t, err)
+		assert.Equal(t, defaultLogMetricsConfig(), cfg)
+		assert.Empty(t, hook.AllEntries())
+	})
+
+	t.Run("valid file", func(t *testing.T) {
+		hook := test.NewGlobal()
+		t.Cleanup(hook.Reset)
+
+		path := filepath.Join(t.TempDir(), "config.toml")
+		content := "[log]\nlevel = \"debug\"\nsyslog = true\n"
+		require.NoError(t, os.WriteFile(path, []byte(content), 0o600))
+		cfg, err := ParseLogMetricsConfig(path)
+		require.NoError(t, err)
+		assert.Equal(t, UruncLog{Level: "debug", Syslog: true}, cfg.Log)
+		assert.Empty(t, hook.AllEntries())
 	})
 }
 

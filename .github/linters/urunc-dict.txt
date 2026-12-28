@@ -571,3 +571,7 @@ nonroot
 datalink
 dests
 rootlink
+pidfd
+netlify
+minified
+gitignore

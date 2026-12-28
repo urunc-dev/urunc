@@ -56,7 +56,7 @@ required annotations are the following:
   `linux`, f) `hermit`, g) `freebsd`.
 - `com.urunc.unikernel.hypervisor`: The sandbox monitor to run the
   guest. Currently supported values: a) `qemu`, b) `firecracker`, c)
-  `cloud-hypervisor`, d) `spt`, e) `hvt`, f) `hyperlight-unikraft`.
+  `cloud-hypervisor`, d) `spt`, e) `hvt`, f) `hyperlight-unikraft`, g) `hvi`.
 - `com.urunc.unikernel.binary`: The path to the guest binary inside the
   container's rootfs. Optional for `hyperlight-unikraft`, whose `hluk` boots
   an embedded kernel when the image ships none.
@@ -82,6 +82,10 @@ Apart from the above, `urunc` accepts the following optional annotations:
   guest may serve on, as a comma-separated list of ports and `LOW-HIGH` ranges
   (e.g. `8080,9000-9100`). Without it the guest serves on any port, as a
   container does. Only supported by `hyperlight-unikraft`.
+- `com.urunc.unikernel.advertiseDNS`: Controls whether urunc passes the DNS
+  server from the container's `/etc/resolv.conf` through guest boot parameters.
+  It currently applies only to MirageOS and is disabled by default. Enable it
+  only for Mirage unikernels built with a DNS client that accepts `--dns-servers`.
 - `com.urunc.unikernel.solo5NetDev`: The name of the network device that a
   MirageOS unikernel declares for Solo5. The default is `service`.
 - `com.urunc.unikernel.solo5BlkDev`: The name of the block device that a
