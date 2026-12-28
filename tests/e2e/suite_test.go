@@ -17,12 +17,12 @@ package urunce2etesting
 import (
 	"errors"
 	"fmt"
-	"github.com/onsi/ginkgo/v2/types"
 	"os"
 	"testing"
 	"time"
 
 	. "github.com/onsi/ginkgo/v2"
+	"github.com/onsi/ginkgo/v2/types"
 	. "github.com/onsi/gomega"
 	"github.com/onsi/gomega/format"
 )
@@ -70,6 +70,7 @@ func selectedImages(tool string, cases []containerTestArgs, selected map[caseKey
 func TestE2E(t *testing.T) {
 	format.MaxLength = 0 // Do not truncate failure output
 	RegisterFailHandler(Fail)
+	// Preview the suite so BeforeAll only pulls images for selected specs.
 	selectedCases = previewCases(PreviewSpecs("E2E Suite"))
 	RunSpecs(t, "E2E Suite")
 }

@@ -14,7 +14,11 @@
 
 package urunce2etesting
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/onsi/ginkgo/v2/types"
+)
 
 func TestSelectedImages(t *testing.T) {
 	cases := []containerTestArgs{
@@ -37,5 +41,29 @@ func TestSelectedImages(t *testing.T) {
 
 	if got := selectedImages("Ctr", cases, selected); len(got) != 0 {
 		t.Fatalf("unexpected images %v", got)
+	}
+}
+
+func TestPreviewCases(t *testing.T) {
+	report := types.Report{SpecReports: types.SpecReports{
+		{
+			State:                   types.SpecStatePassed,
+			ContainerHierarchyTexts: []string{"Docker", "detached"},
+			LeafNodeText:            "redis",
+		},
+		{
+			State:                   types.SpecStateSkipped,
+			ContainerHierarchyTexts: []string{"Nerdctl", "detached"},
+			LeafNodeText:            "redis",
+		},
+		{
+			State:        types.SpecStatePassed,
+			LeafNodeText: "setup",
+		},
+	}}
+
+	got := previewCases(report)
+	if len(got) != 1 || !got[caseKey{"Docker", "redis"}] {
+		t.Fatalf("expected only Docker redis, got %v", got)
 	}
 }
