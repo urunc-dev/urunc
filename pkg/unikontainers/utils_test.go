@@ -516,3 +516,37 @@ func TestResolvConfMount(t *testing.T) {
 	_, ok = resolvConfMount(mounts[1:2])
 	assert.False(t, ok)
 }
+
+// The OCI spec defines the args of a hook as its argv, so the hook gets every
+// element of them, along with argv[0].
+func TestExecuteHookArgv(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		args []string
+		want []string
+	}{
+		{"argv[0] differs from the path", []string{"my-hook", "-s", "a b", ""}, []string{"my-hook", "-s", "a b", ""}},
+		{"only argv[0]", []string{"my-hook"}, []string{"my-hook"}},
+		{"no args", nil, []string{"/bin/sh"}},
+		{"empty args", []string{}, []string{"/bin/sh"}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			// The shell runs the state as a script, since it reads its stdin.
+			// The script saves the argv of the shell.
+			out := filepath.Join(t.TempDir(), "argv")
+			script := "cat /proc/$$/cmdline > '" + out + "'\n"
+
+			require.NoError(t, executeHook(specs.Hook{Path: "/bin/sh", Args: tt.args}, []byte(script)))
+
+			argv, err := os.ReadFile(out)
+			require.NoError(t, err)
+			assert.Equal(t, strings.Join(tt.want, "\x00")+"\x00", string(argv))
+		})
+	}
+}

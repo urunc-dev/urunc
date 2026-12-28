@@ -429,15 +429,14 @@ func executeHook(hook specs.Hook, state []byte) error {
 		defer cancel()
 	}
 
-	// Skip the first argument (the binary name) because CommandContext() adds
-	// the binary path as the first arg automatically.
-	args := hook.Args
-	if len(args) > 0 {
-		args = args[1:]
-	}
 	// Hook path and args come from OCI runtime spec configuration.
 	// We are expected to execute whatever is there.
-	cmd := exec.CommandContext(ctx, hook.Path, args...) // nolint:gosec
+	cmd := exec.CommandContext(ctx, hook.Path) // nolint:gosec
+	// The args of a hook are its whole argv, along with argv[0]. Without
+	// args, argv[0] is the path of the hook, as CommandContext() sets it.
+	if len(hook.Args) > 0 {
+		cmd.Args = hook.Args
+	}
 	cmd.Env = hook.Env
 	cmd.Stdin = bytes.NewReader(state)
 	cmd.Stdout = &stdout
