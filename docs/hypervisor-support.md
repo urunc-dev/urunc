@@ -25,6 +25,12 @@ releases](https://github.com/urunc-dev/monitors-build/releases) for how to
 build and obtain statically linked binaries. Alternatively, each monitor can be
 installed following its respective guide below.
 
+!!! warning ""
+
+    We strongly recommend checking every download before its installation.
+    Compare the output of `sha256sum <file>` with the checksum of its release,
+    such as a `SHA256SUMS` file or the digest on the GitHub release page.
+
 ## Virtual Machine Monitors (VMMs)
 
 VMMs use hardware-assisted virtualization technologies in order to create a
@@ -126,10 +132,10 @@ commands:
 ARCH="$(uname -m)"
 VERSION="v[[ versions.firecracker ]]"
 release_url="https://github.com/firecracker-microvm/firecracker/releases"
-curl -L ${release_url}/download/${VERSION}/firecracker-${VERSION}-${ARCH}.tgz | tar -xz
-# Rename the binary to "firecracker"
-sudo mv release-${VERSION}-$(uname -m)/firecracker-${VERSION}-${ARCH} /usr/local/bin/firecracker
-rm -fr release-${VERSION}-$(uname -m)
+curl -fsSL ${release_url}/download/${VERSION}/firecracker-${VERSION}-${ARCH}.tgz | tar -xz &&
+  # Rename the binary to "firecracker"
+  sudo install -m 0755 release-${VERSION}-${ARCH}/firecracker-${VERSION}-${ARCH} /usr/local/bin/firecracker
+rm -fr release-${VERSION}-${ARCH}
 ```
 
 It is important to note that `urunc` expects to find the `firecracker` binary
@@ -189,9 +195,9 @@ Cloud Hypervisor can be installed by downloading a pre-built binary from the
 ```bash
 VERSION="v[[ versions.clh ]]"
 release_url="https://github.com/cloud-hypervisor/cloud-hypervisor/releases"
-curl -L ${release_url}/download/${VERSION}/cloud-hypervisor-static -o cloud-hypervisor
-chmod +x cloud-hypervisor
-sudo mv cloud-hypervisor /usr/local/bin/
+curl -fsSL -o cloud-hypervisor ${release_url}/download/${VERSION}/cloud-hypervisor-static &&
+  sudo install -m 0755 cloud-hypervisor /usr/local/bin/
+rm -f cloud-hypervisor
 ```
 
 ///
@@ -201,9 +207,9 @@ sudo mv cloud-hypervisor /usr/local/bin/
 ```bash
 VERSION="v[[ versions.clh ]]"
 release_url="https://github.com/cloud-hypervisor/cloud-hypervisor/releases"
-curl -L ${release_url}/download/${VERSION}/cloud-hypervisor-static-aarch64 -o cloud-hypervisor
-chmod +x cloud-hypervisor
-sudo mv cloud-hypervisor /usr/local/bin/
+curl -fsSL -o cloud-hypervisor ${release_url}/download/${VERSION}/cloud-hypervisor-static-aarch64 &&
+  sudo install -m 0755 cloud-hypervisor /usr/local/bin/
+rm -f cloud-hypervisor
 ```
 
 ///
@@ -257,7 +263,7 @@ Next, we can clone and build `solo5-hvt`.
 git clone -b v[[ versions.solo5 ]] https://github.com/Solo5/solo5.git
 cd solo5
 ./configure.sh && make -j$(nproc)
-sudo cp tenders/hvt/solo5-hvt /usr/local/bin
+sudo install -m 0755 tenders/hvt/solo5-hvt /usr/local/bin/
 ```
 
 It is important to note that `urunc` expects to find the `solo5-hvt` binary
@@ -328,7 +334,9 @@ x86_64 and aarch64 Linux:
 ARCH="$(uname -m)"
 VERSION="v[[ versions["hyperlight-unikraft"] ]]"
 release_url="https://github.com/hyperlight-dev/hyperlight-unikraft/releases"
-curl -fsSL "${release_url}/download/${VERSION}/hluk-${VERSION}-${ARCH}-unknown-linux-musl.tar.gz" | tar -xz
+curl -fsSL "${release_url}/download/${VERSION}/hluk-${VERSION}-${ARCH}-unknown-linux-musl.tar.gz" | tar -xz &&
+  sudo install -m 0755 hluk /usr/local/bin/hluk
+rm -f hluk
 ```
 
 We recommend this static (musl) build of `hluk` for use with `urunc`.
@@ -340,13 +348,8 @@ Alternatively, `hluk` can be installed from
 [Rust](https://rustup.rs/) toolchain it requires.
 
 It is important to note that `urunc` expects to find the `hluk` binary located
-in the `$PATH` and named `hluk`. Otherwise, the path should be declared in the
-[urunc configuration](configuration.md#monitor-configuration). Therefore, to
-install it:
-
-```bash
-sudo install -m0755 hluk /usr/local/bin/hluk
-```
+in the `$PATH`. Otherwise, the path should be declared in the
+[urunc configuration](configuration.md#monitor-configuration).
 
 On Kubernetes, [`urunc-deploy`](tutorials/How-to-urunc-on-k8s.md#urunc-deploy)
 ships `hluk` and, with `hluk` in its `HYPERVISORS` list as it is by default,
@@ -453,7 +456,7 @@ git clone https://github.com/brig-sh/hvi-vmm.git
 cd hvi-vmm
 rustup target add x86_64-unknown-linux-musl
 cargo build --release --target x86_64-unknown-linux-musl
-sudo install -m0755 target/x86_64-unknown-linux-musl/release/hvi /usr/local/bin/hvi
+sudo install -m 0755 target/x86_64-unknown-linux-musl/release/hvi /usr/local/bin/hvi
 ```
 
 `urunc` expects the `hvi` binary to be available in `$PATH` or configured via
@@ -522,7 +525,7 @@ Next, we can clone and build `solo5-spt`.
 git clone -b v[[ versions.solo5 ]] https://github.com/Solo5/solo5.git
 cd solo5
 ./configure.sh && make -j$(nproc)
-sudo cp tenders/spt/solo5-spt /usr/local/bin
+sudo install -m 0755 tenders/spt/solo5-spt /usr/local/bin/
 ```
 
 It is important to note that `urunc` expects to find the `solo5-spt` binary

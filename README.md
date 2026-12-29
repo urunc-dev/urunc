@@ -29,17 +29,20 @@ project.
 
 The fastest way to try out `urunc` is with [Docker](https://docs.docker.com/engine/install/)
 and Firecracker, on a Linux host with KVM. Install Firecracker and the binaries
-of the latest `urunc` release:
+of the latest `urunc` release. We strongly recommend checking each download
+against the digest on its GitHub release page before the installation:
 
 ```bash
 ARCH="$(uname -m)"
 VERSION="v1.7.0"
-curl -fsSL https://github.com/firecracker-microvm/firecracker/releases/download/${VERSION}/firecracker-${VERSION}-${ARCH}.tgz | tar -xz
-sudo install -m 755 release-${VERSION}-${ARCH}/firecracker-${VERSION}-${ARCH} /usr/local/bin/firecracker
+curl -fsSL https://github.com/firecracker-microvm/firecracker/releases/download/${VERSION}/firecracker-${VERSION}-${ARCH}.tgz | tar -xz &&
+  sudo install -m 755 release-${VERSION}-${ARCH}/firecracker-${VERSION}-${ARCH} /usr/local/bin/firecracker
+rm -rf "release-${VERSION}-${ARCH}"
 
 for bin in urunc containerd-shim-urunc-v2; do
-  curl -fsSLO https://github.com/urunc-dev/urunc/releases/latest/download/${bin}_static_$(dpkg --print-architecture)
-  sudo install -m 755 ${bin}_static_$(dpkg --print-architecture) /usr/local/bin/${bin}
+  curl -fsSLO https://github.com/urunc-dev/urunc/releases/latest/download/${bin}_static_$(dpkg --print-architecture) &&
+    sudo install -m 755 ${bin}_static_$(dpkg --print-architecture) /usr/local/bin/${bin}
+  rm -f ${bin}_static_$(dpkg --print-architecture)
 done
 ```
 

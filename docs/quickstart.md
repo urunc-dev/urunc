@@ -9,6 +9,12 @@ We can quickly set up `urunc` either with [Docker](https://docs.docker.com/engin
 We assume a vanilla Ubuntu 22.04 environment, although `urunc` is able to run
 on a number of GNU/Linux distributions.
 
+!!! warning ""
+
+    We strongly recommend checking every download before its installation.
+    Compare the output of `sha256sum <file>` with the checksum of its release,
+    such as a `SHA256SUMS` file or the digest on the GitHub release page.
+
 ## Using Docker
 
 The easiest and fastest way to try out `urunc` is with Docker.
@@ -24,9 +30,9 @@ following dependencies:
 First, we need [Docker](https://docs.docker.com/engine/install/ubuntu/).
 
 ```bash
-curl -fsSL https://get.docker.com -o get-docker.sh
-sudo sh get-docker.sh
-rm get-docker.sh
+curl -fsSL -o get-docker.sh https://get.docker.com &&
+  sudo sh get-docker.sh
+rm -f get-docker.sh
 sudo groupadd docker # The group might already exist
 sudo usermod -aG docker $USER
 ```
@@ -168,24 +174,36 @@ sudo apt install -y containerd
 ```
 
 In this way we will also install `runc`, but not the necessary CNI plugins.
-However, before proceeding to CNI plugins, we will generate the default
-configuration for [containerd](https://github.com/containerd/containerd).
+However, before proceeding to CNI plugins, we will prepare the configuration
+of [containerd](https://github.com/containerd/containerd), which the next steps
+update.
+
+If `/etc/containerd/config.toml` already exists, we keep the file and update it
+in the next steps. Since the next steps edit the file, we first keep a dated
+copy of it:
+
+```bash
+sudo cp /etc/containerd/config.toml "/etc/containerd/config.toml.$(date +%Y%m%d%H%M%S).bak"
+```
+
+If `/etc/containerd/config.toml` does not exist, we generate the default
+configuration:
 
 ```bash
 sudo mkdir -p /etc/containerd/
-sudo mv /etc/containerd/config.toml /etc/containerd/config.toml.bak # There might be no configuration
-sudo containerd config default | sudo tee /etc/containerd/config.toml
+sudo containerd config default | sudo tee /etc/containerd/config.toml > /dev/null
 sudo systemctl restart containerd
 ```
 
 #### Install CNI plugins
 
 ```bash
-CNI_VERSION=$(curl -L -s -o /dev/null -w '%{url_effective}' "https://github.com/containernetworking/plugins/releases/latest" | grep -oP "v\d+\.\d+\.\d+" | sed 's/v//')
-wget -q https://github.com/containernetworking/plugins/releases/download/v$CNI_VERSION/cni-plugins-linux-$(dpkg --print-architecture)-v$CNI_VERSION.tgz
+CNI_VERSION=[[ versions.cni_plugins ]]
+CNI_ARCHIVE="cni-plugins-linux-$(dpkg --print-architecture)-v${CNI_VERSION}.tgz"
 sudo mkdir -p /opt/cni/bin
-sudo tar Cxzvf /opt/cni/bin cni-plugins-linux-$(dpkg --print-architecture)-v$CNI_VERSION.tgz
-rm -f cni-plugins-linux-$(dpkg --print-architecture)-v$CNI_VERSION.tgz
+curl -fsSL -o "${CNI_ARCHIVE}" "https://github.com/containernetworking/plugins/releases/download/v${CNI_VERSION}/${CNI_ARCHIVE}" &&
+  sudo tar Cxzvf /opt/cni/bin "${CNI_ARCHIVE}"
+rm -f "${CNI_ARCHIVE}"
 ```
 
 #### Set up the devmapper thinpool { #setup-thinpool-devmapper }
@@ -193,18 +211,18 @@ rm -f cni-plugins-linux-$(dpkg --print-architecture)-v$CNI_VERSION.tgz
 In order to pass the container's snapshot directly as a block device to the
 unikernel, we need to set up the devmapper snapshotter. We can do that by first
 creating a thinpool, using the respective
-[scripts in `urunc`'s repo](https://github.com/urunc-dev/urunc/tree/main/script).
+[scripts in `urunc`'s repo](https://github.com/urunc-dev/urunc/tree/v[[ versions.urunc ]]/script),
+from the `v[[ versions.urunc ]]` release.
 The scripts use the `bc` and `dmsetup` tools:
 
 ```bash
 sudo apt install -y bc dmsetup
-wget -q https://raw.githubusercontent.com/urunc-dev/urunc/refs/heads/main/script/dm_create.sh
-wget -q https://raw.githubusercontent.com/urunc-dev/urunc/refs/heads/main/script/dm_reload.sh
 sudo mkdir -p /usr/local/bin/scripts
-sudo mv dm_create.sh /usr/local/bin/scripts/dm_create.sh
-sudo mv dm_reload.sh /usr/local/bin/scripts/dm_reload.sh
-sudo chmod 755 /usr/local/bin/scripts/dm_create.sh
-sudo chmod 755 /usr/local/bin/scripts/dm_reload.sh
+curl -fsSL -o dm_create.sh https://raw.githubusercontent.com/urunc-dev/urunc/refs/tags/v[[ versions.urunc ]]/script/dm_create.sh &&
+  sudo install -m 0755 dm_create.sh /usr/local/bin/scripts/dm_create.sh
+curl -fsSL -o dm_reload.sh https://raw.githubusercontent.com/urunc-dev/urunc/refs/tags/v[[ versions.urunc ]]/script/dm_reload.sh &&
+  sudo install -m 0755 dm_reload.sh /usr/local/bin/scripts/dm_reload.sh
+rm -f dm_create.sh dm_reload.sh
 sudo /usr/local/bin/scripts/dm_create.sh
 ```
 
@@ -283,33 +301,32 @@ io.containerd.snapshotter.v1              devmapper                linux/amd64  
 After installing [containerd](https://github.com/containerd/containerd) a nifty tool like [nerdctl](https://github.com/containerd/nerdctl/) is useful to get a realistic experience:
 
 ```bash
-NERDCTL_VERSION=$(curl -L -s -o /dev/null -w '%{url_effective}' "https://github.com/containerd/nerdctl/releases/latest" | grep -oP "v\d+\.\d+\.\d+" | sed 's/v//')
-wget -q https://github.com/containerd/nerdctl/releases/download/v$NERDCTL_VERSION/nerdctl-$NERDCTL_VERSION-linux-$(dpkg --print-architecture).tar.gz
-sudo tar Cxzvf /usr/local/bin nerdctl-$NERDCTL_VERSION-linux-$(dpkg --print-architecture).tar.gz
-rm -f nerdctl-$NERDCTL_VERSION-linux-$(dpkg --print-architecture).tar.gz
+NERDCTL_VERSION=[[ versions.nerdctl ]]
+NERDCTL_ARCHIVE="nerdctl-${NERDCTL_VERSION}-linux-$(dpkg --print-architecture).tar.gz"
+curl -fsSL -o "${NERDCTL_ARCHIVE}" "https://github.com/containerd/nerdctl/releases/download/v${NERDCTL_VERSION}/${NERDCTL_ARCHIVE}" &&
+  sudo tar Cxzvf /usr/local/bin "${NERDCTL_ARCHIVE}"
+rm -f "${NERDCTL_ARCHIVE}"
 ```
 
-### Install `urunc` from its nightly release { #install-urunc-from-its-latest-release }
+### Install the `urunc` release { #install-urunc-from-its-latest-release }
 
-Last but not least, we will install `urunc`. We will use the rolling
-[`nightly`](https://github.com/urunc-dev/urunc/releases/tag/nightly)
-pre-release, since the `host_libs` and `data_files` fields, which we use in this
-guide, are not part of the latest release (v0.8.1). First, we will install the
-`urunc` binary:
+Last but not least, we will install `urunc` from the
+[`v[[ versions.urunc ]]`](https://github.com/urunc-dev/urunc/releases/tag/v[[ versions.urunc ]])
+release. First, we will install the `urunc` binary:
 
 ```bash
-URUNC_VERSION=nightly
-wget -q https://github.com/urunc-dev/urunc/releases/download/$URUNC_VERSION/urunc_static_$(dpkg --print-architecture)
-chmod +x urunc_static_$(dpkg --print-architecture)
-sudo mv urunc_static_$(dpkg --print-architecture) /usr/local/bin/urunc
+URUNC_VERSION=v[[ versions.urunc ]]
+curl -fsSL -o urunc_static_$(dpkg --print-architecture) https://github.com/urunc-dev/urunc/releases/download/$URUNC_VERSION/urunc_static_$(dpkg --print-architecture) &&
+  sudo install -m 0755 urunc_static_$(dpkg --print-architecture) /usr/local/bin/urunc
+rm -f urunc_static_$(dpkg --print-architecture)
 ```
 
 Then, we will install the `containerd-shim-urunc-v2` binary:
 
 ```bash
-wget -q https://github.com/urunc-dev/urunc/releases/download/$URUNC_VERSION/containerd-shim-urunc-v2_static_$(dpkg --print-architecture)
-chmod +x containerd-shim-urunc-v2_static_$(dpkg --print-architecture)
-sudo mv containerd-shim-urunc-v2_static_$(dpkg --print-architecture) /usr/local/bin/containerd-shim-urunc-v2
+curl -fsSL -o containerd-shim-urunc-v2_static_$(dpkg --print-architecture) https://github.com/urunc-dev/urunc/releases/download/$URUNC_VERSION/containerd-shim-urunc-v2_static_$(dpkg --print-architecture) &&
+  sudo install -m 0755 containerd-shim-urunc-v2_static_$(dpkg --print-architecture) /usr/local/bin/containerd-shim-urunc-v2
+rm -f containerd-shim-urunc-v2_static_$(dpkg --print-architecture)
 ```
 
 ### A nerdctl-containerd example
@@ -325,7 +342,7 @@ sudo apt install -y make gcc pkg-config libseccomp-dev
 git clone -b v[[ versions.solo5 ]] https://github.com/Solo5/solo5.git
 cd solo5
 ./configure.sh && make -j$(nproc)
-sudo cp tenders/hvt/solo5-hvt /usr/local/bin
+sudo install -m 0755 tenders/hvt/solo5-hvt /usr/local/bin/
 ```
 
 Similarly to [QEMU](#install-qemu), the `solo5-hvt` built this way is

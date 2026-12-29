@@ -46,6 +46,12 @@ Let's go.
     Some of these steps may override existing tools or services. Please make
     sure to keep backups of any critical configurations.
 
+!!! warning ""
+
+    We strongly recommend checking every download before its installation.
+    Compare the output of `sha256sum <file>` with the checksum of its release,
+    such as a `SHA256SUMS` file or the digest on the GitHub release page.
+
 ## Step 1: Install and configure containerd and its tools { #step-1-install-container-components-and-tools-and-containerd-configuration }
 
 This section covers the installation of necessary container components and the
@@ -60,13 +66,14 @@ container runtime like `runc`, `crun`, `youki` etc.
 For the runc installation, either [follow
 the instructions in `runc`'s
 repository](https://github.com/opencontainers/runc/tree/main#building) or
-download the latest release with the following commands:
+install the release that the CI of `urunc` tests with the following commands:
 
 ```bash
-RUNC_VERSION=$(curl -L -s -o /dev/null -w '%{url_effective}' "https://github.com/opencontainers/runc/releases/latest" | grep -oP "v\d+\.\d+\.\d+" | sed 's/v//')
-wget -q https://github.com/opencontainers/runc/releases/download/v$RUNC_VERSION/runc.$(dpkg --print-architecture)
-sudo install -m 755 runc.$(dpkg --print-architecture) /usr/local/sbin/runc
-rm -f ./runc.$(dpkg --print-architecture)
+RUNC_VERSION=[[ versions.runc ]]
+RUNC_BINARY="runc.$(dpkg --print-architecture)"
+curl -fsSL -o "${RUNC_BINARY}" "https://github.com/opencontainers/runc/releases/download/v${RUNC_VERSION}/${RUNC_BINARY}" &&
+  sudo install -m 0755 "${RUNC_BINARY}" /usr/local/sbin/runc
+rm -f "${RUNC_BINARY}"
 ```
 
 ### Install containerd
@@ -76,13 +83,15 @@ For the time being, `urunc` has been properly tested with
 container runtime. For installation methods or other information, please check
 containerd's [Getting
 Started](https://github.com/containerd/containerd/blob/main/docs/getting-started.md)
-guide. The following commands download and install the latest release.
+guide. The following commands download and install the release that the CI of
+`urunc` tests.
 
 ```bash
-CONTAINERD_VERSION=$(curl -L -s -o /dev/null -w '%{url_effective}' "https://github.com/containerd/containerd/releases/latest" | grep -oP "v\d+\.\d+\.\d+" | sed 's/v//')
-wget -q https://github.com/containerd/containerd/releases/download/v$CONTAINERD_VERSION/containerd-$CONTAINERD_VERSION-linux-$(dpkg --print-architecture).tar.gz
-sudo tar Cxzvf /usr/local containerd-$CONTAINERD_VERSION-linux-$(dpkg --print-architecture).tar.gz
-rm -f containerd-$CONTAINERD_VERSION-linux-$(dpkg --print-architecture).tar.gz
+CONTAINERD_VERSION=[[ versions.containerd ]]
+CONTAINERD_ARCHIVE="containerd-${CONTAINERD_VERSION}-linux-$(dpkg --print-architecture).tar.gz"
+curl -fsSL -o "${CONTAINERD_ARCHIVE}" "https://github.com/containerd/containerd/releases/download/v${CONTAINERD_VERSION}/${CONTAINERD_ARCHIVE}" &&
+  sudo tar Cxzvf /usr/local "${CONTAINERD_ARCHIVE}"
+rm -f "${CONTAINERD_ARCHIVE}"
 ```
 
 #### Install containerd service
@@ -92,10 +101,10 @@ automatically on system boot, set up the corresponding [systemd](https://systemd
 service:
 
 ```bash
-CONTAINERD_VERSION=$(curl -L -s -o /dev/null -w '%{url_effective}' "https://github.com/containerd/containerd/releases/latest" | grep -oP "v\d+\.\d+\.\d+" | sed 's/v//')
-wget -q https://raw.githubusercontent.com/containerd/containerd/v$CONTAINERD_VERSION/containerd.service
-sudo rm -f /lib/systemd/system/containerd.service
-sudo mv containerd.service /lib/systemd/system/containerd.service
+CONTAINERD_VERSION=[[ versions.containerd ]]
+curl -fsSL -o containerd.service https://raw.githubusercontent.com/containerd/containerd/v$CONTAINERD_VERSION/containerd.service &&
+  sudo install -m 0644 containerd.service /lib/systemd/system/containerd.service
+rm -f containerd.service
 sudo systemctl daemon-reload
 sudo systemctl enable --now containerd
 ```
@@ -103,25 +112,41 @@ sudo systemctl enable --now containerd
 #### Install CNI plugins
 
 For container networking the CNI plugins are necessary. The following commands
-download and install in `/opt/cni/bin` the latest release.
+download the release that the CI of `urunc` tests and install it in
+`/opt/cni/bin`.
 
 ```bash
-CNI_VERSION=$(curl -L -s -o /dev/null -w '%{url_effective}' "https://github.com/containernetworking/plugins/releases/latest" | grep -oP "v\d+\.\d+\.\d+" | sed 's/v//')
-wget -q https://github.com/containernetworking/plugins/releases/download/v$CNI_VERSION/cni-plugins-linux-$(dpkg --print-architecture)-v$CNI_VERSION.tgz
+CNI_VERSION=[[ versions.cni_plugins ]]
+CNI_ARCHIVE="cni-plugins-linux-$(dpkg --print-architecture)-v${CNI_VERSION}.tgz"
 sudo mkdir -p /opt/cni/bin
-sudo tar Cxzvf /opt/cni/bin cni-plugins-linux-$(dpkg --print-architecture)-v$CNI_VERSION.tgz
-rm -f cni-plugins-linux-$(dpkg --print-architecture)-v$CNI_VERSION.tgz
+curl -fsSL -o "${CNI_ARCHIVE}" "https://github.com/containernetworking/plugins/releases/download/v${CNI_VERSION}/${CNI_ARCHIVE}" &&
+  sudo tar Cxzvf /opt/cni/bin "${CNI_ARCHIVE}"
+rm -f "${CNI_ARCHIVE}"
 ```
 
 #### Configure containerd
 
-In case `containerd`'s configuration is missing, the default one can be created
-with the following commands:
+The next steps add the `urunc` settings to the configuration of `containerd`,
+`/etc/containerd/config.toml`.
+
+If `/etc/containerd/config.toml` already exists, keep the file and update it
+in the next steps. Since the next steps edit the file, first keep a dated copy
+of it:
+
+```bash
+sudo cp /etc/containerd/config.toml "/etc/containerd/config.toml.$(date +%Y%m%d%H%M%S).bak"
+```
+
+A file without a `version` line uses the old version 1 format. The `urunc`
+runtime table below covers only version 2 and later, so migrate such a file
+first, as the tip below shows.
+
+If `/etc/containerd/config.toml` does not exist, write the default
+configuration of `containerd`:
 
 ```bash
 sudo mkdir -p /etc/containerd/
-sudo mv /etc/containerd/config.toml /etc/containerd/config.toml.bak # There might be no existing configuration.
-sudo containerd config default | sudo tee /etc/containerd/config.toml
+sudo containerd config default | sudo tee /etc/containerd/config.toml > /dev/null
 sudo systemctl restart containerd
 ```
 
@@ -150,27 +175,25 @@ compatible with Rumprun unikernels.
 
 To configure the devmapper thinpool, the `urunc` repository contains two helper scripts
 under the [script
-directory](https://github.com/urunc-dev/urunc/tree/main/script).
+directory](https://github.com/urunc-dev/urunc/tree/v[[ versions.urunc ]]/script).
 The first
-([`dm_create.sh`](https://github.com/urunc-dev/urunc/tree/main/script/dm_create.sh))
+([`dm_create.sh`](https://github.com/urunc-dev/urunc/tree/v[[ versions.urunc ]]/script/dm_create.sh))
 creates a thinpool, while the second
-([`dm_reload.sh`](https://github.com/urunc-dev/urunc/tree/main/script/dm_reload.sh))
+([`dm_reload.sh`](https://github.com/urunc-dev/urunc/tree/v[[ versions.urunc ]]/script/dm_reload.sh))
 reloads the thinpool that `dm_create.sh` has created.
 
 !!! note
 
     The scripts use the `bc` and `dmsetup` tools, which need to be installed.
 
-To install the scripts:
+To install the scripts of the `v[[ versions.urunc ]]` release:
 
 ```bash
-git clone https://github.com/urunc-dev/urunc.git
+git clone -b v[[ versions.urunc ]] https://github.com/urunc-dev/urunc.git
 sudo mkdir -p /usr/local/bin/scripts
 sudo mkdir -p /usr/local/lib/systemd/system/
-sudo cp urunc/script/dm_create.sh /usr/local/bin/scripts/dm_create.sh
-sudo cp urunc/script/dm_reload.sh /usr/local/bin/scripts/dm_reload.sh
-sudo chmod 755 /usr/local/bin/scripts/dm_create.sh
-sudo chmod 755 /usr/local/bin/scripts/dm_reload.sh
+sudo install -m 0755 urunc/script/dm_create.sh /usr/local/bin/scripts/dm_create.sh
+sudo install -m 0755 urunc/script/dm_reload.sh /usr/local/bin/scripts/dm_reload.sh
 ```
 
 To create the thinpool:
@@ -182,12 +205,10 @@ sudo /usr/local/bin/scripts/dm_create.sh
 The thinpool needs to be reloaded on reboots. On systemd-based systems, a service can automatically reload
 the existing thinpool. The `urunc` repository contains
 [such a
-service](https://github.com/urunc-dev/urunc/tree/main/script/dm_reload.service):
+service](https://github.com/urunc-dev/urunc/tree/v[[ versions.urunc ]]/script/dm_reload.service):
 
 ```bash
-sudo cp urunc/script/dm_reload.service /usr/local/lib/systemd/system/dm_reload.service
-sudo chmod 644 /usr/local/lib/systemd/system/dm_reload.service
-sudo chown root:root /usr/local/lib/systemd/system/dm_reload.service
+sudo install -m 0644 urunc/script/dm_reload.service /usr/local/lib/systemd/system/dm_reload.service
 sudo systemctl daemon-reload
 sudo systemctl enable dm_reload.service
 ```
@@ -345,13 +366,15 @@ $ sudo ctr plugin ls | grep blockfile
 
 To easily interact with containerd,
 [nerdctl](https://github.com/containerd/nerdctl) offers a Docker-compatible CLI
-experience. The following commands download and install the latest release.
+experience. The following commands download and install the release that the
+CI of `urunc` tests.
 
 ```bash
-NERDCTL_VERSION=$(curl -L -s -o /dev/null -w '%{url_effective}' "https://github.com/containerd/nerdctl/releases/latest" | grep -oP "v\d+\.\d+\.\d+" | sed 's/v//')
-wget -q https://github.com/containerd/nerdctl/releases/download/v$NERDCTL_VERSION/nerdctl-$NERDCTL_VERSION-linux-$(dpkg --print-architecture).tar.gz
-sudo tar Cxzvf /usr/local/bin nerdctl-$NERDCTL_VERSION-linux-$(dpkg --print-architecture).tar.gz
-rm -f nerdctl-$NERDCTL_VERSION-linux-$(dpkg --print-architecture).tar.gz
+NERDCTL_VERSION=[[ versions.nerdctl ]]
+NERDCTL_ARCHIVE="nerdctl-${NERDCTL_VERSION}-linux-$(dpkg --print-architecture).tar.gz"
+curl -fsSL -o "${NERDCTL_ARCHIVE}" "https://github.com/containerd/nerdctl/releases/download/v${NERDCTL_VERSION}/${NERDCTL_ARCHIVE}" &&
+  sudo tar Cxzvf /usr/local/bin "${NERDCTL_ARCHIVE}"
+rm -f "${NERDCTL_ARCHIVE}"
 ```
 
 ## Step 2: Install all supported monitors
@@ -388,10 +411,10 @@ ARCH="$(dpkg --print-architecture)"
 MONITORS_BUILD_VERSION=v[[ versions.monitors_build ]]
 release_url="https://api.github.com/repos/urunc-dev/monitors-build/releases/tags/${MONITORS_BUILD_VERSION}"
 # Pick the archive with all the monitors for this architecture
-ASSET=$(wget -qO- "${release_url}" | jq -c --arg arch "${ARCH}" 'first(.assets[] | select(.name | test("_.*-" + $arch + "\\.tar\\.gz$")))')
+ASSET=$(curl -fsSL "${release_url}" | jq -c --arg arch "${ARCH}" 'first(.assets[] | select(.name | test("_.*-" + $arch + "\\.tar\\.gz$")))')
 ARCHIVE=$(echo "${ASSET}" | jq -r .name)
 DIGEST=$(echo "${ASSET}" | jq -r .digest)
-wget "$(echo "${ASSET}" | jq -r .browser_download_url)"
+curl -fsSL -o "${ARCHIVE}" "$(echo "${ASSET}" | jq -r .browser_download_url)"
 echo "${DIGEST#sha256:}  ${ARCHIVE}" | sha256sum -c && \
   sudo tar --no-same-owner --no-overwrite-dir -C /opt -xzvf ${ARCHIVE}
 rm ${ARCHIVE}
@@ -455,8 +478,8 @@ For Solo5, the only option is to build from source, by cloning the
 git clone -b v[[ versions.solo5 ]] https://github.com/Solo5/solo5.git
 cd solo5
 ./configure.sh && make -j$(nproc)
-sudo cp tenders/hvt/solo5-hvt /usr/local/bin
-sudo cp tenders/spt/solo5-spt /usr/local/bin
+sudo install -m 0755 tenders/hvt/solo5-hvt /usr/local/bin/
+sudo install -m 0755 tenders/spt/solo5-spt /usr/local/bin/
 ```
 
 !!! note
@@ -485,9 +508,9 @@ newer versions of Firecracker, the following commands install version
 ARCH="$(uname -m)"
 VERSION="v[[ versions.firecracker ]]"
 release_url="https://github.com/firecracker-microvm/firecracker/releases"
-curl -L ${release_url}/download/${VERSION}/firecracker-${VERSION}-${ARCH}.tgz | tar -xz
-# Rename the binary to "firecracker"
-sudo mv release-${VERSION}-${ARCH}/firecracker-${VERSION}-${ARCH} /usr/local/bin/firecracker
+curl -fsSL ${release_url}/download/${VERSION}/firecracker-${VERSION}-${ARCH}.tgz | tar -xz &&
+  # Rename the binary to "firecracker"
+  sudo install -m 0755 release-${VERSION}-${ARCH}/firecracker-${VERSION}-${ARCH} /usr/local/bin/firecracker
 rm -fr release-${VERSION}-${ARCH}
 ```
 
@@ -502,12 +525,12 @@ ARCH="$(uname -m)"
 VERSION="v[[ versions.clh ]]"
 release_url="https://github.com/cloud-hypervisor/cloud-hypervisor/releases"
 if [ "$ARCH" = "x86_64" ]; then
-  curl -L ${release_url}/download/${VERSION}/cloud-hypervisor-static -o cloud-hypervisor
+  curl -fsSL -o cloud-hypervisor ${release_url}/download/${VERSION}/cloud-hypervisor-static
 else
-  curl -L ${release_url}/download/${VERSION}/cloud-hypervisor-static-${ARCH} -o cloud-hypervisor
-fi
-chmod +x cloud-hypervisor
-sudo mv cloud-hypervisor /usr/local/bin/
+  curl -fsSL -o cloud-hypervisor ${release_url}/download/${VERSION}/cloud-hypervisor-static-${ARCH}
+fi &&
+  sudo install -m 0755 cloud-hypervisor /usr/local/bin/
+rm -f cloud-hypervisor
 ```
 
 #### Hyperlight-unikraft
@@ -521,8 +544,8 @@ aarch64 Linux:
 ARCH="$(uname -m)"
 VERSION="v[[ versions["hyperlight-unikraft"] ]]"
 release_url="https://github.com/hyperlight-dev/hyperlight-unikraft/releases"
-curl -fsSL "${release_url}/download/${VERSION}/hluk-${VERSION}-${ARCH}-unknown-linux-musl.tar.gz" | tar -xz
-sudo install -m0755 hluk /usr/local/bin/hluk
+curl -fsSL "${release_url}/download/${VERSION}/hluk-${VERSION}-${ARCH}-unknown-linux-musl.tar.gz" | tar -xz &&
+  sudo install -m 0755 hluk /usr/local/bin/hluk
 rm -f hluk
 ```
 
@@ -543,7 +566,7 @@ git clone https://github.com/brig-sh/hvi-vmm.git
 cd hvi-vmm
 rustup target add x86_64-unknown-linux-musl
 cargo build --release --target x86_64-unknown-linux-musl
-sudo install -m0755 target/x86_64-unknown-linux-musl/release/hvi /usr/local/bin/hvi
+sudo install -m 0755 target/x86_64-unknown-linux-musl/release/hvi /usr/local/bin/hvi
 ```
 
 #### Virtiofsd
@@ -558,10 +581,11 @@ release from the GitLab [repository of
 virtiofsd](https://gitlab.com/virtio-fs/virtiofsd):
 
 ```bash
-wget https://gitlab.com/-/project/21523468/uploads/0298165d4cd2c73ca444a8c0f6a9ecc7/virtiofsd-v1.13.2.zip
-unzip virtiofsd-v1.13.2.zip
-sudo mv target/x86_64-unknown-linux-musl/release/virtiofsd /usr/libexec/
-rm -rf target virtiofsd-v1.13.2.zip
+VIRTIOFSD_DIR="$(mktemp -d)"
+curl -fsSL -o "${VIRTIOFSD_DIR}/virtiofsd.zip" https://gitlab.com/-/project/21523468/uploads/0298165d4cd2c73ca444a8c0f6a9ecc7/virtiofsd-v1.13.2.zip &&
+  unzip -d "${VIRTIOFSD_DIR}" "${VIRTIOFSD_DIR}/virtiofsd.zip" &&
+  sudo install -m 0755 "${VIRTIOFSD_DIR}/target/x86_64-unknown-linux-musl/release/virtiofsd" /usr/libexec/
+rm -rf "${VIRTIOFSD_DIR}"
 ```
 
 ## Step 3: Install urunc and configure containerd
@@ -570,8 +594,8 @@ rm -rf target virtiofsd-v1.13.2.zip
 
 To install `urunc`, there are three options:
 
-1. building from source,
-2. grabbing the binaries from the latest release, or
+1. building the `v[[ versions.urunc ]]` release from source,
+2. grabbing the binaries of the `v[[ versions.urunc ]]` release, or
 3. grabbing the binaries from the latest commit in main.
 
 #### Option 1: Building from source
@@ -581,57 +605,58 @@ be sufficient. Let's download Go [[ versions.go ]]:
 
 ```bash
 GO_VERSION=[[ versions.go ]]
-wget -q https://go.dev/dl/go${GO_VERSION}.linux-$(dpkg --print-architecture).tar.gz
-sudo mkdir /usr/local/go${GO_VERSION}
-sudo tar -C /usr/local/go${GO_VERSION} -xzf go${GO_VERSION}.linux-$(dpkg --print-architecture).tar.gz
+GO_ARCHIVE="go${GO_VERSION}.linux-$(dpkg --print-architecture).tar.gz"
+curl -fsSL -o "${GO_ARCHIVE}" "https://go.dev/dl/${GO_ARCHIVE}" &&
+  sudo mkdir -p /usr/local/go${GO_VERSION} &&
+  sudo tar -C /usr/local/go${GO_VERSION} -xzf "${GO_ARCHIVE}"
+rm -f "${GO_ARCHIVE}"
 sudo tee -a /etc/profile > /dev/null << EOT
 export PATH=\$PATH:/usr/local/go$GO_VERSION/go/bin
 EOT
-rm -f go${GO_VERSION}.linux-$(dpkg --print-architecture).tar.gz
 ```
 
 !!! note
 
     A re-login to the shell might be necessary for the `PATH` update.
 
-With Go installed, building and installing `urunc` is as easy as executing the
-following commands:
+With Go installed, the following commands build and install the
+`v[[ versions.urunc ]]` release of `urunc`. Leave out `-b v[[ versions.urunc ]]`
+to build the main branch instead, with its unreleased features.
 
 ```bash
-git clone https://github.com/urunc-dev/urunc.git
+git clone -b v[[ versions.urunc ]] https://github.com/urunc-dev/urunc.git
 cd urunc
 make && sudo make install
 cd ..
 ```
 
-#### Option 2: Install latest release
+#### Option 2: Install the urunc release
 
 !!! note
 
-    This page describes the main branch of `urunc`. The `host_libs` and
-    `data_files` fields of the configuration are not part of the latest release
-    (v0.8.1). Please use [option
-    3](#option-3-install-from-latest-artifacts-tip-of-the-main-branch) to use
-    them.
+    This page describes the main branch of `urunc`. Features that came after
+    the `v[[ versions.urunc ]]` release need
+    [option 3](#option-3-install-from-latest-artifacts-tip-of-the-main-branch).
 
-Alternatively, to get the latest
-[release](https://github.com/urunc-dev/urunc/releases):
+Alternatively, to get the binaries of the
+[`v[[ versions.urunc ]]`](https://github.com/urunc-dev/urunc/releases/tag/v[[ versions.urunc ]])
+release:
 
 ```bash
-URUNC_VERSION=$(curl -L -s -o /dev/null -w '%{url_effective}' "https://github.com/urunc-dev/urunc/releases/latest" | grep -oP "v\d+\.\d+\.\d+" | sed 's/v//')
+URUNC_VERSION=[[ versions.urunc ]]
 URUNC_BINARY_FILENAME="urunc_static_$(dpkg --print-architecture)"
-wget -q https://github.com/urunc-dev/urunc/releases/download/v$URUNC_VERSION/$URUNC_BINARY_FILENAME
-chmod +x $URUNC_BINARY_FILENAME
-sudo mv $URUNC_BINARY_FILENAME /usr/local/bin/urunc
+curl -fsSL -o "${URUNC_BINARY_FILENAME}" "https://github.com/urunc-dev/urunc/releases/download/v${URUNC_VERSION}/${URUNC_BINARY_FILENAME}" &&
+  sudo install -m 0755 "${URUNC_BINARY_FILENAME}" /usr/local/bin/urunc
+rm -f "${URUNC_BINARY_FILENAME}"
 ```
 
 And for `containerd-shim-urunc-v2`:
 
 ```bash
 CONTAINERD_BINARY_FILENAME="containerd-shim-urunc-v2_static_$(dpkg --print-architecture)"
-wget -q https://github.com/urunc-dev/urunc/releases/download/v$URUNC_VERSION/$CONTAINERD_BINARY_FILENAME
-chmod +x $CONTAINERD_BINARY_FILENAME
-sudo mv $CONTAINERD_BINARY_FILENAME /usr/local/bin/containerd-shim-urunc-v2
+curl -fsSL -o "${CONTAINERD_BINARY_FILENAME}" "https://github.com/urunc-dev/urunc/releases/download/v${URUNC_VERSION}/${CONTAINERD_BINARY_FILENAME}" &&
+  sudo install -m 0755 "${CONTAINERD_BINARY_FILENAME}" /usr/local/bin/containerd-shim-urunc-v2
+rm -f "${CONTAINERD_BINARY_FILENAME}"
 ```
 
 #### Option 3: Install from latest artifacts (tip of the main branch)
@@ -643,18 +668,18 @@ pre-release.
 ```bash
 URUNC_VERSION=nightly
 URUNC_BINARY_FILENAME="urunc_static_$(dpkg --print-architecture)"
-wget -q https://github.com/urunc-dev/urunc/releases/download/$URUNC_VERSION/$URUNC_BINARY_FILENAME
-chmod +x $URUNC_BINARY_FILENAME
-sudo mv $URUNC_BINARY_FILENAME /usr/local/bin/urunc
+curl -fsSL -o "${URUNC_BINARY_FILENAME}" "https://github.com/urunc-dev/urunc/releases/download/${URUNC_VERSION}/${URUNC_BINARY_FILENAME}" &&
+  sudo install -m 0755 "${URUNC_BINARY_FILENAME}" /usr/local/bin/urunc
+rm -f "${URUNC_BINARY_FILENAME}"
 ```
 
 And for `containerd-shim-urunc-v2`:
 
 ```bash
 CONTAINERD_BINARY_FILENAME="containerd-shim-urunc-v2_static_$(dpkg --print-architecture)"
-wget -q https://github.com/urunc-dev/urunc/releases/download/$URUNC_VERSION/$CONTAINERD_BINARY_FILENAME
-chmod +x $CONTAINERD_BINARY_FILENAME
-sudo mv $CONTAINERD_BINARY_FILENAME /usr/local/bin/containerd-shim-urunc-v2
+curl -fsSL -o "${CONTAINERD_BINARY_FILENAME}" "https://github.com/urunc-dev/urunc/releases/download/${URUNC_VERSION}/${CONTAINERD_BINARY_FILENAME}" &&
+  sudo install -m 0755 "${CONTAINERD_BINARY_FILENAME}" /usr/local/bin/containerd-shim-urunc-v2
+rm -f "${CONTAINERD_BINARY_FILENAME}"
 ```
 
 ### Add urunc runtime to containerd

@@ -575,3 +575,5 @@ pidfd
 netlify
 minified
 gitignore
+mktemp
+wget

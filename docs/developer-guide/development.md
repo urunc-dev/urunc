@@ -20,14 +20,17 @@ Please refer to it for:
 
 In addition to the above, we strongly suggest installing
 [crictl](https://github.com/kubernetes-sigs/cri-tools/tree/master) which `urunc`
-uses for its end-to-end tests. The following commands will install `crictl`:
+uses for its end-to-end tests. The following commands install the `crictl`
+version that the CI of `urunc` uses. We strongly recommend checking the
+archive against the `.sha256` file of the release before its installation.
 
 ```bash
-VERSION="v1.30.0" # check latest version in /releases page
+VERSION="v[[ versions.crictl ]]"
 ARCH="$(dpkg --print-architecture)"
-wget https://github.com/kubernetes-sigs/cri-tools/releases/download/$VERSION/crictl-$VERSION-linux-$ARCH.tar.gz
-sudo tar zxvf crictl-$VERSION-linux-$ARCH.tar.gz -C /usr/local/bin
-rm -f crictl-$VERSION-linux-$ARCH.tar.gz
+CRICTL_ARCHIVE="crictl-${VERSION}-linux-${ARCH}.tar.gz"
+curl -fsSL -o "${CRICTL_ARCHIVE}" "https://github.com/kubernetes-sigs/cri-tools/releases/download/${VERSION}/${CRICTL_ARCHIVE}" &&
+  sudo tar --no-same-owner -zxvf "${CRICTL_ARCHIVE}" -C /usr/local/bin
+rm -f "${CRICTL_ARCHIVE}"
 ```
 
 Since default endpoints for `crictl` are now deprecated, we need to set them up:
