@@ -287,7 +287,6 @@ Find and change or append the following lines:
   recreate_scratch = true
   root_path = "/var/lib/containerd/io.containerd.snapshotter.v1.blockfile"
   scratch_file = "/opt/containerd/blockfile/scratch"
-  supported_platforms = ["linux/amd64"]
 ```
 
 The transfer service also needs to be updated accordingly. The `platform` must
