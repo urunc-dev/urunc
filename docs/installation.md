@@ -213,18 +213,21 @@ Find and change or append the following lines:
   fs_type = "ext2"
 ```
 
-The transfer service also needs to be updated accordingly:
+The transfer service also needs to be updated accordingly. The `platform` must
+match the host architecture, so append the entries using `dpkg --print-architecture`:
 
 [% raw %]
-```toml title="/etc/containerd/config.toml"
+```bash
+sudo tee -a /etc/containerd/config.toml > /dev/null <<EOT
 # Setting unpack_config replaces the default entry, so overlayfs must be listed too.
 [[plugins.'io.containerd.transfer.v1.local'.unpack_config]]
-  platform = "linux/amd64"
+  platform = "linux/$(dpkg --print-architecture)"
   snapshotter = "overlayfs"
 
 [[plugins.'io.containerd.transfer.v1.local'.unpack_config]]
-  platform = "linux/amd64"
+  platform = "linux/$(dpkg --print-architecture)"
   snapshotter = "devmapper"
+EOT
 ```
 [% endraw %]
 
@@ -287,18 +290,21 @@ Find and change or append the following lines:
   supported_platforms = ["linux/amd64"]
 ```
 
-The transfer service also needs to be updated accordingly:
+The transfer service also needs to be updated accordingly. The `platform` must
+match the host architecture, so append the entries using `dpkg --print-architecture`:
 
 [% raw %]
-```toml title="/etc/containerd/config.toml"
+```bash
+sudo tee -a /etc/containerd/config.toml > /dev/null <<EOT
 # Setting unpack_config replaces the default entry, so overlayfs must be listed too.
 [[plugins.'io.containerd.transfer.v1.local'.unpack_config]]
-  platform = "linux/amd64"
+  platform = "linux/$(dpkg --print-architecture)"
   snapshotter = "overlayfs"
 
 [[plugins.'io.containerd.transfer.v1.local'.unpack_config]]
-  platform = "linux/amd64"
+  platform = "linux/$(dpkg --print-architecture)"
   snapshotter = "blockfile"
+EOT
 ```
 [% endraw %]
 
