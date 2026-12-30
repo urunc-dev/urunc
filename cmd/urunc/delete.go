@@ -22,6 +22,7 @@ import (
 	"path/filepath"
 	"runtime"
 
+	"github.com/opencontainers/runtime-spec/specs-go"
 	"github.com/sirupsen/logrus"
 	"github.com/urfave/cli/v3"
 )
@@ -87,6 +88,11 @@ status of "ubuntu01" as "stopped" the following will delete resources held for
 		if err != nil {
 			return err
 		}
+
+		// The container process has exited and its state is gone, so
+		// poststop hooks should see it as stopped with no pid.
+		unikontainer.State.Status = specs.StateStopped
+		unikontainer.State.Pid = 0
 
 		// As the OCI runtime spec requires, a failing poststop hook
 		// does not fail the delete.
