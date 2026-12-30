@@ -24,7 +24,7 @@ var _ = Describe("Crictl", Ordered, ContinueOnFailure, func() {
 
 	BeforeAll(func() {
 		cases := crictlTestCases()
-		images := getTestImages(cases)
+		images := selectedImages("Crictl", cases, selectedCases)
 		err := pullAllImages(testCrictl, images)
 		Expect(err).NotTo(HaveOccurred(), "Failed to pull crictl images")
 

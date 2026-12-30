@@ -22,6 +22,7 @@ import (
 	"time"
 
 	. "github.com/onsi/ginkgo/v2"
+	"github.com/onsi/ginkgo/v2/types"
 	. "github.com/onsi/gomega"
 	"github.com/onsi/gomega/format"
 )
@@ -31,9 +32,46 @@ const (
 	defaultInterval = 1 * time.Second
 )
 
+type caseKey struct {
+	tool string
+	name string
+}
+
+var selectedCases map[caseKey]bool
+
+func previewCases(report Report) map[caseKey]bool {
+	selected := make(map[caseKey]bool)
+
+	for _, spec := range report.SpecReports {
+		if spec.State == types.SpecStatePassed &&
+			len(spec.ContainerHierarchyTexts) > 0 {
+			selected[caseKey{
+				spec.ContainerHierarchyTexts[0],
+				spec.LeafNodeText,
+			}] = true
+		}
+	}
+
+	return selected
+}
+
+func selectedImages(tool string, cases []containerTestArgs, selected map[caseKey]bool) []string {
+	var filtered []containerTestArgs
+
+	for _, tc := range cases {
+		if selected[caseKey{tool, tc.Name}] {
+			filtered = append(filtered, tc)
+		}
+	}
+
+	return getTestImages(filtered)
+}
+
 func TestE2E(t *testing.T) {
 	format.MaxLength = 0 // Do not truncate failure output
 	RegisterFailHandler(Fail)
+	// Preview the suite so BeforeAll only pulls images for selected specs.
+	selectedCases = previewCases(PreviewSpecs("E2E Suite"))
 	RunSpecs(t, "E2E Suite")
 }
 

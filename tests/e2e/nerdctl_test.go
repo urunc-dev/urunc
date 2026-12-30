@@ -24,7 +24,7 @@ var _ = Describe("Nerdctl", Ordered, ContinueOnFailure, func() {
 
 	BeforeAll(func() {
 		cases := nerdctlTestCases()
-		images := getTestImages(cases)
+		images := selectedImages("Nerdctl", cases, selectedCases)
 		err := pullAllImages(testNerdctl, images)
 		Expect(err).NotTo(HaveOccurred(), "Failed to pull nerdctl images")
 
