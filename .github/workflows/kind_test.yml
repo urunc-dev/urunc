@@ -303,8 +303,8 @@ jobs:
             name: urunc
           handler: urunc
         EOF
-    - name: Deploy hello world unikernel (amd64)
-      if: matrix.arch == 'amd64'
+
+    - name: Deploy hello world unikernel
       run: |
         cat <<EOF | kubectl apply -f -
             apiVersion: v1
@@ -327,9 +327,8 @@ jobs:
                     requests:
                       cpu: 10m
         EOF
-        
-    - name: Verify hello-spt-rumprun-block deployment
-      if: matrix.arch == 'amd64'
+
+    - name: Verify hello world deployment
       run: |
         kubectl wait --for=jsonpath='{.status.phase}'=Succeeded pod/hello-spt-rumprun-block --timeout=180s || true
         kubectl logs hello-spt-rumprun-block | tee /tmp/logs.txt
@@ -338,40 +337,6 @@ jobs:
           cat /tmp/logs.txt
           exit 1
         fi
-        kubectl describe pod hello-spt-rumprun-block || true
-        
-
-    - name: Deploy hello world unikernel (arm64)
-      if: matrix.arch == 'arm64'
-      run: |
-        cat <<EOF | kubectl apply -f -
-            apiVersion: v1
-            kind: Pod
-            metadata:
-              name: hello-spt-rumprun-block
-              labels:
-                run: hello-spt-rumprun-block
-            spec:
-              runtimeClassName: urunc
-              restartPolicy: Never
-              containers:
-                - name: hello-spt-rumprun-block
-                  image: harbor.nbfc.io/nubificus/urunc/hello-spt-rumprun-block:latest
-                  imagePullPolicy: Always
-                  ports:
-                  - containerPort: 80
-                    protocol: TCP
-                  resources:
-                    requests:
-                      cpu: 10m
-        EOF
-
-    - name: Verify hello world deployment (arm64)
-      if: matrix.arch == 'arm64'
-      run: |
-        kubectl wait --for=jsonpath='{.status.phase}'=Succeeded pod/hello-spt-rumprun-block --timeout=180s || true
-        kubectl logs hello-spt-rumprun-block | tee /tmp/logs.txt
-        grep "Hello world" /tmp/logs.txt
         kubectl describe pod hello-spt-rumprun-block || true
 
       # Re-run the hello-world deployment with urunc's libcontainer runtime
@@ -421,17 +386,9 @@ jobs:
       run: |
         echo "=== Debugging failure ==="
         echo "=== Describe Pod ==="
-        if [ "${{ matrix.arch }}" = "amd64" ]; then
-          echo "=== Debugging hello-spt-rumprun-block (amd64) ==="
-          kubectl describe pod hello-spt-rumprun-block || true
-          echo "=== Logs ==="
-          kubectl logs hello-spt-rumprun-block || true
-        else
-          echo "=== Debugging hello-spt-rumprun-block (arm64) ==="
-          kubectl describe pod hello-spt-rumprun-block || true
-          echo "=== Logs ==="
-          kubectl logs hello-spt-rumprun-block || true
-        fi
+        kubectl describe pod hello-spt-rumprun-block || true
+        echo "=== Logs ==="
+        kubectl logs hello-spt-rumprun-block || true
         echo "=== urunc debug logs ==="
         docker exec urunc-test-control-plane journalctl --identifier=urunc --no-pager || true
 
