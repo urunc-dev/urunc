@@ -53,6 +53,11 @@ const (
 // is read. A resolv.conf holds a few lines, so 64 KiB leaves plenty of room.
 const maxResolvConfSize = 64 << 10
 
+const (
+	virtiofsSocketTimeout      = 5 * time.Second
+	virtiofsSocketPollInterval = 10 * time.Millisecond
+)
+
 // monitorResources holds the chosen guest rootfs params, the mounts and devices
 // that must be replicated inside the monitor's rootfs, whether the monitor gets
 // a tap device, and the block parameters the guest needs.
@@ -330,6 +335,45 @@ func convertUint32ToIntSlice(valSlice []uint32, size int) []int {
 // 	}
 // 	return data.Bytes(), nil
 // }
+
+// spawnPreStart starts the pre-start process of the monitor, such as
+// virtiofsd, and waits for the resources the monitor needs from it. For
+// virtiofs that is the vhost-user socket: the monitor connects to it only
+// once, so virtiofsd must have created it before the monitor starts.
+func spawnPreStart(argv []string, sharedfsType string) error {
+	err := spawnProcess(argv)
+	if err != nil {
+		return err
+	}
+	if sharedfsType != "virtiofs" {
+		return nil
+	}
+
+	return waitForSocket(types.VirtiofsSocketPath, virtiofsSocketTimeout)
+}
+
+// waitForSocket waits until path is a Unix socket, or timeout elapses. It does
+// not connect to the socket, since virtiofsd accepts only one client, the
+// monitor.
+func waitForSocket(path string, timeout time.Duration) error {
+	deadline := time.Now().Add(timeout)
+	for {
+		info, err := os.Stat(path)
+		if err == nil && info.Mode()&os.ModeSocket != 0 {
+			return nil
+		}
+		if err != nil && !errors.Is(err, os.ErrNotExist) {
+			return fmt.Errorf("failed to stat %s: %w", path, err)
+		}
+		if time.Now().After(deadline) {
+			if err != nil {
+				return fmt.Errorf("timed out waiting for %s: %w", path, err)
+			}
+			return fmt.Errorf("timed out waiting for %s: not a socket", path)
+		}
+		time.Sleep(virtiofsSocketPollInterval)
+	}
+}
 
 // spawnProcess starts the process described by argv, whose first element is the
 // binary. An empty argv is a no-op.

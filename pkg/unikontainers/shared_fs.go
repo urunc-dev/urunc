@@ -92,7 +92,7 @@ func (s sharedfsRootfs) preStartCmd() []string {
 	// both stored in the monitor spec and spawned later by spawnProcess.
 	argv := []string{
 		s.vfsdConfig.Path,
-		"--socket-path=/tmp/vhostqemu",
+		"--socket-path=" + types.VirtiofsSocketPath,
 		"--shared-dir",
 		s.sharedPath,
 	}

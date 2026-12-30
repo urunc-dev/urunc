@@ -21,6 +21,10 @@ import "golang.org/x/sys/unix"
 // monitor rootfs, for a monitor that installs it in the guest.
 const ResolvConfPath = "/etc/resolv.conf"
 
+// VirtiofsSocketPath is the vhost-user socket that virtiofsd listens on and
+// the monitor connects to.
+const VirtiofsSocketPath = "/tmp/vhostqemu"
+
 type Unikernel interface {
 	Init(UnikernelParams) error
 	CommandString() (string, error)
