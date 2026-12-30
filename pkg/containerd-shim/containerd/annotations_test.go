@@ -15,23 +15,32 @@
 package containerd
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"io"
 	"maps"
+	"os"
+	"path/filepath"
 	"testing"
 
+	containersapi "github.com/containerd/containerd/api/services/containers/v1"
 	contentapi "github.com/containerd/containerd/api/services/content/v1"
+	imagesapi "github.com/containerd/containerd/api/services/images/v1"
 	typesapi "github.com/containerd/containerd/api/types"
 	"github.com/containerd/containerd/v2/core/images"
 	"github.com/containerd/containerd/v2/pkg/namespaces"
 	imagespec "github.com/opencontainers/image-spec/specs-go/v1"
+	runtimespec "github.com/opencontainers/runtime-spec/specs-go"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
 )
 
 const (
 	testNamespace = "k8s.io"
 	testDigest    = "sha256:x"
+	testImage     = "registry.example/image:tag"
 	labelKey      = uruncPrefix + "a"
 )
 
@@ -130,6 +139,142 @@ func TestFetchUruncAnnotations(t *testing.T) {
 			}
 			if !tt.wantErr && !maps.Equal(got, tt.want) {
 				t.Fatalf("got %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+// fakeImages answers the image lookups of a session.
+type fakeImages struct {
+	target    *typesapi.Descriptor // nil makes the lookup fail
+	reads     int
+	wrongRead bool // a lookup asked for another image or namespace
+}
+
+// intercept answers a call in place of containerd.
+func (i *fakeImages) intercept(ctx context.Context, method string, req, reply any, _ *grpc.ClientConn, _ grpc.UnaryInvoker, _ ...grpc.CallOption) error {
+	get, isGet := req.(*imagesapi.GetImageRequest)
+	resp, isGetReply := reply.(*imagesapi.GetImageResponse)
+	if !isGet || !isGetReply {
+		return errors.New("unexpected call to " + method)
+	}
+	i.reads++
+	if ns, _ := namespaces.Namespace(ctx); ns != testNamespace || get.Name != testImage {
+		i.wrongRead = true
+	}
+	if i.target == nil {
+		return errors.New("lookup failed")
+	}
+	resp.Image = &imagesapi.Image{Name: get.Name, Target: i.target}
+	return nil
+}
+
+// newTestSession returns a session for container. Its connection never dials,
+// because fake answers the calls.
+func newTestSession(t *testing.T, container *containersapi.Container, fake *fakeImages) *Session {
+	t.Helper()
+	conn, err := grpc.NewClient("passthrough:///unused",
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
+		grpc.WithUnaryInterceptor(fake.intercept))
+	if err != nil {
+		t.Fatal(err)
+	}
+	session := &Session{conn: conn, namespace: testNamespace, containerID: testContainerID, container: container}
+	t.Cleanup(func() { _ = session.Close() })
+	return session
+}
+
+func TestNewAnnotationFetcher(t *testing.T) {
+	target := &typesapi.Descriptor{MediaType: imagespec.MediaTypeImageManifest, Digest: testDigest, Size: 2}
+	tests := []struct {
+		name       string
+		image      string
+		images     fakeImages
+		wantTarget bool
+		wantReads  int
+	}{
+		{name: "image found", image: testImage, images: fakeImages{target: target}, wantTarget: true, wantReads: 1},
+		{name: "image lookup fails", image: testImage, wantReads: 1},
+		{name: "no image is not looked up", images: fakeImages{target: target}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			labels := map[string]string{labelKey: "label"}
+			session := newTestSession(t, &containersapi.Container{Image: tt.image, Labels: labels}, &tt.images)
+
+			fetcher, err := newAnnotationFetcher(context.Background(), session)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if tt.images.reads != tt.wantReads || tt.images.wrongRead {
+				t.Fatalf("image looked up %d times, want %d, wrong request: %v", tt.images.reads, tt.wantReads, tt.images.wrongRead)
+			}
+			if !maps.Equal(fetcher.containerLabels, labels) || fetcher.namespace != testNamespace {
+				t.Fatalf("got labels %v, namespace %q", fetcher.containerLabels, fetcher.namespace)
+			}
+			if !tt.wantTarget {
+				if fetcher.target != nil {
+					t.Fatalf("got target %v, want none", fetcher.target)
+				}
+				return
+			}
+			if fetcher.target.GetDigest() != testDigest || fetcher.target.GetMediaType() != target.MediaType || fetcher.target.GetSize() != target.Size {
+				t.Fatalf("got target %v, want %v", fetcher.target, target)
+			}
+		})
+	}
+}
+
+func TestInjectUruncAnnotations(t *testing.T) {
+	const config = `{"annotations":{"` + labelKey + `":"spec"}}`
+	uruncLabels := &containersapi.Container{Labels: map[string]string{labelKey: "label", uruncPrefix + "b": "2", "other": "3"}}
+	tests := []struct {
+		name      string
+		container *containersapi.Container
+		noConfig  bool
+		want      map[string]string // nil means that config.json stays as it is
+		wantErr   bool
+	}{
+		{name: "missing annotations are added", container: uruncLabels,
+			want: map[string]string{labelKey: "spec", uruncPrefix + "b": "2"}},
+		{name: "no urunc annotations",
+			container: &containersapi.Container{Labels: map[string]string{"other": "3"}}},
+		{name: "container is not loaded", wantErr: true},
+		{name: "no config.json", container: uruncLabels, noConfig: true, wantErr: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			bundle := t.TempDir()
+			path := filepath.Join(bundle, "config.json")
+			if !tt.noConfig {
+				if err := os.WriteFile(path, []byte(config), 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+
+			err := InjectUruncAnnotations(context.Background(), newTestSession(t, tt.container, &fakeImages{}), bundle)
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("got error %v, want an error: %v", err, tt.wantErr)
+			}
+			if tt.noConfig {
+				return
+			}
+			got, err := os.ReadFile(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if tt.want == nil {
+				if !bytes.Equal(got, []byte(config)) {
+					t.Fatalf("config.json changed to %s", got)
+				}
+				return
+			}
+			var spec runtimespec.Spec
+			if err := json.Unmarshal(got, &spec); err != nil {
+				t.Fatal(err)
+			}
+			if !maps.Equal(spec.Annotations, tt.want) {
+				t.Fatalf("got %v, want %v", spec.Annotations, tt.want)
 			}
 		})
 	}
