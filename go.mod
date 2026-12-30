@@ -9,7 +9,7 @@ require (
 	github.com/asaskevich/govalidator v0.0.0-20230301143203-a9d515a09cc2
 	github.com/cavaliergopher/cpio v1.0.1
 	github.com/containerd/containerd/api v1.12.0
-	github.com/containerd/containerd/v2 v2.4.3
+	github.com/containerd/containerd/v2 v2.4.4
 	github.com/containerd/errdefs/pkg v0.3.0
 	github.com/containerd/log v0.2.0
 	github.com/containerd/plugin v1.1.0
@@ -17,21 +17,21 @@ require (
 	github.com/creack/pty v1.1.24
 	github.com/cyphar/filepath-securejoin v0.7.0
 	github.com/hashicorp/go-version v1.9.0
-	github.com/jackpal/gateway v1.2.2
+	github.com/jackpal/gateway v1.2.5
 	github.com/moby/sys/mountinfo v0.8.0
 	github.com/moby/sys/userns v0.2.1
 	github.com/nubificus/hedge_cli v0.0.3
-	github.com/onsi/ginkgo/v2 v2.38.0
-	github.com/onsi/gomega v1.46.0
+	github.com/onsi/ginkgo/v2 v2.40.4
+	github.com/onsi/gomega v1.47.2
 	github.com/opencontainers/cgroups v0.1.2
 	github.com/opencontainers/image-spec v1.1.1
-	github.com/opencontainers/runc v1.6.0
+	github.com/opencontainers/runc v1.6.1
 	github.com/opencontainers/runtime-spec v1.3.0
 	github.com/prometheus-community/pro-bing v0.9.1
 	github.com/rs/zerolog v1.35.1
 	github.com/sirupsen/logrus v1.10.2
 	github.com/stretchr/testify v1.12.1
-	github.com/urfave/cli/v3 v3.15.2
+	github.com/urfave/cli/v3 v3.17.0
 	github.com/vishvananda/netlink v1.3.1
 	github.com/vishvananda/netns v0.0.5
 	golang.org/x/sys v0.51.0
@@ -41,7 +41,7 @@ require (
 )
 
 require (
-	cyphar.com/go-pathrs v0.2.6 // indirect
+	cyphar.com/go-pathrs v0.2.7 // indirect
 	github.com/Masterminds/semver/v3 v3.5.0 // indirect
 	github.com/Microsoft/go-winio v0.6.4 // indirect
 	github.com/Microsoft/hcsshim v0.15.0 // indirect
@@ -64,7 +64,7 @@ require (
 	github.com/go-task/slim-sprig/v3 v3.0.0 // indirect
 	github.com/godbus/dbus/v5 v5.2.4 // indirect
 	github.com/google/go-cmp v0.7.0 // indirect
-	github.com/google/pprof v0.0.0-20261211224611-a146631e369a // indirect
+	github.com/google/pprof v0.0.0-20261213200306-ca7c90aa472b // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/klauspost/compress v1.20.3 // indirect
 	github.com/mattn/go-colorable v0.1.16 // indirect
@@ -73,7 +73,6 @@ require (
 	github.com/mdlayher/vsock v1.3.0 // indirect
 	github.com/moby/sys/capability v0.5.0 // indirect
 	github.com/moby/sys/user v0.5.1 // indirect
-	github.com/mrunalp/fileutils v0.5.1 // indirect
 	github.com/opencontainers/go-digest v1.0.0 // indirect
 	github.com/opencontainers/selinux v1.15.1 // indirect
 	github.com/pkg/errors v0.9.1 // indirect
