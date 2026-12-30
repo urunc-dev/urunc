@@ -15,16 +15,20 @@
 package initrd
 
 import (
+	"crypto/rand"
 	"errors"
 	"fmt"
 	"io"
 	"os"
 	"path"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/cavaliergopher/cpio"
+	securejoin "github.com/cyphar/filepath-securejoin"
+	pathrs "github.com/cyphar/filepath-securejoin/pathrs-lite"
 	"github.com/opencontainers/runtime-spec/specs-go"
 	"github.com/urunc-dev/urunc/pkg/unikontainers/internal/confinedfd"
 	"golang.org/x/sys/unix"
@@ -152,6 +156,43 @@ func openInitrd(rootfs string, initrdPath string, flags int) (*os.File, error) {
 	return confinedfd.OpenAt(root, initrdPath, flags)
 }
 
+// openInitrdDir opens the directory that holds the initrd inside the container
+// rootfs.
+//
+// Arguments:
+//   - rootfs: the container rootfs that holds the initrd.
+//   - initrdPath: the initrd inside rootfs. A symlink resolves inside rootfs,
+//     and the directory is the one of the file behind the symlink.
+//
+// Returns:
+//   - an O_PATH fd of the directory.
+//   - the name of the initrd in the directory, which is not a symlink.
+//   - an error when rootfs or the directory can not be opened.
+func openInitrdDir(rootfs string, initrdPath string) (*os.File, string, error) {
+	resolved, err := securejoin.SecureJoin(rootfs, initrdPath)
+	if err != nil {
+		return nil, "", err
+	}
+	rel, err := filepath.Rel(rootfs, resolved)
+	if err != nil {
+		return nil, "", err
+	}
+	resolved = filepath.Join("/", rel)
+
+	root, err := confinedfd.OpenRoot(rootfs)
+	if err != nil {
+		return nil, "", err
+	}
+	defer root.Close()
+
+	dir, err := pathrs.OpenatInRoot(root, filepath.Dir(resolved))
+	if err != nil {
+		return nil, "", err
+	}
+
+	return dir, filepath.Base(resolved), nil
+}
+
 // CopyFileMountsToInitrd appends the files of the given mounts to the initrd
 // as a new archive member.
 //
@@ -188,8 +229,9 @@ func CopyFileMountsToInitrd(rootfs string, initrdPath string, mounts []specs.Mou
 }
 
 // MergeFileMountsIntoInitrd adds regular-file bind mounts before the trailer
-// of an uncompressed newc archive. The archive is fully parsed before the
-// disposable initrd is updated in place.
+// of an uncompressed newc archive. The merged archive is written to a temporary
+// file next to the initrd, which replaces the initrd only on success. A failed
+// merge therefore leaves the initrd untouched.
 //
 // Arguments:
 //   - rootfs: the container rootfs that holds the initrd.
@@ -202,7 +244,8 @@ func CopyFileMountsToInitrd(rootfs string, initrdPath string, mounts []specs.Mou
 // Returns:
 //   - an error when a mount source can not be read, when the initrd can not
 //     be opened or is not a regular file, when the initrd is not a valid newc
-//     archive, or when the update fails.
+//     archive, when a mount destination conflicts with an entry of the initrd,
+//     or when the update fails.
 func MergeFileMountsIntoInitrd(rootfs string, initrdPath string, mounts []specs.Mount) (retErr error) {
 	fileMounts, err := regularFileBindMounts(mounts)
 	if err != nil {
@@ -212,40 +255,99 @@ func MergeFileMountsIntoInitrd(rootfs string, initrdPath string, mounts []specs.
 		return nil
 	}
 
-	initrdFile, err := openInitrd(rootfs, initrdPath, os.O_RDWR)
+	// The read, the temporary file and the rename use one open directory, so no
+	// path is resolved again between them. OpenAt and Create take dir as their
+	// root. openInitrdDir leaves no symlink in name, so name is the initrd
+	// itself.
+	dir, name, err := openInitrdDir(rootfs, initrdPath)
+	if err != nil {
+		return fmt.Errorf("could not open the directory of %s: %w", initrdPath, err)
+	}
+	defer dir.Close()
+	initrdFile, err := confinedfd.OpenAt(dir, name, os.O_RDONLY)
 	if err != nil {
 		return fmt.Errorf("could not open %s: %w", initrdPath, err)
 	}
-	defer func() {
-		if err := initrdFile.Close(); err != nil {
-			closeErr := fmt.Errorf("could not close %s: %w", initrdPath, err)
-			if retErr == nil {
-				retErr = closeErr
-			} else {
-				retErr = errors.Join(retErr, closeErr)
-			}
-		}
-	}()
+	defer initrdFile.Close()
 
-	trailerOffset, existingNames, inodes, err := inspectInitrd(initrdFile)
+	trailerOffset, entries, inodes, err := inspectInitrd(initrdFile)
 	if err != nil {
 		return fmt.Errorf("could not parse %s: %w", initrdPath, err)
 	}
-	if err := initrdFile.Truncate(trailerOffset); err != nil {
-		return fmt.Errorf("could not truncate %s: %w", initrdPath, err)
+
+	tmpName := ".initrd.tmp-" + rand.Text()
+	tmpFile, err := confinedfd.Create(dir, tmpName, os.O_WRONLY, 0o600)
+	if err != nil {
+		return fmt.Errorf("could not create temporary file for %s: %w", initrdPath, err)
 	}
-	if _, err := initrdFile.Seek(trailerOffset, io.SeekStart); err != nil {
-		return fmt.Errorf("could not seek in %s: %w", initrdPath, err)
+	defer func() {
+		if retErr != nil {
+			tmpFile.Close()
+			_ = unix.Unlinkat(int(dir.Fd()), tmpName, 0)
+		}
+	}()
+
+	if err := copyOwnerAndMode(initrdFile, tmpFile); err != nil {
+		return fmt.Errorf("could not copy owner and mode of %s: %w", initrdPath, err)
+	}
+	if err := writeMergedInitrd(tmpFile, initrdFile, trailerOffset, fileMounts, entries, inodes); err != nil {
+		return err
+	}
+	if err := tmpFile.Close(); err != nil {
+		return fmt.Errorf("could not close temporary file for %s: %w", initrdPath, err)
+	}
+	if err := unix.Renameat(int(dir.Fd()), tmpName, int(dir.Fd()), name); err != nil {
+		return fmt.Errorf("could not replace %s: %w", initrdPath, err)
 	}
 
-	w := cpio.NewWriter(initrdFile)
+	return nil
+}
+
+// copyOwnerAndMode sets the owner and the permission bits of dst to the ones of
+// src.
+func copyOwnerAndMode(src, dst *os.File) error {
+	var st unix.Stat_t
+	if err := unix.Fstat(int(src.Fd()), &st); err != nil {
+		return err
+	}
+	if err := dst.Chown(int(st.Uid), int(st.Gid)); err != nil {
+		return err
+	}
+	return dst.Chmod(os.FileMode(st.Mode).Perm())
+}
+
+// writeMergedInitrd copies the records of an initrd up to its trailer, then adds
+// the file mounts and a new trailer.
+//
+// Arguments:
+//   - dst: the empty file that gets the merged initrd.
+//   - src: the initrd.
+//   - trailerOffset, entries, inodes: what inspectInitrd returned for src.
+//     Every record that writeMergedInitrd adds goes into entries and inodes.
+//   - fileMounts: the mounts to add. Every source is a regular file.
+//
+// Returns:
+//   - an error when a destination conflicts with an entry of the initrd, or
+//     when a read or a write fails.
+func writeMergedInitrd(dst, src *os.File, trailerOffset int64, fileMounts []specs.Mount, entries map[string]cpio.FileMode, inodes *inodeAllocator) error {
+	if _, err := src.Seek(0, io.SeekStart); err != nil {
+		return fmt.Errorf("could not seek in initrd: %w", err)
+	}
+	if _, err := io.CopyN(dst, src, trailerOffset); err != nil {
+		return fmt.Errorf("could not copy initrd: %w", err)
+	}
+
+	w := cpio.NewWriter(dst)
 	for _, mount := range fileMounts {
 		archiveName, err := archivePath(mount.Destination)
 		if err != nil {
 			return err
 		}
 		lookupName := archiveLookupPath(archiveName)
-		if err := addMissingParents(w, lookupName, existingNames, inodes); err != nil {
+		if err := checkDestinationConflict(lookupName, entries); err != nil {
+			return fmt.Errorf("could not add mount destination %s to initrd: %w", mount.Destination, err)
+		}
+		if err := addMissingParents(w, lookupName, entries, inodes); err != nil {
 			return err
 		}
 		inode, err := inodes.allocate()
@@ -255,10 +357,44 @@ func MergeFileMountsIntoInitrd(rootfs string, initrdPath string, mounts []specs.
 		if err := copyFileToInitrdWithInode(w, mount.Source, archiveName, inode); err != nil {
 			return fmt.Errorf("could not add file %s to initrd: %w", mount.Source, err)
 		}
-		existingNames[lookupName] = struct{}{}
+		entries[lookupName] = cpio.TypeReg
 	}
 	if err := w.Close(); err != nil {
 		return fmt.Errorf("could not close initrd writer: %w", err)
+	}
+
+	return nil
+}
+
+// checkDestinationConflict rejects a destination the guest could not unpack: a
+// file replacing a directory, or a file below an entry that can not hold it. The
+// archive itself would stay valid, so the guest would only fail later at boot.
+//
+// Arguments:
+//   - lookupName: the destination, as archiveLookupPath returns it.
+//   - entries: the type of every entry in the archive, by lookup path.
+//
+// Returns:
+//   - an error when the destination is a directory, or when one of its parents
+//     is neither a directory nor a symlink. A symlink may point at a directory.
+func checkDestinationConflict(lookupName string, entries map[string]cpio.FileMode) error {
+	if mode, exists := entries[lookupName]; exists && mode&cpio.ModeType == cpio.TypeDir {
+		return fmt.Errorf("%s is a directory in the initrd", lookupName)
+	}
+
+	parentName := ""
+	for _, component := range strings.Split(path.Dir(lookupName), "/") {
+		if component == "" || component == "." {
+			continue
+		}
+		parentName = path.Join(parentName, component)
+		mode, exists := entries[parentName]
+		if !exists {
+			continue
+		}
+		if fileType := mode & cpio.ModeType; fileType != cpio.TypeDir && fileType != cpio.TypeSymlink {
+			return fmt.Errorf("%s is not a directory in the initrd", parentName)
+		}
 	}
 
 	return nil
@@ -278,13 +414,13 @@ func regularFileBindMounts(mounts []specs.Mount) ([]specs.Mount, error) {
 	return fileMounts, nil
 }
 
-func inspectInitrd(f *os.File) (int64, map[string]struct{}, *inodeAllocator, error) {
+func inspectInitrd(f *os.File) (int64, map[string]cpio.FileMode, *inodeAllocator, error) {
 	if _, err := f.Seek(0, io.SeekStart); err != nil {
 		return 0, nil, nil, err
 	}
 
 	r := cpio.NewReader(f)
-	names := make(map[string]struct{})
+	entries := make(map[string]cpio.FileMode)
 	inodes := newInodeAllocator()
 	var trailerOffset int64
 	for {
@@ -293,12 +429,12 @@ func inspectInitrd(f *os.File) (int64, map[string]struct{}, *inodeAllocator, err
 			if err := validateTrailerAt(f, trailerOffset); err != nil {
 				return 0, nil, nil, err
 			}
-			return trailerOffset, names, inodes, nil
+			return trailerOffset, entries, inodes, nil
 		}
 		if err != nil {
 			return 0, nil, nil, fmt.Errorf("could not read newc record at offset %d: %w", trailerOffset, err)
 		}
-		names[archiveLookupPath(hdr.Name)] = struct{}{}
+		entries[archiveLookupPath(hdr.Name)] = hdr.Mode
 		inodes.reserve(hdr.Inode)
 		if _, err := io.Copy(io.Discard, r); err != nil {
 			return 0, nil, nil, err
@@ -367,14 +503,14 @@ func archiveLookupPath(name string) string {
 	return strings.TrimPrefix(path.Clean(name), "/")
 }
 
-func addMissingParents(w *cpio.Writer, lookupName string, existingNames map[string]struct{}, inodes *inodeAllocator) error {
+func addMissingParents(w *cpio.Writer, lookupName string, entries map[string]cpio.FileMode, inodes *inodeAllocator) error {
 	parentName := ""
 	for _, component := range strings.Split(path.Dir(lookupName), "/") {
 		if component == "" || component == "." {
 			continue
 		}
 		parentName = path.Join(parentName, component)
-		if _, exists := existingNames[parentName]; exists {
+		if _, exists := entries[parentName]; exists {
 			continue
 		}
 
@@ -389,7 +525,7 @@ func addMissingParents(w *cpio.Writer, lookupName string, existingNames map[stri
 		if err := w.WriteHeader(hdr); err != nil {
 			return fmt.Errorf("could not add directory %s to initrd: %w", archiveName, err)
 		}
-		existingNames[parentName] = struct{}{}
+		entries[parentName] = hdr.Mode
 	}
 	return nil
 }

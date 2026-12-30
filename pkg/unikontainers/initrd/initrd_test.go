@@ -37,8 +37,6 @@ func TestMergeFileMountsIntoInitrd(t *testing.T) {
 	})
 	require.NoError(t, os.Chmod(initrdPath, 0o640))
 	original := readFile(t, initrdPath)
-	originalInfo, err := os.Stat(initrdPath)
-	require.NoError(t, err)
 	originalTrailer := bytes.Index(original, []byte("TRAILER!!!\x00")) - 110
 	require.GreaterOrEqual(t, originalTrailer, 0)
 
@@ -64,8 +62,8 @@ func TestMergeFileMountsIntoInitrd(t *testing.T) {
 
 	info, err := os.Stat(initrdPath)
 	require.NoError(t, err)
-	require.True(t, os.SameFile(originalInfo, info), "initrd was replaced")
 	require.Equal(t, os.FileMode(0o640), info.Mode().Perm())
+	requireOnlyFiles(t, dir, "initrd.cpio", "config", "replacement")
 }
 
 func TestMergeFileMountsIntoInitrdCanonicalizesExistingNames(t *testing.T) {
@@ -109,7 +107,7 @@ func TestAddMissingParentsWalksTopDownAndTerminatesAtRoot(t *testing.T) {
 			require.NoError(t, err)
 			w := cpio.NewWriter(archive)
 
-			require.NoError(t, addMissingParents(w, lookupName, make(map[string]struct{}), newInodeAllocator()))
+			require.NoError(t, addMissingParents(w, lookupName, make(map[string]cpio.FileMode), newInodeAllocator()))
 			require.NoError(t, w.Close())
 			require.NoError(t, archive.Close())
 
@@ -278,6 +276,188 @@ func TestMergeFileMountsIntoInitrdInvalidTrailerDoesNotMutateOriginal(t *testing
 	}
 }
 
+func TestMergeFileMountsIntoInitrdFailedMergeKeepsOriginal(t *testing.T) {
+	dir := t.TempDir()
+	initrdPath := filepath.Join(dir, "initrd.cpio")
+	writeArchive(t, initrdPath, []archiveEntry{
+		{name: "./original", mode: cpio.TypeReg | 0o644, content: "old"},
+	})
+	original := readFile(t, initrdPath)
+	originalInfo, err := os.Stat(initrdPath)
+	require.NoError(t, err)
+	source := writeSource(t, dir, "mounted", "new")
+
+	// The first mount is written before the second one fails.
+	err = MergeFileMountsIntoInitrd(dir, "initrd.cpio", []specs.Mount{
+		{Type: "bind", Source: source, Destination: "/mounted"},
+		{Type: "bind", Source: source, Destination: "relative"},
+	})
+
+	require.ErrorContains(t, err, "is not absolute")
+	require.Equal(t, original, readFile(t, initrdPath))
+	updatedInfo, err := os.Stat(initrdPath)
+	require.NoError(t, err)
+	require.True(t, os.SameFile(originalInfo, updatedInfo), "initrd was replaced")
+	requireOnlyFiles(t, dir, "initrd.cpio", "mounted")
+
+	// Restarting the same container merges again from the intact initrd.
+	require.NoError(t, MergeFileMountsIntoInitrd(dir, "initrd.cpio", []specs.Mount{
+		{Type: "bind", Source: source, Destination: "/mounted"},
+	}))
+	require.Equal(t, "new", lastContent(readArchive(t, initrdPath), "./mounted"))
+}
+
+func TestMergeFileMountsIntoInitrdRejectsConflictingDestinations(t *testing.T) {
+	directory := func(name string) archiveEntry {
+		return archiveEntry{name: name, mode: cpio.TypeDir | 0o755}
+	}
+	file := func(name string) archiveEntry {
+		return archiveEntry{name: name, mode: cpio.TypeReg | 0o644, content: "old"}
+	}
+
+	tests := map[string]struct {
+		archive      []archiveEntry
+		destinations []string
+		wantErr      string
+	}{
+		"parent is a regular file": {
+			archive:      []archiveEntry{directory("./a"), file("./a/b")},
+			destinations: []string{"/a/b/c"},
+			wantErr:      "a/b is not a directory",
+		},
+		"parent spelled without the dot prefix is a regular file": {
+			archive:      []archiveEntry{directory("a"), file("a/b")},
+			destinations: []string{"/a/b/c"},
+			wantErr:      "a/b is not a directory",
+		},
+		"destination is a directory": {
+			archive:      []archiveEntry{directory("./a"), directory("./a/b"), file("./a/b/c")},
+			destinations: []string{"/a/b"},
+			wantErr:      "a/b is a directory",
+		},
+		"earlier mount is a parent of a later mount": {
+			archive:      []archiveEntry{file("./original")},
+			destinations: []string{"/a/b", "/a/b/c"},
+			wantErr:      "a/b is not a directory",
+		},
+		"later mount replaces a parent added for an earlier mount": {
+			archive:      []archiveEntry{file("./original")},
+			destinations: []string{"/a/b/c", "/a/b"},
+			wantErr:      "a/b is a directory",
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			dir := t.TempDir()
+			initrdPath := filepath.Join(dir, "initrd.cpio")
+			writeArchive(t, initrdPath, tt.archive)
+			original := readFile(t, initrdPath)
+			source := writeSource(t, dir, "mounted", "new")
+
+			var mounts []specs.Mount
+			for _, destination := range tt.destinations {
+				mounts = append(mounts, specs.Mount{Type: "bind", Source: source, Destination: destination})
+			}
+			err := MergeFileMountsIntoInitrd(dir, "initrd.cpio", mounts)
+
+			require.ErrorContains(t, err, tt.wantErr)
+			require.Equal(t, original, readFile(t, initrdPath))
+			requireOnlyFiles(t, dir, "initrd.cpio", "mounted")
+		})
+	}
+}
+
+func TestMergeFileMountsIntoInitrdAcceptsSymlinkParent(t *testing.T) {
+	dir := t.TempDir()
+	initrdPath := filepath.Join(dir, "initrd.cpio")
+	writeArchive(t, initrdPath, []archiveEntry{
+		{name: "./real", mode: cpio.TypeDir | 0o755},
+		{name: "./link", mode: cpio.TypeSymlink | 0o777, content: "real"},
+	})
+	source := writeSource(t, dir, "mounted", "new")
+
+	require.NoError(t, MergeFileMountsIntoInitrd(dir, "initrd.cpio", []specs.Mount{
+		{Type: "bind", Source: source, Destination: "/link/mounted"},
+	}))
+
+	require.Equal(t, "new", lastContent(readArchive(t, initrdPath), "./link/mounted"))
+}
+
+// The merge replaces the file behind a symlink, and the symlink stays.
+func TestMergeFileMountsIntoInitrdReplacesFileBehindSymlink(t *testing.T) {
+	rootfs := t.TempDir()
+	require.NoError(t, os.Mkdir(filepath.Join(rootfs, "boot"), 0o755))
+	require.NoError(t, os.Mkdir(filepath.Join(rootfs, "unikernel"), 0o755))
+	writeArchive(t, filepath.Join(rootfs, "boot/initrd.cpio"), []archiveEntry{
+		{name: "./original", mode: cpio.TypeReg | 0o644, content: "old"},
+	})
+	link := filepath.Join(rootfs, "unikernel/initrd")
+	require.NoError(t, os.Symlink("/boot/initrd.cpio", link))
+	source := writeSource(t, t.TempDir(), "mounted", "new")
+
+	require.NoError(t, MergeFileMountsIntoInitrd(rootfs, "/unikernel/initrd", []specs.Mount{
+		{Type: "bind", Source: source, Destination: "/mounted"},
+	}))
+
+	require.Equal(t, "new", lastContent(readArchive(t, filepath.Join(rootfs, "boot/initrd.cpio")), "./mounted"))
+	target, err := os.Readlink(link)
+	require.NoError(t, err)
+	require.Equal(t, "/boot/initrd.cpio", target)
+	requireOnlyFiles(t, filepath.Join(rootfs, "boot"), "initrd.cpio")
+	requireOnlyFiles(t, filepath.Join(rootfs, "unikernel"), "initrd")
+}
+
+// A symlink in the parent directories resolves inside the rootfs, for the
+// temporary file and the rename too.
+func TestMergeFileMountsIntoInitrdParentStaysInsideRootfs(t *testing.T) {
+	outside := t.TempDir()
+	rootfs := t.TempDir()
+	inside := filepath.Join(rootfs, outside)
+	require.NoError(t, os.MkdirAll(inside, 0o755))
+	for _, dir := range []string{outside, inside} {
+		writeArchive(t, filepath.Join(dir, "initrd.cpio"), []archiveEntry{
+			{name: "./original", mode: cpio.TypeReg | 0o644, content: "old"},
+		})
+	}
+	require.NoError(t, os.Symlink(outside, filepath.Join(rootfs, "boot")))
+	original := readFile(t, filepath.Join(outside, "initrd.cpio"))
+	source := writeSource(t, t.TempDir(), "mounted", "new")
+
+	require.NoError(t, MergeFileMountsIntoInitrd(rootfs, "boot/initrd.cpio", []specs.Mount{
+		{Type: "bind", Source: source, Destination: "/mounted"},
+	}))
+
+	require.Equal(t, "new", lastContent(readArchive(t, filepath.Join(inside, "initrd.cpio")), "./mounted"))
+	require.Equal(t, original, readFile(t, filepath.Join(outside, "initrd.cpio")), "the initrd outside the rootfs changed")
+	requireOnlyFiles(t, outside, "initrd.cpio")
+	requireOnlyFiles(t, inside, "initrd.cpio")
+}
+
+// Only root can change the owner of a file.
+func TestMergeFileMountsIntoInitrdKeepsOwnerAsRoot(t *testing.T) {
+	if os.Geteuid() != 0 {
+		t.Skip("needs root, see make unittest_root")
+	}
+
+	dir := t.TempDir()
+	initrdPath := filepath.Join(dir, "initrd.cpio")
+	writeArchive(t, initrdPath, []archiveEntry{
+		{name: "./original", mode: cpio.TypeReg | 0o644, content: "old"},
+	})
+	require.NoError(t, os.Chown(initrdPath, 1000, 1001))
+	source := writeSource(t, dir, "mounted", "new")
+
+	require.NoError(t, MergeFileMountsIntoInitrd(dir, "initrd.cpio", []specs.Mount{
+		{Type: "bind", Source: source, Destination: "/mounted"},
+	}))
+
+	var st unix.Stat_t
+	require.NoError(t, unix.Stat(initrdPath, &st))
+	require.Equal(t, uint32(1000), st.Uid)
+	require.Equal(t, uint32(1001), st.Gid)
+}
+
 // initrdUpdates returns, by name, every function that updates the initrd.
 // Each mount list binds the regular file source, so that
 // MergeFileMountsIntoInitrd opens the initrd.
@@ -412,6 +592,19 @@ func readFile(t *testing.T, name string) []byte {
 	content, err := os.ReadFile(name)
 	require.NoError(t, err)
 	return content
+}
+
+// requireOnlyFiles checks that dir holds the named files and nothing else, such
+// as a temporary file that a merge left behind.
+func requireOnlyFiles(t *testing.T, dir string, names ...string) {
+	t.Helper()
+	entries, err := os.ReadDir(dir)
+	require.NoError(t, err)
+	var found []string
+	for _, entry := range entries {
+		found = append(found, entry.Name())
+	}
+	require.ElementsMatch(t, names, found)
 }
 
 func countName(entries []archiveEntry, name string) int {
