@@ -24,6 +24,8 @@ import (
 
 	"github.com/sirupsen/logrus"
 	"github.com/urfave/cli/v3"
+
+	"github.com/urunc-dev/urunc/pkg/unikontainers"
 )
 
 var deleteCommand = &cli.Command{
@@ -57,6 +59,11 @@ status of "ubuntu01" as "stopped" the following will delete resources held for
 		// get Unikontainer data from state.json
 		unikontainer, err := getUnikontainer(cmd)
 		if err != nil {
+			// The state exists, so the container may still be running. Removing the
+			// state here would leave its monitor running with nothing tracking it.
+			if errors.Is(err, unikontainers.ErrBundleSpec) {
+				return err
+			}
 			if errors.Is(err, os.ErrNotExist) {
 				containerID := cmd.Args().First()
 				if containerID == "" {
