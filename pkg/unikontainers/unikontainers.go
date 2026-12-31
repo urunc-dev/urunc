@@ -350,28 +350,33 @@ func SetupNet(tuntap bool, networkType string, uid, gid uint32) (types.NetDevPar
 	uniklog.WithField("network type", networkType).Debug("Retrieved network type")
 	netManager, err := network.NewNetworkManager(networkType)
 	if err != nil {
-		return netArgs, fmt.Errorf("failed to create network manager for %s type: %v", networkType, err)
+		return netArgs, fmt.Errorf("failed to create network manager for %s type: %w", networkType, err)
 	}
 
+	return setupTapNet(netManager, uid, gid)
+}
+
+func setupTapNet(netManager network.Manager, uid, gid uint32) (types.NetDevParams, error) {
+	netArgs := types.NetDevParams{}
 	networkInfo, err := netManager.NetworkSetup(uid, gid)
+	if errors.Is(err, network.ErrNoContainerIface) {
+		uniklog.Debug("no interface in the network namespace of the container, the guest gets no network")
+		return netArgs, nil
+	}
 	if err != nil {
-		// TODO: Handle this case better. We do not need to show an error
-		// since there was no network in the container. Therefore, we
-		// need better error handling and specifically check if the container
-		// did not have any network.
-		uniklog.Errorf("Failed to setup network :%v. Possibly due to ctr", err)
+		return netArgs, err
 	}
-	// if network info is nil, we didn't find eth0, so we are running with ctr
-	if networkInfo != nil {
-		netArgs.TapDev = networkInfo.TapDevice
-		netArgs.IP = networkInfo.EthDevice.IP
-		netArgs.Mask = networkInfo.EthDevice.Mask
-		netArgs.Gateway = networkInfo.EthDevice.DefaultGateway
-		// The MAC address for the guest network device is the same as the
-		// virtual ethernet interface inside the namespace
-		netArgs.MAC = networkInfo.EthDevice.MAC
-		netArgs.MTU = networkInfo.EthDevice.MTU
+	if networkInfo == nil {
+		return netArgs, nil
 	}
+	netArgs.TapDev = networkInfo.TapDevice
+	netArgs.IP = networkInfo.EthDevice.IP
+	netArgs.Mask = networkInfo.EthDevice.Mask
+	netArgs.Gateway = networkInfo.EthDevice.DefaultGateway
+	// The MAC address for the guest network device is the same as the
+	// virtual ethernet interface inside the namespace
+	netArgs.MAC = networkInfo.EthDevice.MAC
+	netArgs.MTU = networkInfo.EthDevice.MTU
 
 	return netArgs, nil
 }

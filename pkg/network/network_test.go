@@ -15,9 +15,13 @@
 package network
 
 import (
+	"os"
+	"runtime"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"golang.org/x/sys/unix"
 )
 
 func TestNewNetworkManager(t *testing.T) {
@@ -53,6 +57,46 @@ func TestNewNetworkManager(t *testing.T) {
 				assert.NoError(t, err, "NewNetworkManager() should not return an error")
 				assert.NotNil(t, got, "NewNetworkManager() should return a non-nil manager")
 			}
+		})
+	}
+}
+
+// enterNetNamespace moves a test to a fresh empty network namespace (only lo).
+// The test skips without root. The goroutine stays locked to its OS thread so
+// the namespace is destroyed when the test ends.
+func enterNetNamespace(t *testing.T) {
+	t.Helper()
+
+	if os.Geteuid() != 0 {
+		t.Skip("needs root, see make unittest_root")
+	}
+	runtime.LockOSThread()
+	err := unix.Unshare(unix.CLONE_NEWNET)
+	require.NoError(t, err)
+}
+
+// Both dynamic and static network managers must preserve ErrNoContainerIface
+// via error wrapping when run in a network namespace with no container
+// interface (such as ctr or --network none).
+func TestNetworkSetupNoIfaceAsRoot(t *testing.T) {
+	t.Parallel()
+
+	managers := []struct {
+		name    string
+		manager Manager
+	}{
+		{name: "dynamic", manager: DynamicNetwork{}},
+		{name: "static", manager: StaticNetwork{}},
+	}
+
+	for _, tc := range managers {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			enterNetNamespace(t)
+
+			info, err := tc.manager.NetworkSetup(0, 0)
+			assert.Nil(t, info)
+			require.ErrorIs(t, err, ErrNoContainerIface)
 		})
 	}
 }
