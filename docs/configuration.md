@@ -429,6 +429,7 @@ To create a configuration file, you can:
 - **Can not be read or decoded** (e.g. no read permission, a syntax error, a table defined twice or a field of the wrong type): every `urunc create` fails with the error, also for the containers that `urunc` hands to `runc`, since the default values would silently replace every field of the file
 - **Contains an invalid path**: a `path`, `socket_path`, `host_libs` or `data_files` field of a monitor, or a `path` or `host_libs` field of an extra binary, that is not absolute and clean makes every `urunc create` fail in the same way
 - **Contains the old `data_path` field** in the section of a monitor: every `urunc create` fails in the same way, since `data_path` is replaced by `data_files`
+- **Contains an unknown key or monitor** (e.g. a misspelled field or section, or a `[monitors.<name>]` section for a monitor that is not in the [supported monitors](#supported-monitors-and-their-respective-subsection-names)): `urunc` ignores it and logs a warning. The paths of an unknown monitor are still checked
 - **Contains other invalid values**: `urunc` will either use default values for invalid fields, e.g. for a zero `default_vcpus` or an unknown log `level`, or fail to start if critical errors are found
 
 ## Default values

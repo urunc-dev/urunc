@@ -20,6 +20,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/sirupsen/logrus"
 	"github.com/sirupsen/logrus/hooks/test"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -804,6 +805,87 @@ data_files = ["/usr/share/qemu/bios-256k.bin", "/usr/share/qemu/kvmvapic.bin"]
 		monJSON, err := json.Marshal(config.Monitors["qemu"])
 		require.NoError(t, err)
 		assert.NotContains(t, string(monJSON), "DataFiles")
+	})
+}
+
+// A typo in the config must not stop every container, so unknown keys and
+// monitors only log a warning. The hook is global, so there is no t.Parallel.
+func TestLoadUruncConfigWarnings(t *testing.T) {
+	load := func(t *testing.T, content string) (*UruncConfig, []string, string) {
+		hook := test.NewGlobal()
+		t.Cleanup(hook.Reset)
+		path := writeTestConfig(t, content)
+		config, err := LoadUruncConfig(path)
+		require.NoError(t, err)
+		var warnings []string
+		for _, entry := range hook.AllEntries() {
+			assert.Equal(t, logrus.WarnLevel, entry.Level)
+			warnings = append(warnings, entry.Message)
+		}
+		return config, warnings, path
+	}
+
+	t.Run("unknown key", func(t *testing.T) {
+		config, warnings, path := load(t, "[monitors.spt]\ndefault_memory = 1024\n")
+		assert.Equal(t, []string{`Unknown key "monitors.spt.default_memory" in urunc config ` + path + ` is ignored.`}, warnings)
+		assert.Equal(t, defaultMonitorMemoryMB, config.Monitors["spt"].DefaultMemoryMB)
+	})
+
+	t.Run("misspelled section", func(t *testing.T) {
+		config, warnings, path := load(t, "[monitor.spt]\npath = \"/usr/bin/solo5-spt\"\n")
+		assert.ElementsMatch(t, []string{
+			`Unknown key "monitor.spt" in urunc config ` + path + ` is ignored.`,
+			`Unknown key "monitor.spt.path" in urunc config ` + path + ` is ignored.`,
+		}, warnings)
+		assert.Empty(t, config.Monitors["spt"].BinaryPath)
+	})
+
+	t.Run("unknown monitor", func(t *testing.T) {
+		config, warnings, path := load(t, "[monitors.unknown]\npath = \"/usr/bin/qemu-system-x86_64\"\n")
+		assert.Equal(t, []string{`Unknown monitor "unknown" in urunc config ` + path + ` is never used.`}, warnings)
+		assert.Equal(t, defaultMonitorMemoryMB, config.Monitors["unknown"].DefaultMemoryMB)
+		assert.Empty(t, config.Monitors["qemu"].BinaryPath)
+	})
+
+	t.Run("valid config", func(t *testing.T) {
+		_, warnings, _ := load(t, `
+[log]
+level = "debug"
+syslog = false
+
+[timestamps]
+enabled = false
+destination = "/var/log/urunc/timestamps.log"
+
+[runtime]
+libcontainer = false
+vAccel = false
+
+[monitors.qemu]
+default_memory_mb = 512
+default_vcpus = 2
+path = "/usr/bin/qemu-system-x86_64"
+vhost = true
+host_libs = ["/usr/lib"]
+data_files = ["/usr/share/qemu"]
+
+[monitors.firecracker]
+socket_path = "/run/urunc/api.sock"
+
+[extra_binaries.virtiofsd]
+path = "/usr/libexec/virtiofsd"
+options = "--cache always"
+host_libs = ["/usr/lib"]
+`)
+		assert.Empty(t, warnings)
+	})
+
+	t.Run("data_path still fails without a warning", func(t *testing.T) {
+		hook := test.NewGlobal()
+		t.Cleanup(hook.Reset)
+		_, err := LoadUruncConfig(writeTestConfig(t, "[monitors.qemu]\ndata_path = \"/usr/share\"\n"))
+		assert.ErrorContains(t, err, "invalid monitor qemu: data_path is replaced by data_files")
+		assert.Empty(t, hook.AllEntries())
 	})
 }
 
