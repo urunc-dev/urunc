@@ -179,6 +179,10 @@ users:
   copilot-pull-request-reviewer:
     name: Copilot
     email: support@github.com
+  partg952:
+    name: Parth Sharma
+    email: dankparth@gmail.com
+
   ayush00git:
     name: Ayush Kumar
     email: ayush.2007.iit@gmail.com
