@@ -130,6 +130,22 @@ func TestVMMSignalStopRefuseInvalidPid(t *testing.T) {
 	}
 }
 
+// spt ignores SIGTERM and SIGINT, so Signal must send exactly one SIGKILL for
+// them, without waiting like Stop does. Other signals are forwarded unchanged.
+func TestSptSignalTermIntKills(t *testing.T) {
+	const pid = 4242
+	spt := &SPT{}
+	for _, sig := range []unix.Signal{unix.SIGTERM, unix.SIGINT} {
+		calls := stubSysKill(t)
+		assert.NoError(t, spt.Signal(pid, sig), "Signal(%v)", sig)
+		assert.Equal(t, [][2]int{{pid, int(unix.SIGKILL)}}, *calls, "Signal(%v)", sig)
+	}
+
+	calls := stubSysKill(t)
+	assert.NoError(t, spt.Signal(pid, unix.SIGUSR1))
+	assert.Equal(t, [][2]int{{pid, int(unix.SIGUSR1)}}, *calls, "Signal(SIGUSR1)")
+}
+
 func TestSignalProcessReachesSysKill(t *testing.T) {
 	calls := stubSysKill(t)
 	pid := os.Getpid()
