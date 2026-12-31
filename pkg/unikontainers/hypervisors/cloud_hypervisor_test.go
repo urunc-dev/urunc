@@ -76,3 +76,67 @@ func TestCloudHypervisorBuildExecCmdSocket(t *testing.T) {
 		})
 	}
 }
+
+// TestCloudHypervisorBuildExecCmdDisks verifies all block devices follow a
+// single --disk flag, since Cloud Hypervisor rejects a repeated --disk.
+func TestCloudHypervisorBuildExecCmdDisks(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name      string
+		blockCli  []types.MonitorBlockArgs
+		wantDisks []string
+	}{
+		{
+			name:      "no block devices omits --disk",
+			blockCli:  nil,
+			wantDisks: nil,
+		},
+		{
+			name:      "one block device",
+			blockCli:  []types.MonitorBlockArgs{{ID: "rootfs", Path: "/rootfs.img"}},
+			wantDisks: []string{"path=/rootfs.img,id=rootfs"},
+		},
+		{
+			name: "multiple block devices share one --disk",
+			blockCli: []types.MonitorBlockArgs{
+				{ID: "rootfs", Path: "/rootfs.img"},
+				{ID: "vol0", Path: "/dev/loop0"},
+				{Path: "/data.img"},
+				{ID: "empty", Path: ""},
+			},
+			wantDisks: []string{"path=/rootfs.img,id=rootfs", "path=/dev/loop0,id=vol0", "path=/data.img"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			ch := &CloudHypervisor{binary: CloudHypervisorBinary, binaryPath: testCHBinary}
+			out, err := ch.BuildExecCmd(types.ExecArgs{UnikernelPath: testKernelPath}, &fakeUnikernel{blockCli: tt.blockCli})
+			assert.NoError(t, err)
+
+			var disks []string
+			count := 0
+			for i, arg := range out {
+				if arg != "--disk" {
+					continue
+				}
+				count++
+				for _, v := range out[i+1:] {
+					if strings.HasPrefix(v, "--") {
+						break
+					}
+					disks = append(disks, v)
+				}
+			}
+			if tt.wantDisks == nil {
+				assert.Zero(t, count, "unexpected --disk in %v", out)
+				return
+			}
+			assert.Equal(t, 1, count, "--disk must appear once in %v", out)
+			assert.Equal(t, tt.wantDisks, disks)
+		})
+	}
+}
