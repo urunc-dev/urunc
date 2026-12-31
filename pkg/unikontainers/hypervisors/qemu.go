@@ -17,7 +17,9 @@ package hypervisors
 import (
 	"fmt"
 	"runtime"
+	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/urunc-dev/urunc/pkg/unikontainers/types"
 	"golang.org/x/sys/unix"
@@ -116,20 +118,17 @@ func (q *Qemu) BuildExecCmd(args types.ExecArgs, ukernel types.Unikernel) ([]str
 		netcli := ukernel.MonitorNetCli(args.Net.TapDev, args.Net.MAC)
 		if len(netcli) == 0 {
 			netdevArg := fmt.Sprintf("tap,id=net0,script=no,downscript=no,ifname=%s", args.Net.TapDev)
-			if q.vhost {
-				netdevArg += ",vhost=on"
-			}
-			exArgs = append(exArgs, "-netdev", netdevArg)
-
 			devType := "virtio-net-pci"
 			if runtime.GOARCH == "arm64" {
 				devType = "virtio-net-device"
 			}
 			netCliDev := fmt.Sprintf("%s,netdev=net0,host_mtu=%d,mac=%s", devType, args.Net.MTU, args.Net.MAC)
-			exArgs = append(exArgs, "-device", netCliDev)
-		} else {
-			exArgs = append(exArgs, netcli...)
+			netcli = []string{"-netdev", netdevArg, "-device", netCliDev}
 		}
+		if q.vhost {
+			netcli = withVhost(netcli)
+		}
+		exArgs = append(exArgs, netcli...)
 	} else {
 		exArgs = append(exArgs, "-nic", "none")
 	}
@@ -180,6 +179,19 @@ func (q *Qemu) BuildExecCmd(args types.ExecArgs, ukernel types.Unikernel) ([]str
 
 	exArgs = append(exArgs, "-append", args.Command)
 	return exArgs, nil
+}
+
+// withVhost returns a copy of the network arguments, with vhost-net enabled in
+// every tap network backend. The other backends do not support vhost-net.
+func withVhost(netcli []string) []string {
+	res := slices.Clone(netcli)
+	for i := 1; i < len(res); i++ {
+		if res[i-1] == "-netdev" && strings.HasPrefix(res[i], "tap,") {
+			res[i] += ",vhost=on"
+		}
+	}
+
+	return res
 }
 
 // PreExec performs pre-execution setup. QEMU has no special pre-exec requirements.

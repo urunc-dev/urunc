@@ -193,6 +193,32 @@ func TestQemuBuildExecCmd(t *testing.T) {
 			mustNotContain: []string{"-netdev tap"},
 		},
 		{
+			name:  "vhost on applies to the tap of a custom MonitorNetCli",
+			vhost: true,
+			args: types.ExecArgs{
+				UnikernelPath: testKernelPath,
+				Command:       testCommand,
+				Net:           types.NetDevParams{TapDev: "tap0"},
+			},
+			unikernel: &fakeUnikernel{netCli: []string{
+				"-device", "virtio-net-pci,netdev=net0", "-netdev", "tap,id=net0,ifname=tap0",
+			}},
+			mustContain:    []string{"-device virtio-net-pci,netdev=net0 -netdev tap,id=net0,ifname=tap0,vhost=on"},
+			mustNotContain: []string{"netdev=net0,vhost=on"},
+		},
+		{
+			name:  "vhost on leaves a custom non-tap backend as is",
+			vhost: true,
+			args: types.ExecArgs{
+				UnikernelPath: testKernelPath,
+				Command:       testCommand,
+				Net:           types.NetDevParams{TapDev: "tap0"},
+			},
+			unikernel:      &fakeUnikernel{netCli: []string{"-netdev", "user,id=net0"}},
+			mustContain:    []string{"-netdev user,id=net0"},
+			mustNotContain: []string{"vhost=on"},
+		},
+		{
 			name: "InitrdPath renders -initrd",
 			args: types.ExecArgs{
 				UnikernelPath: testKernelPath,
