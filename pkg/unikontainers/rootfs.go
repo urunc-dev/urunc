@@ -416,10 +416,14 @@ func changeRoot(rootfsDir string, pivot bool) error {
 	return nil
 }
 
+// vhostNetDevPath is the device of the vhost-net kernel module.
+const vhostNetDevPath = "/dev/vhost-net"
+
 // getMonitorDevices returns the devices which are needed for the execution of
 // the monitor process. needsTUN is false for a monitor that never creates a
-// tap device.
-func getMonitorDevices(needsKVM bool, needsTUN bool) ([]specs.LinuxDevice, error) {
+// tap device. needsVhost is true for a monitor that hands the traffic of its tap
+// device to vhost-net.
+func getMonitorDevices(needsKVM bool, needsTUN bool, needsVhost bool) ([]specs.LinuxDevice, error) {
 	nullDev, err := deviceFromHost("/dev/null")
 	if err != nil {
 		return nil, fmt.Errorf("could not get host device /dev/null: %w", err)
@@ -456,6 +460,16 @@ func getMonitorDevices(needsKVM bool, needsTUN bool) ([]specs.LinuxDevice, error
 			return nil, fmt.Errorf("could not get host device /dev/kvm: %w", err)
 		}
 		devices = append(devices, kvmDev)
+	}
+
+	// vhost-net is used only if the configuration asks for it, so fail early
+	// if the host does not have it, instead of letting the monitor exit.
+	if needsVhost {
+		vhostDev, err := deviceFromHost(vhostNetDevPath)
+		if err != nil {
+			return nil, fmt.Errorf("vhost is enabled, but could not get host device %s: %w", vhostNetDevPath, err)
+		}
+		devices = append(devices, vhostDev)
 	}
 
 	return devices, nil

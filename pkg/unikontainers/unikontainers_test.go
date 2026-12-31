@@ -191,6 +191,11 @@ func (hvtVMM) UsesKVM() bool               { return false }
 func (hvtVMM) UsesTUNTAP() bool            { return false }
 func (hvtVMM) SupportsControlSocket() bool { return false }
 
+// tapVMM is a monitor like hvtVMM, but with a tap.
+type tapVMM struct{ hvtVMM }
+
+func (tapVMM) UsesTUNTAP() bool { return true }
+
 // socketVMM is a monitor like hvtVMM, but with a control socket.
 type socketVMM struct{ hvtVMM }
 

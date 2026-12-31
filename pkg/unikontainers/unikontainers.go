@@ -476,7 +476,9 @@ func getMonitorResources(rfs rootfsBuilder, vmm types.VMM, vmmType hypervisors.V
 	// Whether the monitor gets a tap is decided here, once, for its devices
 	// and for its capabilities.
 	res.TUNTAP = vmm.UsesTUNTAP()
-	res.Devices, err = getMonitorDevices(vmm.UsesKVM(), res.TUNTAP)
+	// Only Qemu honors the vhost option.
+	needsVhost := vmmType == hypervisors.QemuVmm && res.TUNTAP && monCfg.Vhost
+	res.Devices, err = getMonitorDevices(vmm.UsesKVM(), res.TUNTAP, needsVhost)
 	if err != nil {
 		return res, fmt.Errorf("failed to get host devices for monitor: %w", err)
 	}

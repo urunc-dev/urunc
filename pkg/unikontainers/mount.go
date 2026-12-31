@@ -44,7 +44,7 @@ var errSourceNotRegular = errors.New("the bind mount source is not a regular fil
 // setupDevices creates every device from the list inside monitor's rootfs
 func setupDevices(monRootfs string, devices []specs.LinuxDevice, needsTAP bool) error {
 	for _, dev := range devices {
-		if !needsTAP && dev.Path == "/dev/net/tun" {
+		if !needsTAP && (dev.Path == "/dev/net/tun" || dev.Path == vhostNetDevPath) {
 			continue
 		}
 		err := setupDev(monRootfs, dev)

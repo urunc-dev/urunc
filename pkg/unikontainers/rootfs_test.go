@@ -17,6 +17,7 @@ package unikontainers
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -233,7 +234,7 @@ func TestGetMonitorDevicesTUN(t *testing.T) {
 		return p
 	}
 
-	devs, err := getMonitorDevices(false, false)
+	devs, err := getMonitorDevices(false, false, false)
 	require.NoError(t, err)
 	assert.NotContains(t, paths(devs), "/dev/net/tun")
 	assert.Contains(t, paths(devs), "/dev/null")
@@ -241,9 +242,43 @@ func TestGetMonitorDevicesTUN(t *testing.T) {
 	if _, err := os.Stat("/dev/net/tun"); err != nil {
 		t.Skip("no /dev/net/tun on this host")
 	}
-	devs, err = getMonitorDevices(false, true)
+	devs, err = getMonitorDevices(false, true, false)
 	require.NoError(t, err)
 	assert.Contains(t, paths(devs), "/dev/net/tun")
+}
+
+// Only Qemu gets /dev/vhost-net, and only if its configuration enables vhost.
+func TestGetMonitorResourcesVhost(t *testing.T) {
+	t.Parallel()
+
+	hasVhost := func(vmmType hypervisors.VmmType, vmm types.VMM, vhost bool) (bool, error) {
+		cfg := types.MonitorConfig{Vhost: vhost}
+		res, err := getMonitorResources(noRootfs{containerRootfsPath: t.TempDir()}, vmm, vmmType, cfg, nil)
+		return slices.ContainsFunc(res.Devices, func(d specs.LinuxDevice) bool {
+			return d.Path == vhostNetDevPath
+		}), err
+	}
+
+	got, err := hasVhost(hypervisors.QemuVmm, tapVMM{}, false)
+	require.NoError(t, err)
+	assert.False(t, got, "vhost is disabled")
+
+	got, err = hasVhost(hypervisors.HvtVmm, tapVMM{}, true)
+	require.NoError(t, err)
+	assert.False(t, got, "only Qemu honors vhost")
+
+	got, err = hasVhost(hypervisors.QemuVmm, hvtVMM{}, true)
+	require.NoError(t, err)
+	assert.False(t, got, "a monitor without a tap has no use for vhost-net")
+
+	got, err = hasVhost(hypervisors.QemuVmm, tapVMM{}, true)
+	if _, statErr := os.Stat(vhostNetDevPath); statErr != nil {
+		require.ErrorIs(t, err, os.ErrNotExist)
+		require.ErrorContains(t, err, "vhost is enabled")
+		return
+	}
+	require.NoError(t, err)
+	assert.True(t, got, "vhost is enabled")
 }
 
 // The host libraries reach the monitor rootfs only as listed in the
