@@ -122,3 +122,68 @@ func TestLinuxUrunitLongArgs(t *testing.T) {
 	require.NoError(t, err)
 	assert.True(t, strings.HasSuffix(cmd, " init=/urunit"), "unexpected command line: %s", cmd)
 }
+
+// TestIsIPInSubnet covers whether the gateway is in the subnet of the
+// container IP. When it is not, the guest needs URUNIT_DEFROUTE to add
+// the default route itself.
+func TestIsIPInSubnet(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name     string
+		net      LinuxNet
+		expected bool
+	}{
+		{name: "same /24", net: LinuxNet{Address: "10.0.0.2", Gateway: "10.0.0.1", Mask: "255.255.255.0"}, expected: true},
+		{name: "same /16", net: LinuxNet{Address: "10.0.1.2", Gateway: "10.0.0.1", Mask: "255.255.0.0"}, expected: true},
+		{name: "different /24", net: LinuxNet{Address: "10.0.1.2", Gateway: "10.0.0.1", Mask: "255.255.255.0"}, expected: false},
+		{name: "other side of a /25", net: LinuxNet{Address: "192.168.1.130", Gateway: "192.168.1.1", Mask: "255.255.255.128"}, expected: false},
+		{name: "link-local gateway of a /32", net: LinuxNet{Address: "10.244.1.5", Gateway: "169.254.1.1", Mask: "255.255.255.255"}, expected: false},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			assert.Equal(t, tc.expected, IsIPInSubnet(tc.net))
+		})
+	}
+}
+
+// TestLinuxCommandStringDefaultRoute checks that the command line asks
+// urunit for the default route only when the gateway is outside the subnet.
+func TestLinuxCommandStringDefaultRoute(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name        string
+		gateway     string
+		mask        string
+		expectRoute bool
+	}{
+		{name: "gateway in the subnet", gateway: "10.0.0.1", mask: "255.255.255.0", expectRoute: false},
+		{name: "gateway outside the subnet", gateway: "169.254.1.1", mask: "255.255.255.255", expectRoute: true},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			l := &Linux{}
+			require.NoError(t, l.Init(types.UnikernelParams{
+				CmdLine: []string{"/bin/sh"},
+				Net: types.NetDevParams{
+					IP:      "10.0.0.2",
+					Gateway: tc.gateway,
+					Mask:    tc.mask,
+				},
+			}))
+			cmd, err := l.CommandString()
+			require.NoError(t, err)
+			if tc.expectRoute {
+				assert.Contains(t, cmd, "URUNIT_DEFROUTE=1")
+			} else {
+				assert.NotContains(t, cmd, "URUNIT_DEFROUTE")
+			}
+		})
+	}
+}
