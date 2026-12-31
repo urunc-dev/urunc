@@ -154,7 +154,7 @@ func (ch *CloudHypervisor) BuildExecCmd(args types.ExecArgs, ukernel types.Unike
 
 	switch args.Sharedfs.Type {
 	case "virtiofs":
-		exArgs = append(exArgs, "--fs", "tag=fs0,socket=/tmp/vhostqemu")
+		exArgs = append(exArgs, "--fs", "tag=fs0,socket="+virtiofsSocketPath)
 	default:
 		// No shared filesystem
 	}
@@ -176,7 +176,8 @@ func (ch *CloudHypervisor) BuildExecCmd(args types.ExecArgs, ukernel types.Unike
 	return exArgs, nil
 }
 
-// PreExec performs pre-execution setup. Cloud Hypervisor has no special pre-exec requirements.
-func (ch *CloudHypervisor) PreExec(_ types.ExecArgs) error {
-	return nil
+// PreExec waits for the virtiofs socket when the guest rootfs is shared that way.
+// virtiofsd is started just before Cloud Hypervisor, and the monitor connects once.
+func (ch *CloudHypervisor) PreExec(args types.ExecArgs) error {
+	return waitForVirtiofsSocket(args.Sharedfs.Type)
 }
