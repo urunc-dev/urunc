@@ -15,6 +15,9 @@
 package hypervisors
 
 import (
+	"encoding/json"
+	"os"
+	"slices"
 	"strings"
 	"testing"
 
@@ -74,6 +77,58 @@ func TestFirecrackerBuildExecCmdSocket(t *testing.T) {
 			}
 			for _, notWant := range tt.mustNotContain {
 				assert.NotContains(t, joined, notWant, "expected %q to be absent", notWant)
+			}
+		})
+	}
+}
+
+// TestFirecrackerBuildExecCmdVSock verifies the generated config contains a
+// vsock device only when vAccel over vsock is requested.
+func TestFirecrackerBuildExecCmdVSock(t *testing.T) {
+	// Not parallel: BuildExecCmd writes the config to a fixed path in /tmp.
+	tests := []struct {
+		name      string
+		args      types.ExecArgs
+		wantVSock bool
+	}{
+		{
+			name: "no vAccel omits the vsock device",
+			args: types.ExecArgs{
+				UnikernelPath: testKernelPath,
+				Command:       testCommand,
+			},
+			wantVSock: false,
+		},
+		{
+			name: "vAccel over vsock adds the vsock device",
+			args: types.ExecArgs{
+				UnikernelPath: testKernelPath,
+				Command:       testCommand,
+				VAccelType:    "vsock",
+				VSockDevID:    42,
+				VSockDevPath:  "/run/vaccel",
+			},
+			wantVSock: true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			fc := &Firecracker{binary: FirecrackerBinary, binaryPath: testFCBinary}
+			out, err := fc.BuildExecCmd(tt.args, &fakeUnikernel{})
+			assert.NoError(t, err)
+
+			i := slices.Index(out, "--config-file")
+			assert.True(t, i >= 0 && i+1 < len(out), "missing --config-file in %v", out)
+			data, err := os.ReadFile(out[i+1])
+			assert.NoError(t, err)
+			var cfg map[string]json.RawMessage
+			assert.NoError(t, json.Unmarshal(data, &cfg))
+
+			vsock, ok := cfg["vsock"]
+			assert.Equal(t, tt.wantVSock, ok, "config: %s", data)
+			if tt.wantVSock {
+				assert.JSONEq(t, `{"guest_cid":42,"uds_path":"/run/vaccel/vaccel.sock","vsock_id":"root"}`, string(vsock))
 			}
 		})
 	}
