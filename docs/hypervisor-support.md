@@ -126,10 +126,13 @@ commands:
 ARCH="$(uname -m)"
 VERSION="v[[ versions.firecracker ]]"
 release_url="https://github.com/firecracker-microvm/firecracker/releases"
-curl -L ${release_url}/download/${VERSION}/firecracker-${VERSION}-${ARCH}.tgz | tar -xz
-# Rename the binary to "firecracker"
-sudo mv release-${VERSION}-$(uname -m)/firecracker-${VERSION}-${ARCH} /usr/local/bin/firecracker
-rm -fr release-${VERSION}-$(uname -m)
+ARCHIVE="firecracker-${VERSION}-${ARCH}.tgz"
+curl -fsSL ${release_url}/download/${VERSION}/${ARCHIVE} -o ${ARCHIVE}
+# Verify the archive, and rename the binary to "firecracker"
+curl -fsSL ${release_url}/download/${VERSION}/${ARCHIVE}.sha256.txt | sha256sum -c && \
+  tar --no-same-owner -xzf ${ARCHIVE} && \
+  sudo install -m 755 release-${VERSION}-${ARCH}/firecracker-${VERSION}-${ARCH} /usr/local/bin/firecracker
+rm -fr release-${VERSION}-${ARCH} ${ARCHIVE}
 ```
 
 It is important to note that `urunc` expects to find the `firecracker` binary
@@ -183,15 +186,19 @@ minimal overhead.
 
 Cloud Hypervisor can be installed by downloading a pre-built binary from the
 [releases page](https://github.com/cloud-hypervisor/cloud-hypervisor/releases).
+The commands read its SHA-256 checksum from the GitHub API with `jq`:
 
 /// tab | x86_64
 
 ```bash
 VERSION="v[[ versions.clh ]]"
-release_url="https://github.com/cloud-hypervisor/cloud-hypervisor/releases"
-curl -L ${release_url}/download/${VERSION}/cloud-hypervisor-static -o cloud-hypervisor
-chmod +x cloud-hypervisor
-sudo mv cloud-hypervisor /usr/local/bin/
+release_url="https://api.github.com/repos/cloud-hypervisor/cloud-hypervisor/releases/tags/${VERSION}"
+ASSET=$(wget -qO- "${release_url}" | jq -c --arg name "cloud-hypervisor-static" '.assets[] | select(.name == $name)')
+DIGEST=$(echo "${ASSET}" | jq -r .digest)
+wget -qO cloud-hypervisor "$(echo "${ASSET}" | jq -r .browser_download_url)"
+echo "${DIGEST#sha256:}  cloud-hypervisor" | sha256sum -c && \
+  sudo install -m 755 cloud-hypervisor /usr/local/bin/cloud-hypervisor
+rm cloud-hypervisor
 ```
 
 ///
@@ -200,10 +207,13 @@ sudo mv cloud-hypervisor /usr/local/bin/
 
 ```bash
 VERSION="v[[ versions.clh ]]"
-release_url="https://github.com/cloud-hypervisor/cloud-hypervisor/releases"
-curl -L ${release_url}/download/${VERSION}/cloud-hypervisor-static-aarch64 -o cloud-hypervisor
-chmod +x cloud-hypervisor
-sudo mv cloud-hypervisor /usr/local/bin/
+release_url="https://api.github.com/repos/cloud-hypervisor/cloud-hypervisor/releases/tags/${VERSION}"
+ASSET=$(wget -qO- "${release_url}" | jq -c --arg name "cloud-hypervisor-static-aarch64" '.assets[] | select(.name == $name)')
+DIGEST=$(echo "${ASSET}" | jq -r .digest)
+wget -qO cloud-hypervisor "$(echo "${ASSET}" | jq -r .browser_download_url)"
+echo "${DIGEST#sha256:}  cloud-hypervisor" | sha256sum -c && \
+  sudo install -m 755 cloud-hypervisor /usr/local/bin/cloud-hypervisor
+rm cloud-hypervisor
 ```
 
 ///
@@ -328,7 +338,11 @@ x86_64 and aarch64 Linux:
 ARCH="$(uname -m)"
 VERSION="v[[ versions["hyperlight-unikraft"] ]]"
 release_url="https://github.com/hyperlight-dev/hyperlight-unikraft/releases"
-curl -fsSL "${release_url}/download/${VERSION}/hluk-${VERSION}-${ARCH}-unknown-linux-musl.tar.gz" | tar -xz
+ARCHIVE="hluk-${VERSION}-${ARCH}-unknown-linux-musl.tar.gz"
+curl -fsSL ${release_url}/download/${VERSION}/${ARCHIVE} -o ${ARCHIVE}
+curl -fsSL ${release_url}/download/${VERSION}/SHA256SUMS | grep " ${ARCHIVE}\$" | sha256sum -c && \
+  tar --no-same-owner -xzf ${ARCHIVE}
+rm -f ${ARCHIVE}
 ```
 
 We recommend this static (musl) build of `hluk` for use with `urunc`.
