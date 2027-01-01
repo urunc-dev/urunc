@@ -42,6 +42,13 @@ spec:
                   fieldPath: spec.nodeName
           securityContext:
             privileged: true
+          volumeMounts:
+            - name: host
+              mountPath: /host/
+      volumes:
+        - name: host
+          hostPath:
+            path: /
   updateStrategy:
     rollingUpdate:
       maxUnavailable: 1
