@@ -15,10 +15,14 @@
 package hypervisors
 
 import (
+	"encoding/json"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"github.com/urunc-dev/urunc/pkg/unikontainers/types"
 )
 
@@ -77,4 +81,37 @@ func TestFirecrackerBuildExecCmdSocket(t *testing.T) {
 			}
 		})
 	}
+}
+
+// TestFirecrackerBuildExecCmdDriveReadOnly verifies that BuildExecCmd
+// propagates MonitorBlockArgs.IsRO to FirecrackerDrive.IsRO in fc.json.
+func TestFirecrackerBuildExecCmdDriveReadOnly(t *testing.T) {
+	fc := &Firecracker{binary: FirecrackerBinary, binaryPath: testFCBinary}
+	uk := &fakeUnikernel{
+		blockCli: []types.MonitorBlockArgs{
+			{ID: "rootfs", Path: "/rootfs.ufs", IsRO: false},
+			{ID: "FC_URUNIT_CONFIG", Path: "/urunit.conf", IsRO: true},
+		},
+	}
+
+	_, err := fc.BuildExecCmd(types.ExecArgs{
+		UnikernelPath: testKernelPath,
+		Command:       testCommand,
+	}, uk)
+	require.NoError(t, err)
+
+	data, err := os.ReadFile(filepath.Join("/tmp/", FCJsonFilename))
+	require.NoError(t, err)
+
+	var cfg FirecrackerConfig
+	require.NoError(t, json.Unmarshal(data, &cfg))
+	require.Len(t, cfg.Drives, 2)
+
+	assert.Equal(t, "rootfs", cfg.Drives[0].DriveID)
+	assert.False(t, cfg.Drives[0].IsRO)
+	assert.True(t, cfg.Drives[0].IsRootDev)
+
+	assert.Equal(t, "FC_URUNIT_CONFIG", cfg.Drives[1].DriveID)
+	assert.True(t, cfg.Drives[1].IsRO)
+	assert.False(t, cfg.Drives[1].IsRootDev)
 }

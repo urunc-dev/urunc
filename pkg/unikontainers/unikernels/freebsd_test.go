@@ -138,9 +138,12 @@ func TestFreeBSDMonitorBlockCli(t *testing.T) {
 	require.Len(t, fcArgs, 3)
 	assert.Equal(t, "FCrootfs", fcArgs[0].ID)
 	assert.Equal(t, "/rootfs.ufs", fcArgs[0].Path)
+	assert.False(t, fcArgs[0].IsRO)
 	assert.Equal(t, "FCvol0", fcArgs[1].ID)
+	assert.False(t, fcArgs[1].IsRO)
 	assert.Equal(t, "FC_URUNIT_CONFIG", fcArgs[2].ID)
 	assert.Equal(t, urunitConfPath, fcArgs[2].Path)
+	assert.True(t, fcArgs[2].IsRO)
 
 	// Plain init: no config drive, just rootfs + volume.
 	fcPlain := &FreeBSD{Monitor: "firecracker", Block: blocks}
@@ -164,7 +167,7 @@ func TestFreeBSDMonitorBlockCli(t *testing.T) {
 	}, qemuArgs[0].ExactArgs)
 	assert.Equal(t, []string{
 		"-device", "virtio-blk-device,serial=urunit,drive=urunit",
-		"-drive", "format=raw,if=none,id=urunit,file=/urunit.conf",
+		"-drive", "format=raw,if=none,id=urunit,file=/urunit.conf,readonly=on",
 	}, qemuArgs[2].ExactArgs)
 
 	other := &FreeBSD{Monitor: "cloud-hypervisor", WithUrunit: true, Block: blocks}
@@ -186,7 +189,7 @@ func TestFreeBSDMonitorBlockCli(t *testing.T) {
 	}, nineArgs[0].ExactArgs)
 	assert.Equal(t, []string{
 		"-device", "virtio-blk-device,serial=urunit,drive=urunit",
-		"-drive", "format=raw,if=none,id=urunit,file=/urunit.conf",
+		"-drive", "format=raw,if=none,id=urunit,file=/urunit.conf,readonly=on",
 	}, nineArgs[1].ExactArgs)
 }
 

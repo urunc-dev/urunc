@@ -149,6 +149,7 @@ type MonitorBlockArgs struct {
 	ID        string
 	Path      string
 	ExactArgs []string
+	IsRO      bool
 }
 
 // ExtraBinConfig struct is used to hold specific configuration for extra binaries
