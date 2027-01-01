@@ -21,16 +21,10 @@ import (
 
 var _ = Describe("Ctr", Ordered, ContinueOnFailure, func() {
 	var tool *ctrInfo
+	images := testImages{tool: testCtr}
 
-	BeforeAll(func() {
-		cases := ctrTestCases()
-		images := getTestImages(cases)
-		err := pullAllImages(testCtr, images)
-		Expect(err).NotTo(HaveOccurred(), "Failed to pull ctr images")
-
-		DeferCleanup(func() {
-			removeAllImages(testCtr, images)
-		})
+	AfterAll(func() {
+		images.removeAll()
 	})
 
 	BeforeEach(func() {
@@ -46,6 +40,7 @@ var _ = Describe("Ctr", Ordered, ContinueOnFailure, func() {
 	DescribeTable("unikernel containers",
 		func(tc containerTestArgs) {
 			skipMissingVolumes(tc)
+			Expect(images.pull(tc.Image)).To(Succeed())
 			tool = newCtrTool(tc)
 			runForegroundTest(tool, tc)
 		},

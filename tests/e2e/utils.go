@@ -20,6 +20,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -32,36 +33,35 @@ const (
 	pullRetryDelay = 2 * time.Second
 )
 
-func getTestImages(cases []containerTestArgs) []string {
-	unique := make(map[string]struct{})
-	for _, tc := range cases {
-		unique[tc.Image] = struct{}{}
-	}
-
-	images := make([]string, 0, len(unique))
-	for img := range unique {
-		images = append(images, img)
-	}
-	return images
+// testImages pulls the images of the test cases on demand, so that only the
+// images of the test cases that actually run get pulled.
+type testImages struct {
+	tool   string
+	pulled []string
 }
 
-func pullAllImages(testFunc string, images []string) error {
-	for _, image := range images {
-		log.Printf("Pulling image: %s", image)
-		if err := pullImageWithRetry(testFunc, image); err != nil {
-			return fmt.Errorf("failed to pull %s: %w", image, err)
-		}
+// pull pulls the image, unless a previous test case has already pulled it.
+func (t *testImages) pull(image string) error {
+	if slices.Contains(t.pulled, image) {
+		return nil
 	}
+	log.Printf("Pulling image: %s", image)
+	if err := pullImageWithRetry(t.tool, image); err != nil {
+		return err
+	}
+	t.pulled = append(t.pulled, image)
 	return nil
 }
 
-func removeAllImages(testFunc string, images []string) {
-	for _, image := range images {
+// removeAll removes all the images that pull has pulled.
+func (t *testImages) removeAll() {
+	for _, image := range t.pulled {
 		log.Printf("Removing image: %s", image)
-		if err := removeImageForTest(testFunc, image); err != nil {
+		if err := removeImageForTest(t.tool, image); err != nil {
 			log.Printf("Warning: failed to remove %s: %v", image, err)
 		}
 	}
+	t.pulled = nil
 }
 
 func pullImageWithRetry(testFunc string, image string) error {

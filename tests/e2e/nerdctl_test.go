@@ -21,16 +21,10 @@ import (
 
 var _ = Describe("Nerdctl", Ordered, ContinueOnFailure, func() {
 	var tool *nerdctlInfo
+	images := testImages{tool: testNerdctl}
 
-	BeforeAll(func() {
-		cases := nerdctlTestCases()
-		images := getTestImages(cases)
-		err := pullAllImages(testNerdctl, images)
-		Expect(err).NotTo(HaveOccurred(), "Failed to pull nerdctl images")
-
-		DeferCleanup(func() {
-			removeAllImages(testNerdctl, images)
-		})
+	AfterAll(func() {
+		images.removeAll()
 	})
 
 	BeforeEach(func() {
@@ -47,6 +41,7 @@ var _ = Describe("Nerdctl", Ordered, ContinueOnFailure, func() {
 		DescribeTable("unikernel containers",
 			func(tc containerTestArgs) {
 				skipMissingVolumes(tc)
+				Expect(images.pull(tc.Image)).To(Succeed())
 				tool = newNerdctlTool(tc)
 				runForegroundTest(tool, tc)
 			},
@@ -58,6 +53,7 @@ var _ = Describe("Nerdctl", Ordered, ContinueOnFailure, func() {
 		DescribeTable("unikernel containers",
 			func(tc containerTestArgs) {
 				skipMissingVolumes(tc)
+				Expect(images.pull(tc.Image)).To(Succeed())
 				tool = newNerdctlTool(tc)
 				runDetachedTest(tool, tc)
 			},

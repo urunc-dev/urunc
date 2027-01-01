@@ -21,16 +21,10 @@ import (
 
 var _ = Describe("Crictl", Ordered, ContinueOnFailure, func() {
 	var tool *crictlInfo
+	images := testImages{tool: testCrictl}
 
-	BeforeAll(func() {
-		cases := crictlTestCases()
-		images := getTestImages(cases)
-		err := pullAllImages(testCrictl, images)
-		Expect(err).NotTo(HaveOccurred(), "Failed to pull crictl images")
-
-		DeferCleanup(func() {
-			removeAllImages(testCrictl, images)
-		})
+	AfterAll(func() {
+		images.removeAll()
 	})
 
 	BeforeEach(func() {
@@ -46,6 +40,7 @@ var _ = Describe("Crictl", Ordered, ContinueOnFailure, func() {
 	DescribeTable("unikernel containers",
 		func(tc containerTestArgs) {
 			skipMissingVolumes(tc)
+			Expect(images.pull(tc.Image)).To(Succeed())
 			tool = newCrictlTool(tc)
 
 			By("Creating pod")

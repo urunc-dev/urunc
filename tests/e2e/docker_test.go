@@ -21,16 +21,10 @@ import (
 
 var _ = Describe("Docker", Ordered, ContinueOnFailure, func() {
 	var tool *dockerInfo
+	images := testImages{tool: testDocker}
 
-	BeforeAll(func() {
-		cases := dockerTestCases()
-		images := getTestImages(cases)
-		err := pullAllImages(testDocker, images)
-		Expect(err).NotTo(HaveOccurred(), "Failed to pull docker images")
-
-		DeferCleanup(func() {
-			removeAllImages(testDocker, images)
-		})
+	AfterAll(func() {
+		images.removeAll()
 	})
 
 	BeforeEach(func() {
@@ -46,6 +40,7 @@ var _ = Describe("Docker", Ordered, ContinueOnFailure, func() {
 	DescribeTable("unikernel containers",
 		func(tc containerTestArgs) {
 			skipMissingVolumes(tc)
+			Expect(images.pull(tc.Image)).To(Succeed())
 			tool = newDockerTool(tc)
 			runDetachedTest(tool, tc)
 		},
