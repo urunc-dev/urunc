@@ -69,6 +69,12 @@ func checkArgs(cmd *cli.Command, expected, checkType int) error {
 	return nil
 }
 
+const (
+	defaultUruncRootDir = "/run/urunc"
+	defaultRuncRootDir  = "/run/runc"
+	stateFileName       = "state.json"
+)
+
 func getUnikontainer(cmd *cli.Command) (*unikontainers.Unikontainer, error) {
 	containerID := cmd.Args().First()
 	if err := validateID(containerID); err != nil {
@@ -81,7 +87,9 @@ func getUnikontainer(cmd *cli.Command) (*unikontainers.Unikontainer, error) {
 	// get Unikontainer data from state.json
 	unikontainer, err := unikontainers.Get(containerID, rootDir)
 	if err != nil {
-		if errors.Is(err, unikontainers.ErrNotUnikernel) {
+		if errors.Is(err, unikontainers.ErrNotUnikernel) ||
+			(errors.Is(err, os.ErrNotExist) &&
+				shouldFallbackToRunc(rootDir, containerID, os.Getenv("XDG_RUNTIME_DIR"), ShouldHonorXDGRuntimeDir())) {
 			// Exec runc to handle non unikernel containers
 			// It should never return
 			err = runcExec()
@@ -91,6 +99,52 @@ func getUnikontainer(cmd *cli.Command) (*unikontainers.Unikontainer, error) {
 	}
 
 	return unikontainer, nil
+}
+
+// defaultRuntimeRoot returns the default state root directory for runtimeName
+// (e.g. "urunc" or "runc"), honoring XDG_RUNTIME_DIR when requested.
+func defaultRuntimeRoot(runtimeName string, xdgRuntimeDir string, honorXDG bool) string {
+	if xdgRuntimeDir != "" && honorXDG {
+		return filepath.Join(xdgRuntimeDir, runtimeName)
+	}
+	if runtimeName == "runc" {
+		return defaultRuncRootDir
+	}
+	return defaultUruncRootDir
+}
+
+// hasContainerState reports whether state.json exists as a regular file under
+// rootDir/containerID.
+func hasContainerState(rootDir string, containerID string) bool {
+	info, err := os.Stat(filepath.Join(rootDir, containerID, stateFileName))
+	return err == nil && info.Mode().IsRegular()
+}
+
+// shouldFallbackToRunc reports whether a missing state in rootDir should be
+// handed over to runc. When urunc is invoked without --root and hands a
+// non-unikernel create to runc, runc stores the container's state under its
+// own default root instead of urunc's. Fall back to runc only when urunc is
+// using its default root, has no state of its own for containerID, and runc
+// has state for containerID in its corresponding default root.
+func shouldFallbackToRunc(rootDir string, containerID string, xdgRuntimeDir string, honorXDG bool) bool {
+	uruncRoot := defaultRuntimeRoot("urunc", xdgRuntimeDir, honorXDG)
+	absUruncRoot, err := filepath.Abs(uruncRoot)
+	if err == nil {
+		uruncRoot = absUruncRoot
+	}
+	absRootDir, err := filepath.Abs(rootDir)
+	if err == nil {
+		rootDir = absRootDir
+	}
+	if rootDir != uruncRoot {
+		return false
+	}
+	if hasContainerState(rootDir, containerID) {
+		return false
+	}
+
+	runcRoot := defaultRuntimeRoot("runc", xdgRuntimeDir, honorXDG)
+	return hasContainerState(runcRoot, containerID)
 }
 
 func runcExec() error {
