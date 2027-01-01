@@ -58,9 +58,13 @@ by running the:
 - all unit tests: `sudo make unittest` and
 
 - end-to-end tests: `sudo make e2etest`, which uses `nerdctl`, `ctr`, `crictl`
-
   and `docker`. The tests of a single tool run with the respective target, e.g.
   `sudo make test_nerdctl`.
+
+Images pulled by end-to-end tests are removed by default. To keep them, set
+`URUNC_E2E_TEST_KEEP_IMAGES=1` when running any end-to-end target, for example
+`sudo make test_nerdctl URUNC_E2E_TEST_KEEP_IMAGES=1` or
+`sudo make e2etest URUNC_E2E_TEST_KEEP_IMAGES=1`.
 
 !!! note
     When running `make` commands for `urunc` that will use go (i.e. build,

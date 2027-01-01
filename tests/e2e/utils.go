@@ -64,6 +64,15 @@ func removeAllImages(testFunc string, images []string) {
 	}
 }
 
+func cleanupTestImages(testFunc string, images []string) {
+	if os.Getenv(keepImagesEnv) == "1" {
+		log.Printf("%s=1: skipping image cleanup", keepImagesEnv)
+		return
+	}
+
+	removeAllImages(testFunc, images)
+}
+
 func pullImageWithRetry(testFunc string, image string) error {
 	var err error
 	for i := 0; i < maxPullRetries; i++ {
