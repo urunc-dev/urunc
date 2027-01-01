@@ -106,3 +106,15 @@ func TestVMMFactoryNonQemuIgnoresVhost(t *testing.T) {
 	_, ok = vmm.(*HVI)
 	assert.True(t, ok, "factory should return *HVI")
 }
+
+func TestIsSupported(t *testing.T) {
+	t.Parallel()
+
+	for vmmType := range vmmFactories {
+		assert.True(t, IsSupported(string(vmmType)), vmmType)
+	}
+	assert.True(t, IsSupported(string(HedgeVmm)))
+	assert.True(t, IsSupported(string(HviVmm)))
+	assert.False(t, IsSupported("unknown"))
+	assert.False(t, IsSupported(""))
+}

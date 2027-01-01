@@ -24,6 +24,7 @@ import (
 	"strings"
 
 	"github.com/BurntSushi/toml"
+	"github.com/urunc-dev/urunc/pkg/unikontainers/hypervisors"
 	"github.com/urunc-dev/urunc/pkg/unikontainers/types"
 )
 
@@ -196,6 +197,14 @@ func LoadUruncConfig(path string) (*UruncConfig, error) {
 		// The defaults would silently replace every field of the file.
 		return nil, fmt.Errorf("failed to load urunc config from %s: %w", path, err)
 	}
+	// The decoder skips the keys that urunc does not know, e.g. a typo.
+	for _, key := range md.Undecoded() {
+		// data_path is an error below.
+		if len(key) == 3 && key[0] == "monitors" && key[2] == "data_path" {
+			continue
+		}
+		uniklog.Warnf("Unknown key %q in urunc config %s is ignored.", key.String(), path)
+	}
 	// Decoding a partially-specified [monitors.<name>] section (e.g. one that
 	// only sets path) zeroes the fields absent from the file, dropping
 	// the seeded defaults. Re-apply them for any zero value.
@@ -203,6 +212,9 @@ func LoadUruncConfig(path string) (*UruncConfig, error) {
 	// single error reports all of them.
 	var errs []error
 	for name, mon := range cfg.Monitors {
+		if !hypervisors.IsSupported(name) {
+			uniklog.Warnf("Unknown monitor %q in urunc config %s is never used.", name, path)
+		}
 		if mon.DefaultMemoryMB == 0 {
 			mon.DefaultMemoryMB = defaultMonitorMemoryMB
 		}

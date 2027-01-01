@@ -80,6 +80,13 @@ var vmmFactories = map[VmmType]VMMFactory{
 	},
 }
 
+// IsSupported reports whether urunc supports the monitor name, as used in the
+// [monitors.<name>] section of the urunc config.
+func IsSupported(name string) bool {
+	_, ok := vmmFactories[VmmType(name)]
+	return ok || VmmType(name) == HedgeVmm
+}
+
 func NewVMM(vmmType VmmType, monitors map[string]types.MonitorConfig) (vmm types.VMM, err error) {
 	defer func() {
 		if err != nil {
