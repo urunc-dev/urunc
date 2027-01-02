@@ -21,7 +21,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -36,6 +35,7 @@ import (
 	pathrs "github.com/cyphar/filepath-securejoin/pathrs-lite"
 	"github.com/opencontainers/runtime-spec/specs-go"
 	"github.com/urunc-dev/urunc/internal/constants"
+	"github.com/urunc-dev/urunc/pkg/network/localdns"
 	"github.com/urunc-dev/urunc/pkg/unikontainers/internal/confinedfd"
 	"github.com/urunc-dev/urunc/pkg/unikontainers/types"
 )
@@ -55,7 +55,7 @@ const maxResolvConfSize = 64 << 10
 
 // monitorResources holds the chosen guest rootfs params, the mounts and devices
 // that must be replicated inside the monitor's rootfs, whether the monitor gets
-// a tap device, and the block parameters the guest needs.
+// a tap device, the block parameters and the DNS server the guest needs.
 type monitorResources struct {
 	Rootfs      types.RootfsParams     `json:"rootfs"`
 	Mounts      []specs.Mount          `json:"mounts"`
@@ -67,6 +67,11 @@ type monitorResources struct {
 	// StagedMounts holds the destination and the propagation options of
 	// each staged mount, in order.
 	StagedMounts []StagedMount `json:"stagedMounts,omitempty"`
+	// DNSServer is the DNS server of a guest on a tap, see guestDNS.
+	DNSServer string `json:"dnsServer,omitempty"`
+	// LocalDNS, if set, forwards the DNS queries of the guest to a resolver
+	// on the loopback of the container's network namespace.
+	LocalDNS *localdns.Config `json:"localDNS,omitempty"`
 }
 
 // saveMonitorResources stores the monitorResources passed as an argument in a JSON
@@ -455,12 +460,11 @@ func executeHook(hook specs.Hook, state []byte) error {
 // or false when there is none. Mounts apply in order, so the last one is the
 // file the container sees.
 func resolvConfMount(mounts []specs.Mount) (specs.Mount, bool) {
-	for i := len(mounts) - 1; i >= 0; i-- {
-		if filepath.Clean(mounts[i].Destination) == "/etc/resolv.conf" {
-			return mounts[i], true
-		}
+	i := resolvConfMountIndex(mounts)
+	if i < 0 {
+		return specs.Mount{}, false
 	}
-	return specs.Mount{}, false
+	return mounts[i], true
 }
 
 // readHostFile reads the start of a regular file of the host, such as the
@@ -486,30 +490,31 @@ func readHostFile(path string, limit int64) ([]byte, error) {
 	return io.ReadAll(io.LimitReader(f, limit))
 }
 
-func getDNSServer(mounts []specs.Mount) string {
+func resolvConfMountIndex(mounts []specs.Mount) int {
+	for i := len(mounts) - 1; i >= 0; i-- {
+		if filepath.Clean(mounts[i].Destination) == "/etc/resolv.conf" {
+			return i
+		}
+	}
+	return -1
+}
+
+func guestDNS(mounts []specs.Mount, dnsResolverIP string, canForward bool) (string, *localdns.Config) {
 	m, ok := resolvConfMount(mounts)
 	if !ok {
-		return ""
+		return "", nil
 	}
 	resolvConf := m.Source
 
 	data, err := readHostFile(resolvConf, maxResolvConfSize)
 	if err != nil {
 		uniklog.Warnf("Failed to read %s: %v", resolvConf, err)
-		return ""
+		return "", nil
 	}
 
-	for _, line := range strings.Split(string(data), "\n") {
-		fields := strings.Fields(line)
-		if len(fields) < 2 || fields[0] != "nameserver" {
-			continue
-		}
-		addr := net.ParseIP(fields[1])
-		if addr != nil && addr.To4() != nil && !addr.IsLoopback() {
-			return addr.String()
-		}
+	server, fwd := localdns.Detect(data, dnsResolverIP, canForward)
+	if server == "" {
+		uniklog.Warnf("no usable IPv4 nameserver found in %s; the guest will use the default DNS server", resolvConf)
 	}
-
-	uniklog.Warnf("no usable IPv4 nameserver found in %s; the guest will use the default DNS server", resolvConf)
-	return ""
+	return server, fwd
 }

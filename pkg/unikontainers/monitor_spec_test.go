@@ -129,12 +129,41 @@ func TestWriteMonitorSpec(t *testing.T) {
 				require.NoError(t, os.WriteFile(resolvConf, []byte("nameserver 1.1.1.1\n"), 0o600))
 				u.Spec.Mounts = []specs.Mount{{Destination: "/etc/resolv.conf", Source: resolvConf}}
 
-				err := u.writeMonitorSpec(rootfsParams, monitorResources{})
+				u.BaseDir = t.TempDir()
+
+				monRes := monitorResources{TUNTAP: true}
+				require.NoError(t, u.resolveDNS(&monRes))
+				err := u.writeMonitorSpec(rootfsParams, monRes)
 				require.NoError(t, err)
 
 				got := readMonitorSpecFile(t, monRootfs)
 				assert.Equal(t, tc.expectedDNS, got.DNSServer)
 			})
+		}
+	})
+
+	t.Run("forwards to a loopback nameserver only for guests that get a DNS server", func(t *testing.T) {
+		t.Parallel()
+		for unikernelType, expectedDNS := range map[string]string{
+			unikernels.MirageUnikernel:   "",
+			unikernels.UnikraftUnikernel: testGuestDNSIP,
+		} {
+			monRootfs := t.TempDir()
+			u, rootfsParams := newSpecUnikontainer(t, monRootfs)
+			u.BaseDir = t.TempDir()
+			u.State.Annotations[annotType] = unikernelType
+			u.Spec.Linux.Namespaces = []specs.LinuxNamespace{{Type: specs.NetworkNamespace}}
+			resolvConf := filepath.Join(t.TempDir(), "resolv.conf")
+			require.NoError(t, os.WriteFile(resolvConf, []byte("nameserver 127.0.0.11\nnameserver 1.1.1.1\n"), 0o600))
+			u.Spec.Mounts = []specs.Mount{{Destination: "/etc/resolv.conf", Source: resolvConf}}
+
+			monRes := monitorResources{TUNTAP: true}
+			require.NoError(t, u.resolveDNS(&monRes))
+			require.NoError(t, u.writeMonitorSpec(rootfsParams, monRes))
+
+			got := readMonitorSpecFile(t, monRootfs)
+			assert.Equal(t, expectedDNS, got.DNSServer, unikernelType)
+			assert.Equal(t, expectedDNS != "", got.LocalDNS != nil, unikernelType)
 		}
 	})
 
