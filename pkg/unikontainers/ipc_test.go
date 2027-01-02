@@ -19,6 +19,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -38,6 +39,34 @@ func TestGetUruncSockAddr(t *testing.T) {
 	expected := filepath.Join(containerDir, uruncSock)
 	result := getUruncSockAddr(containerDir)
 	assert.Equal(t, expected, result, "Expected %s, but got %s", expected, result)
+}
+
+func TestEnsureValidSockAddrBoundary(t *testing.T) {
+	// Linux sun_path holds 108 bytes including the trailing NUL, so the
+	// path itself can be at most 107 bytes.
+	maxValid := "/" + strings.Repeat("a", maxSockAddrLen-1)
+	assert.Len(t, maxValid, maxSockAddrLen)
+	assert.NoError(t, ensureValidSockAddr(maxValid))
+	assert.Error(t, ensureValidSockAddr(maxValid+"a"))
+}
+
+func TestSockDirFallsBackForLongPaths(t *testing.T) {
+	// A 10-character containerd namespace with a 64-character container ID
+	// produces a 108-byte reexec socket path in the state dir.
+	longBaseDir := "/run/containerd/runc/lab-hunt10/" + strings.Repeat("a", 64)
+	assert.Greater(t, len(filepath.Join(longBaseDir, reexecSock)), maxSockAddrLen)
+
+	dir := sockDir(longBaseDir)
+	assert.NotEqual(t, longBaseDir, dir)
+	assert.LessOrEqual(t, len(getReexecSockAddr(longBaseDir)), maxSockAddrLen)
+	assert.LessOrEqual(t, len(getUruncSockAddr(longBaseDir)), maxSockAddrLen)
+	assert.Equal(t, dir, sockDir(longBaseDir), "fallback directory must be deterministic")
+}
+
+func TestSockDirKeepsShortBaseDir(t *testing.T) {
+	baseDir := "/run/containerd/runc/k8s.io/" + strings.Repeat("b", 64)
+	assert.Equal(t, baseDir, sockDir(baseDir))
+	assert.Equal(t, filepath.Join(baseDir, reexecSock), getReexecSockAddr(baseDir))
 }
 
 func TestEnsureValidSockAddr(t *testing.T) {

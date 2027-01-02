@@ -15,6 +15,8 @@
 package unikontainers
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -51,18 +53,38 @@ const (
 	maxRetries               = 50
 	waitTime                 = 5 * time.Millisecond
 	FromReexec               = true
+	// maxSockAddrLen is the maximum length of a unix socket path on Linux.
+	// sun_path holds 108 bytes including the trailing NUL, so the path itself
+	// can be at most 107 bytes.
+	maxSockAddrLen = 107
 )
 
 func getSockAddr(dir string, name string) string {
 	return filepath.Join(dir, name)
 }
 
+// sockDir returns the directory that holds the container's unix sockets.
+// Normally this is the container's state dir (baseDir). If a socket path in
+// baseDir would exceed the unix socket address limit (for example with long
+// containerd namespaces), a short per-container directory under os.TempDir()
+// is returned instead.
+func sockDir(baseDir string) string {
+	if len(getSockAddr(baseDir, reexecSock)) <= maxSockAddrLen &&
+		len(getSockAddr(baseDir, uruncSock)) <= maxSockAddrLen {
+		return baseDir
+	}
+
+	sum := sha256.Sum256([]byte(baseDir))
+	name := fmt.Sprintf("urunc-%d-%s", os.Getuid(), hex.EncodeToString(sum[:8]))
+	return filepath.Join(os.TempDir(), name)
+}
+
 func getUruncSockAddr(containerDir string) string {
-	return getSockAddr(containerDir, uruncSock)
+	return getSockAddr(sockDir(containerDir), uruncSock)
 }
 
 func getReexecSockAddr(baseDir string) string {
-	return getSockAddr(baseDir, reexecSock)
+	return getSockAddr(sockDir(baseDir), reexecSock)
 }
 
 func getReadyPipePath(baseDir string) string {
@@ -73,7 +95,7 @@ func ensureValidSockAddr(sockAddr string) error {
 	if sockAddr == "" {
 		return fmt.Errorf("socket address is empty")
 	}
-	if len(sockAddr) > 108 {
+	if len(sockAddr) > maxSockAddrLen {
 		return fmt.Errorf("socket address \"%s\" is too long", sockAddr)
 	}
 	return nil
