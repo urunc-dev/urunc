@@ -459,6 +459,11 @@ sudo install -m0755 target/x86_64-unknown-linux-musl/release/hvi /usr/local/bin/
 `urunc` expects the `hvi` binary to be available in `$PATH` or configured via
 `monitors.hvi.path`.
 
+On Kubernetes, [`urunc-deploy`](tutorials/How-to-urunc-on-k8s.md#urunc-deploy)
+ships `hvi` and, with `hvi` in its `HYPERVISORS` list as it is by default,
+installs it on every node under `/opt/urunc/bin` and points the configuration
+it writes at it, so there is nothing to install by hand.
+
 #### hvi and `urunc`
 
 `urunc` integrates with `hvi` to perform direct Linux kernel boot (without

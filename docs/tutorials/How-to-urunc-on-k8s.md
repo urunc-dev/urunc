@@ -359,7 +359,8 @@ replaced by `_`, and prefixed with `URUNC_`:
 </div>
 
 `<monitor>` is one of the monitors declared in `config.toml` (`qemu`,
-`firecracker`, `cloud-hypervisor`, `spt`, `hvt`, `hyperlight-unikraft`), e.g.
+`firecracker`, `cloud-hypervisor`, `spt`, `hvt`, `hyperlight-unikraft`,
+`hvi`), e.g.
 `URUNC_MONITORS_HVT_DEFAULT_VCPUS`. Only the keys actually present for a monitor
 in `config.toml` are overridable; `socket_path` is declared for `qemu`,
 `firecracker` and `cloud-hypervisor`, the monitors that support a control socket.

@@ -264,13 +264,14 @@ $ kubectl wait node --all --timeout=300s \
 $ kubectl logs -n kube-system -l name=urunc-deploy --tail=-1
 [...]
 copying urunc artifacts onto host
-Installing hypervisors: firecracker cloud-hypervisor qemu solo5-hvt solo5-spt hluk
+Installing hypervisors: firecracker cloud-hypervisor qemu solo5-hvt solo5-spt hluk hvi
 Installing firecracker
 Installing cloud-hypervisor
 Installing qemu
 Installing solo5-hvt
 Installing solo5-spt
 Installing hluk
+Installing hvi
 Installing urunc configuration file
 No urunc configuration overrides set; keeping the shipped defaults
 urunc configuration file installed at /etc/urunc/config.toml
