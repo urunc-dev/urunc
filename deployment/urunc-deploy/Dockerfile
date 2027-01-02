@@ -95,6 +95,24 @@ RUN ARCH=$(uname -m) && \
 WORKDIR /artifacts
 RUN cp /hluk .
 
+FROM alpine:3.21@sha256:b6a6be0ff92ab6db8acd94f5d1b7a6c2f0f5d10ce3c24af348d333ac6da80685 AS hvi-builder
+RUN apk update && apk add --no-cache curl tar
+# hvi is a static Rust VMM for Linux guests, so the release tarball is all a
+# node needs. The download is checked against the checksums of the release.
+# This version moves together with HVI_VERSION in vm_test.yml.
+ARG HVI_VERSION=0.1.0-rc.6
+RUN ARCH=$(uname -m) && \
+    VERSION="${HVI_VERSION}" && \
+    RELEASE_URL="https://github.com/brig-sh/hvi-vmm/releases" && \
+    ASSET="hvi-${VERSION}-${ARCH}-unknown-linux-musl.tar.gz" && \
+    curl -fL -o "${ASSET}" "${RELEASE_URL}/download/v${VERSION}/${ASSET}" && \
+    curl -fL -o SHA256SUMS "${RELEASE_URL}/download/v${VERSION}/SHA256SUMS" && \
+    grep " ${ASSET}\$" SHA256SUMS | sha256sum -c - && \
+    tar xzf "${ASSET}" && \
+    test -x hvi
+WORKDIR /artifacts
+RUN cp /hvi .
+
 FROM quay.io/kata-containers/kata-deploy:3.15.0@sha256:fbab8bdbe910b52cf9396261f887f894cd3e71f86abe68ec11595ab7628b4a10 AS qemu-builder
 WORKDIR /artifacts
 RUN ARCH=$(uname -m) && \
@@ -110,6 +128,7 @@ COPY --from=qemu-builder /opt/kata-artifacts/opt/kata/libexec/virtiofsd /urunc-a
 COPY --from=firecracker-builder /artifacts /urunc-artifacts/hypervisors
 COPY --from=cloud-hypervisor-builder /artifacts /urunc-artifacts/hypervisors
 COPY --from=hluk-builder /artifacts /urunc-artifacts/hypervisors
+COPY --from=hvi-builder /artifacts /urunc-artifacts/hypervisors
 COPY --from=urunc-builder /artifacts/dist /urunc-artifacts
 
 RUN apk update && \

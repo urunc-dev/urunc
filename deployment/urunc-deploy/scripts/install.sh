@@ -62,7 +62,7 @@ container_runtime_version_file="${urunc_install_dir}/container-runtime-version"
 # Configurable keys discovered from config.toml
 urunc_config_keys=""
 
-HYPERVISORS="${HYPERVISORS:-"firecracker cloud-hypervisor qemu solo5-hvt solo5-spt hluk"}"
+HYPERVISORS="${HYPERVISORS:-"firecracker cloud-hypervisor qemu solo5-hvt solo5-spt hluk hvi"}"
 IFS=' ' read -a hypervisors <<< "$HYPERVISORS"
 
 function host_systemctl() {
@@ -123,6 +123,10 @@ function install_artifacts() {
         hluk)
             echo "Installing hluk"
             install_artifact /urunc-artifacts/hypervisors/hluk /host${urunc_bin_dir}/hluk
+            ;;
+        hvi)
+            echo "Installing hvi"
+            install_artifact /urunc-artifacts/hypervisors/hvi /host${urunc_bin_dir}/hvi
             ;;
         *)
             echo "Unsupported hypervisor: $hypervisor"
@@ -333,6 +337,11 @@ function install_urunc_config() {
     # still sets it either way.
     if ! printf '%s\n' "${hypervisors[@]}" | grep -qx hluk; then
         sed -i '\|^path = "/opt/urunc/bin/hluk"$|d' /host${urunc_config_file}
+    fi
+    # Likewise for hvi: keep resolving a hand-installed hvi from the PATH when
+    # urunc-deploy did not install it. URUNC_MONITORS_HVI_PATH still sets it.
+    if ! printf '%s\n' "${hypervisors[@]}" | grep -qx hvi; then
+        sed -i '\|^path = "/opt/urunc/bin/hvi"$|d' /host${urunc_config_file}
     fi
     override_urunc_config_from_env "/host${urunc_config_file}"
     echo "urunc configuration file installed at ${urunc_config_file}"

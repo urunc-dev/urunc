@@ -654,13 +654,14 @@ Each Pod should end its installation with lines similar to:
 ```text
 [...]
 copying urunc artifacts onto host
-Installing hypervisors: firecracker cloud-hypervisor qemu solo5-hvt solo5-spt hluk
+Installing hypervisors: firecracker cloud-hypervisor qemu solo5-hvt solo5-spt hluk hvi
 Installing firecracker
 Installing cloud-hypervisor
 Installing qemu
 Installing solo5-hvt
 Installing solo5-spt
 Installing hluk
+Installing hvi
 Installing urunc configuration file
 [...]
 Add urunc as a supported runtime for containerd

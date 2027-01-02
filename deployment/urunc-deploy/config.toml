@@ -53,6 +53,12 @@ default_vcpus = 1
 path = "/opt/urunc/bin/hluk"
 host_libs = []
 
+[monitors.hvi]
+default_memory_mb = 256
+default_vcpus = 1
+path = "/opt/urunc/bin/hvi"
+host_libs = []
+
 [extra_binaries.virtiofsd]
 path = "/opt/urunc/libexec/virtiofsd"
 options = "--cache always --sandbox none"

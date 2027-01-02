@@ -165,6 +165,7 @@ jobs:
           docker exec urunc-deploy-test-control-plane ls -la /usr/local/bin/urunc || exit 1
           docker exec urunc-deploy-test-control-plane ls -la /usr/local/bin/containerd-shim-urunc-v2 || exit 1
           docker exec urunc-deploy-test-control-plane ls -la /opt/urunc/bin/hluk || exit 1
+          docker exec urunc-deploy-test-control-plane ls -la /opt/urunc/bin/hvi || exit 1
 
       - name: Deploy nginx-spt unikernel (arm64)
         if: matrix.arch == 'arm64'
