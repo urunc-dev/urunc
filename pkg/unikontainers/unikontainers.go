@@ -1567,6 +1567,15 @@ func (u *Unikontainer) CreateListener(isReexec bool) error {
 		sockAddr = getReexecSockAddr(u.BaseDir)
 	}
 
+	// If the socket does not fit in the state dir and lives in the short
+	// fallback directory, make sure that directory exists.
+	if dir := filepath.Dir(sockAddr); dir != u.BaseDir {
+		err := os.MkdirAll(dir, 0o700)
+		if err != nil {
+			return fmt.Errorf("failed to create socket directory %s: %w", dir, err)
+		}
+	}
+
 	listener, err := createListener(sockAddr, true)
 	if err != nil {
 		uniklog.WithError(err).Errorf("failed to create listener at %s", sockAddr)
@@ -1595,6 +1604,11 @@ func (u *Unikontainer) DestroyListener(isReexec bool) error {
 	if err != nil {
 		uniklog.WithError(err).Errorf("failed to close listener at %s", sockAddr)
 		err = fmt.Errorf("failed to close listener at %s: %w", sockAddr, err)
+	}
+
+	// Remove the short fallback directory once it is empty.
+	if dir := filepath.Dir(sockAddr); dir != u.BaseDir {
+		_ = os.Remove(dir)
 	}
 
 	return err
